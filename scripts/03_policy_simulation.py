@@ -43,16 +43,18 @@ def main():
     preds = load_preds(df)
     pa, pb = preds["A"], preds["B"]
     merged = pa[["week", "is_late"]].copy()
-    merged["A_lightgbm"] = pa["p_lightgbm"]
+    # 최종 점수 = LightGBM + 생존분석 순위 앙상블 (롤링 CV 최고). LightGBM 단독은 비교용
+    merged["A_ensemble"] = pa["p_ensemble"]
+    merged["B_ensemble"] = pb["p_ensemble"]
     merged["B_lightgbm"] = pb["p_lightgbm"]
     merged["rule_lane_rate"] = pa["p_rule_lane_rate"]
     merged["random"] = pa["p_random"]
 
     # 1) 포착 곡선
-    curve = capture_curve(merged, ["A_lightgbm", "B_lightgbm", "rule_lane_rate", "random"], K_GRID)
+    curve = capture_curve(merged, ["A_ensemble", "B_ensemble", "B_lightgbm", "rule_lane_rate", "random"], K_GRID)
     curve.to_csv(OUT / "policy_capture_curve.csv", index=False)
     fig, ax = plt.subplots(1, 2, figsize=(11, 4))
-    names = {"A_lightgbm": ("A 승인 직후 모델", COLORS["A"]), "B_lightgbm": ("B 인계 직후 모델", COLORS["B"]),
+    names = {"A_ensemble": ("A 승인 직후 (앙상블)", COLORS["A"]), "B_ensemble": ("B 인계 직후 (앙상블)", COLORS["B"]),
              "rule_lane_rate": ("경로 지연율 규칙", COLORS["rule"]), "random": ("무작위", COLORS["random"])}
     for col, (lab, c) in names.items():
         s = curve[curve["score"] == col]
@@ -68,8 +70,9 @@ def main():
 
     # 2) 예정일 재안내 정책
     rows = []
-    for sc, col, dcol in [("A", "A_lightgbm", "order_approved_at"),
-                          ("B", "B_lightgbm", "order_delivered_carrier_date"),
+    for sc, col, dcol in [("A", "A_ensemble", "order_approved_at"),
+                          ("B", "B_ensemble", "order_delivered_carrier_date"),
+                          ("B_lgb_only", "B_lightgbm", "order_delivered_carrier_date"),
                           ("rule", "rule_lane_rate", "order_approved_at"),
                           ("random", "random", "order_approved_at")]:
         for k in [0.05, 0.10, 0.20, 0.30]:
@@ -83,7 +86,7 @@ def main():
     # 3) 손익분기: 편익/비용 비율별 최적 K (모델 B 기준, A 도 함께)
     be_rows = []
     for ratio in [2, 3, 5, 8, 10]:
-        for col in ["A_lightgbm", "B_lightgbm"]:
+        for col in ["A_ensemble", "B_ensemble"]:
             nb = net_benefit(curve[curve["score"] == col], ratio, 1.0)
             best = nb.loc[nb["net"].idxmax()]
             be_rows.append({"benefit_cost_ratio": ratio, "score": col, "best_k_rate": best["k_rate"],

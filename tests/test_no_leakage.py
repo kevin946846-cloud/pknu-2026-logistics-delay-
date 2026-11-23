@@ -50,7 +50,24 @@ def test_training_labels_are_settled_at_cutoff():
         assert (df.loc[m & (df["is_late"] == 1), "order_estimated_delivery_date"] < T.normalize()).all()
 
 
+def test_survival_targets_censor_at_cutoff():
+    from src.survival import survival_targets
+    df = _df()
+    for T in ["2018-02-12", "2018-03-01"]:
+        T = pd.Timestamp(T)
+        use, lo, hi, done = survival_targets(df, "order_approved_at", T)
+        t = df["order_approved_at"]
+        assert (t[use] < T).all()
+        # 완료 표시된 주문은 T 이전 수령, 나머지는 T 시점 경과시간에서 중도절단
+        assert (df.loc[use & done, "order_delivered_customer_date"] < T).all()
+        cens = use & ~done
+        assert np.isinf(hi[cens]).all()
+        elapsed = ((T - t[cens]).dt.total_seconds() / 86400).clip(lower=0.05).values
+        assert np.allclose(lo[cens], elapsed)
+
+
 if __name__ == "__main__":
+    test_survival_targets_censor_at_cutoff()
     test_realtime_features_use_only_past_outcomes()
     test_training_labels_are_settled_at_cutoff()
     print("all leakage checks passed")

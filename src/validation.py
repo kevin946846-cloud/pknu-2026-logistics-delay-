@@ -68,3 +68,55 @@ def test_predictions(df, X, y, fit, protocol: str):
     else:
         raise ValueError(protocol)
     return p
+
+
+# ---------------------------------------------------------------------------
+# 생존분석 모델용 (학습 표본 = 시점 T 이전 판단 주문 전체, 배송 중 주문은 중도절단)
+# ---------------------------------------------------------------------------
+def survival_cv(df, X, y, scenario, folds=config.CV_FOLDS):
+    from .survival import SurvivalDelayModel
+    rows, oof = [], []
+    for start, end in folds:
+        va = period_mask(df, start, end)
+        m = SurvivalDelayModel(config.DECISION_COL[scenario], **config.SURVIVAL_SETTINGS[scenario]).fit(df, X, start)
+        p = m.predict_late_proba(df, X[va])
+        r = evaluate(y[va], p, threshold=0.5)
+        r.update(model="survival_aft", fold=start, n_train=m.n_train_, n_censored=m.n_censored_,
+                 n_valid=int(va.sum()))
+        rows.append(r)
+        oof.append(pd.DataFrame({"model": "survival_aft", "fold": start, "y": y[va].values, "p": p},
+                                index=X.index[va]))
+    return pd.DataFrame(rows), pd.concat(oof)
+
+
+def survival_test_predictions(df, X, scenario, protocol):
+    from .survival import SurvivalDelayModel
+    te = period_mask(df, config.TEST_START, config.TEST_END)
+    p = pd.Series(np.nan, index=X.index[te])
+    mk = lambda: SurvivalDelayModel(config.DECISION_COL[scenario], **config.SURVIVAL_SETTINGS[scenario])  # noqa: E731
+    if protocol == "static":
+        p[:] = mk().fit(df, X, config.TEST_START).predict_late_proba(df, X[te])
+    elif protocol == "weekly":
+        starts = config.WEEKLY_RETRAIN_STARTS + [config.TEST_END]
+        for s, e in zip(starts[:-1], starts[1:]):
+            wk = period_mask(df, s, e)
+            if wk.sum():
+                p.loc[X.index[wk]] = mk().fit(df, X, s).predict_late_proba(df, X[wk])
+    else:
+        raise ValueError(protocol)
+    return p
+
+
+def rank_average(*scores):
+    """순위 평균 앙상블 (0~1). 확률 수준은 생존 모델 값을 따로 쓴다."""
+    from scipy.stats import rankdata
+    return np.mean([rankdata(s) / len(s) for s in scores], axis=0)
+
+
+def rank_average_within(periods, *scores):
+    periods = np.asarray(periods)
+    out = np.zeros(len(periods))
+    for g in np.unique(periods):
+        m = periods == g
+        out[m] = rank_average(*[np.asarray(s)[m] for s in scores])
+    return out

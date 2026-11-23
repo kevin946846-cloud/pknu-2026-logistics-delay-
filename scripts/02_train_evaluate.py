@@ -29,7 +29,8 @@ from src.features import build_features, feature_lists  # noqa: E402
 from src.models import (LGB_PARAMS, lgb_fitter, make_logreg, make_rf,  # noqa: E402
                         rule_fitter, sk_fitter)
 from src.plotting import COLORS, plt, save  # noqa: E402
-from src.validation import period_mask, rolling_cv, test_predictions, train_mask_at  # noqa: E402
+from src.validation import (period_mask, rank_average, rank_average_within, rolling_cv,  # noqa: E402
+                            survival_cv, survival_test_predictions, test_predictions, train_mask_at)
 
 OUT = config.OUTPUT_DIR
 FIG = config.ROOT / "docs" / "figures"
@@ -39,6 +40,8 @@ DRIFT_PROXIES = ("orders_prev_7d", "orders_prev_7d_to_customer_state")
 # 최종 피처 구성 (롤링 CV + 3월 주간 평가로 선택, ablation.csv 참고)
 FINAL_SETS = {"A": dict(realtime=False, drop=DRIFT_PROXIES),
               "B": dict(realtime=True, drop=DRIFT_PROXIES)}
+# 생존 모델은 배송 중 주문으로 현재 상황을 직접 학습하므로 실시간 집계 피처가 필요 없다 (CV에서 오히려 저하)
+SURV_SET = dict(realtime=False, drop=DRIFT_PROXIES)
 N_EST = 200  # 롤링 CV에서 200/500/1000 중 선택
 V01_PARAMS = {k: v for k, v in LGB_PARAMS.items() if k != "n_estimators"}
 
@@ -79,7 +82,17 @@ def main():
         X = Xf[num + cat]
 
         # 1) 롤링 CV — 모델 선택
-        cv, _ = rolling_cv(df, X, y, model_zoo(num, cat, with_grid=True))
+        cv, oof = rolling_cv(df, X, y, model_zoo(num, cat, with_grid=True))
+        ns, cs = feature_lists(sc, **SURV_SET)
+        XS = Xf[ns + cs]
+        cv_s, oof_s = survival_cv(df, XS, y, sc)
+        ens_rows = []
+        for fold, g in oof[oof["model"] == "lightgbm"].groupby("fold"):
+            ps = oof_s[oof_s["fold"] == fold].loc[g.index, "p"].values
+            r = evaluate(g["y"].values, rank_average(g["p"].values, ps), threshold=0.5)
+            r.update(model="ensemble_lgb_survival", fold=fold, ece=np.nan, brier=np.nan, mean_pred=np.nan)
+            ens_rows.append(r)
+        cv = pd.concat([cv, cv_s, pd.DataFrame(ens_rows)])
         cv["scenario"] = sc
         cv_all.append(cv)
 
@@ -99,6 +112,19 @@ def main():
                     preds[f"p_{name}"] = p.values
                 if prot == "oracle" and name == "lightgbm":
                     preds["p_lightgbm_oracle"] = p.values
+        for prot in ["static", "weekly"]:
+            p = survival_test_predictions(df, XS, sc, prot)
+            r = {"scenario": sc, "model": "survival_aft", "protocol": prot}
+            r.update(evaluate(y[te], p.values, threshold=0.5))
+            r.update(evaluate_within_periods(y[te], p.values, week))
+            test_rows.append(r)
+        preds["p_survival_aft"] = p.values  # weekly
+        preds["p_ensemble"] = rank_average_within(week, preds["p_lightgbm"], preds["p_survival_aft"])
+        r = {"scenario": sc, "model": "ensemble_lgb_survival", "protocol": "weekly"}
+        r.update(evaluate(y[te], preds["p_ensemble"].values, threshold=0.5))
+        r.update(evaluate_within_periods(y[te], preds["p_ensemble"].values, week))
+        r.update(ece=np.nan, brier=np.nan, mean_pred=np.nan)  # 순위 점수이므로 확률 지표 제외
+        test_rows.append(r)
         rng = np.random.default_rng(config.SEED)
         preds["p_random"] = rng.random(len(preds))
         preds.to_csv(OUT / f"predictions_{sc}.csv", index=False)
@@ -132,7 +158,7 @@ def main():
     print("=== 롤링 CV (평균) ===")
     print(cv.groupby(["scenario", "model"])[show + ["ece"]].mean().round(3).to_string())
     print("\n=== 3월 테스트 ===")
-    print(test.set_index(["scenario", "model", "protocol"])[
+    print(test.sort_values(["scenario", "protocol"]).set_index(["scenario", "model", "protocol"])[
         ["wk_roc_auc", "wk_pr_auc", "wk_precision@top10%", "wk_lift@top10%", "roc_auc", "ece", "mean_pred"]
     ].round(3).to_string())
     print("\n=== 피처 구성 비교 (LightGBM, 주간 재학습) ===")
@@ -156,13 +182,36 @@ def main():
     ax.legend(fontsize=8, loc="upper left")
     save(fig, FIG / "protocol_comparison.png")
 
+    # --- 그림: 최종 모델 비교 (매주 재학습) ---
+    wk = test[test["protocol"] == "weekly"].set_index(["scenario", "model"])
+    models = [("rule_lane_rate", "경로 규칙"), ("logistic_regression", "로지스틱"), ("random_forest", "랜덤포레스트"),
+              ("lightgbm", "LightGBM"), ("survival_aft", "생존분석"), ("ensemble_lgb_survival", "앙상블")]
+    fig, ax = plt.subplots(1, 2, figsize=(11, 3.8))
+    for j, (metric, title) in enumerate([("wk_roc_auc", "주별 ROC-AUC"), ("wk_precision@top10%", "매주 상위 10% 정밀도")]):
+        xs = np.arange(len(models))
+        for i, sc in enumerate("AB"):
+            vals = [wk.loc[(sc, m), metric] for m, _ in models]
+            bars = ax[j].bar(xs + (i - 0.5) * 0.38, vals, 0.38, color=COLORS[sc],
+                             label="A 승인 직후" if sc == "A" else "B 인계 직후")
+            ax[j].bar_label(bars, fmt="%.3f", fontsize=6.5)
+        ax[j].set_xticks(xs, [n for _, n in models], fontsize=8)
+        ax[j].set_title(title)
+        ax[j].set_ylim(0.6 if metric == "wk_roc_auc" else 0.2, None)
+    ax[0].legend(fontsize=8, loc="upper left")
+    save(fig, FIG / "model_comparison.png")
+
     # --- 그림: 확률 보정 (B, 실시간 피처 유무) ---
     fig, ax = plt.subplots(figsize=(4.8, 4.2))
     wk_counts = pd.DataFrame({"week": week, "actual_late": y[te].values})
-    for label, kw, col in [("실시간 피처 없음", dict(realtime=False, drop=DRIFT_PROXIES), COLORS["rule"]),
-                           ("실시간 피처 포함 (채택)", FINAL_SETS["B"], COLORS["B"])]:
-        n2, c2 = feature_lists("B", **kw)
-        p = test_predictions(df, feats["B"][n2 + c2], y, lgb_fitter(N_EST), "weekly").values
+    for label, kw, col in [("LightGBM 기본", dict(realtime=False, drop=DRIFT_PROXIES), COLORS["rule"]),
+                           ("LightGBM + 실시간 피처", FINAL_SETS["B"], COLORS["B"]),
+                           ("생존분석 (채택)", "survival", COLORS["oracle"])]:
+        if kw == "survival":
+            n2, c2 = feature_lists("B", **SURV_SET)
+            p = survival_test_predictions(df, feats["B"][n2 + c2], "B", "weekly").values
+        else:
+            n2, c2 = feature_lists("B", **kw)
+            p = test_predictions(df, feats["B"][n2 + c2], y, lgb_fitter(N_EST), "weekly").values
         wk_counts[f"expected_{label}"] = p
         yy = y[te].values
         order = np.argsort(p)

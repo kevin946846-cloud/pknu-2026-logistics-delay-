@@ -1,0 +1,84 @@
+"""중도절단(censoring)을 반영한 배송 소요시간 모델 (XGBoost AFT).
+
+왜 필요한가
+-----------
+분류 모델은 시점 T 에 '결과가 확정된 주문'(예정일이 지난 주문)만 학습할 수 있어서, 정체를 가장 잘
+보여 주는 최근 2~4주 주문을 버리게 된다 (3/1 기준 학습 표본 6,938건, 대부분 1월 주문).
+
+생존분석은 배송 중인 주문도 학습에 쓴다:
+  * T 이전에 수령 완료   → 소요시간 d 를 정확히 앎            : 구간 [d, d]
+  * T 시점에 아직 배송 중 → 소요시간이 (T − 판단 시점) 보다 김 : 구간 [T − t, ∞)
+"주문 후 12일째인데 아직 안 왔다"는 사실이 그대로 학습 신호가 되므로, 라벨 확정 지연 없이
+현재 운송 상황을 반영할 수 있다. 선택 편향도 없다 (T 이전 판단 주문을 결과와 무관하게 모두 사용).
+
+예측
+----
+판단 시점 t 로부터의 소요시간 D 에 대해 log D ~ μ(x) + σ·ε,  ε ~ Normal(0,1).
+지연 ⇔ 수령 날짜 > 예정일 ⇔ D ≥ τ,  τ = (예정일 + 1일 − t)  →  P(지연) = 1 − Φ((ln τ − μ)/σ)
+"""
+import numpy as np
+import pandas as pd
+import xgboost as xgb
+from scipy.stats import norm
+
+from . import config
+
+DEFAULT_PARAMS = dict(
+    objective="survival:aft",
+    eval_metric="aft-nloglik",
+    aft_loss_distribution="normal",
+    aft_loss_distribution_scale=0.6,
+    tree_method="hist",
+    learning_rate=0.05,
+    max_depth=4,
+    min_child_weight=20,
+    subsample=0.8,
+    colsample_bytree=0.7,
+    reg_lambda=5.0,
+    seed=config.SEED,
+)
+MIN_DAYS = 0.05
+
+
+def survival_targets(df, decision_col, T):
+    """시점 T 에서 학습 가능한 주문과 구간 라벨 (lower, upper) [일]."""
+    T = pd.Timestamp(T)
+    t = df[decision_col]
+    use = (t < T) & (df["order_purchase_timestamp"] >= config.WARMUP_END)
+    delivered = df["order_delivered_customer_date"]
+    done = delivered < T
+    dur = (delivered - t).dt.total_seconds() / 86400
+    elapsed = (T - t).dt.total_seconds() / 86400
+    lower = np.where(done, dur, elapsed).clip(MIN_DAYS)
+    upper = np.where(done, dur.clip(lower=MIN_DAYS), np.inf)
+    return use.values, lower, upper, done.values
+
+
+def late_threshold_days(df, decision_col):
+    tau = (df["order_estimated_delivery_date"] + pd.Timedelta(days=1) - df[decision_col]).dt.total_seconds() / 86400
+    return tau.clip(lower=MIN_DAYS).values
+
+
+class SurvivalDelayModel:
+    def __init__(self, decision_col, n_rounds=300, params=None):
+        self.decision_col = decision_col
+        self.n_rounds = n_rounds
+        self.params = {**DEFAULT_PARAMS, **(params or {})}
+
+    def fit(self, df, X, T):
+        use, lo, hi, done = survival_targets(df, self.decision_col, T)
+        d = xgb.DMatrix(X[use], enable_categorical=True)
+        d.set_float_info("label_lower_bound", lo[use])
+        d.set_float_info("label_upper_bound", hi[use])
+        self.booster_ = xgb.train(self.params, d, num_boost_round=self.n_rounds)
+        self.n_train_, self.n_censored_ = int(use.sum()), int((use & ~done).sum())
+        return self
+
+    def predict_mu(self, X):
+        return self.booster_.predict(xgb.DMatrix(X, enable_categorical=True), output_margin=True)
+
+    def predict_late_proba(self, df, X):
+        mu = self.predict_mu(X)
+        tau = late_threshold_days(df.loc[X.index], self.decision_col)
+        sigma = self.params["aft_loss_distribution_scale"]
+        return 1 - norm.cdf((np.log(tau) - mu) / sigma)

@@ -69,3 +69,10 @@ STATE_COORDS = {
     "RS": (-30.03, -51.23), "RO": (-8.76, -63.90), "RR": (2.82, -60.67), "SC": (-27.59, -48.55),
     "SP": (-23.55, -46.63), "SE": (-10.91, -37.07), "TO": (-10.18, -48.33),
 }
+
+# 생존분석 모델 설정 — 롤링 CV 로그 손실 최소 조합 (σ ∈ {0.5~0.8}, 반복·깊이 4조합 탐색)
+SURVIVAL_SETTINGS = {
+    "A": dict(n_rounds=300, params={"aft_loss_distribution_scale": 0.7, "max_depth": 3}),
+    "B": dict(n_rounds=200, params={"aft_loss_distribution_scale": 0.8, "max_depth": 4}),
+}
+DECISION_COL = {"A": "order_approved_at", "B": "order_delivered_carrier_date"}
