@@ -3,12 +3,14 @@
 예측 시점에 따라 사용할 수 있는 정보가 다르다 (과제 데이터 참고사항).
   - 시나리오 A (결제 승인 직후): 주문·상품·판매자·고객·예정일 정보만 사용
   - 시나리오 B (물류 인계 직후): A + 물류 파트너 인계 시각
-  - order_delivered_customer_date 는 어떤 시나리오에서도 피처로 쓰지 않는다 (라벨 전용).
+  - 해당 주문의 order_delivered_customer_date 는 어떤 시나리오에서도 피처로 쓰지 않는다 (라벨 전용).
+  - realtime=True 이면 판단 시점 이전에 결과가 확정된 '다른' 주문의 실적 피처를 추가한다 (src/realtime.py).
 """
 import numpy as np
 import pandas as pd
 
 from . import config
+from .realtime import known_outcome_features
 
 CATEGORICAL_A = [
     "customer_state", "customer_region", "seller_state_main", "seller_region_main",
@@ -72,7 +74,7 @@ def _rolling_count(ts: pd.Series, window="7D", groups: pd.Series | None = None):
     return out
 
 
-def build_features(df: pd.DataFrame, scenario: str = "A") -> pd.DataFrame:
+def build_features(df: pd.DataFrame, scenario: str = "A", realtime: bool = True) -> pd.DataFrame:
     assert scenario in {"A", "B"}
     X = pd.DataFrame(index=df.index)
     purchase = df["order_purchase_timestamp"]
@@ -136,11 +138,32 @@ def build_features(df: pd.DataFrame, scenario: str = "A") -> pd.DataFrame:
         )
         X["handover_dow"] = carrier.dt.dayofweek
 
+    if realtime:
+        decision_col = "order_approved_at" if scenario == "A" else "order_delivered_carrier_date"
+        rt = known_outcome_features(df, decision_col, prefix="kn")
+        X = pd.concat([X, rt], axis=1)
+        # 예상 여유: 약속 기간 − 같은 경로의 최근 실제 소요일 (음수일수록 위험)
+        X["slack_vs_recent_lane"] = X["promised_days"] - X["kn_lane_total_mean"]
+        if scenario == "B":
+            X["slack_remaining_vs_recent_transit"] = (
+                X["remaining_days_at_handover"] - X["kn_cs_transit_mean"])
+
     for c in CATEGORICAL_A:
         X[c] = X[c].astype("category")
     return X
 
 
-def feature_lists(scenario: str):
+REALTIME_COLS = [
+    f"kn_{k}_{m}" for k in ["all", "cs", "lane"]
+    for m in ["late_rate", "transit_mean", "total_mean", "n"]
+] + [f"kn_{k}_{m}" for k in ["all", "cs"] for m in ["open_overdue", "open_overdue_share"]] + [
+    "slack_vs_recent_lane"]
+
+
+def feature_lists(scenario: str, realtime: bool = True, drop=()):
     num = NUMERIC_A + (NUMERIC_B_EXTRA if scenario == "B" else [])
-    return num, list(CATEGORICAL_A)
+    if realtime:
+        num = num + REALTIME_COLS + (["slack_remaining_vs_recent_transit"] if scenario == "B" else [])
+    num = [c for c in num if c not in drop]
+    cat = [c for c in CATEGORICAL_A if c not in drop]
+    return num, cat
