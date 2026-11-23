@@ -22,17 +22,20 @@ Olist 주문·배송 데이터(2018-01 ~ 2018-03, 20,627건)로 **배송 예정�
   - 하이퍼파라미터는 미리 정한 교체 규칙으로 골랐습니다.
 - **대응 효과**: 고위험 10%에 +7일 수정 예정일을 사전 안내하면, 안내 100건당 약속 준수로 바뀌는 주문이 22.7건입니다(무작위 9.4건).
 - **운영 도구**: `04_watchlist.py`는 기준일의 고위험 주문, 예상 수령일, 권장 조치, 위험 사유를 담은 일일 점검 리스트를 만듭니다.
+- **외부 검증** (원본 Olist 공개 데이터, ⚠ 대회 규정 확인 필요): 원본으로 대회 데이터를 100% 재현한 뒤, 처음 보는 2018년 4~8월(21주)에 제출 방법을 그대로 적용했습니다. 화물차 파업과 8월 정체가 포함된 기간입니다. 주별 ROC-AUC는 A 0.690, B 0.812였고, 경로 규칙은 0.600이었습니다. 원본 전체 이력과 판매자 이력 피처를 더하면 A 0.712, B 0.822로 올라갑니다. 지연 주문의 평균 리뷰 점수는 정시 4.21점의 절반 이하인 1.99점입니다.
 
 ## 실행
 
 ```bash
 pip install -r requirements.txt
+# (선택) 외부 검증용 원본 Olist 공개 데이터: bash scripts/00_fetch_olist.sh
 # 대회 데이터를 data/raw/PKNU_2026_logistics.csv 에 둡니다 (저장소 미포함)
 python scripts/01_eda.py              # 원인 분해, 조치 여유
 python scripts/02_train_evaluate.py   # 롤링 CV, 3월 테스트, 피처 비교, SHAP (~2분)
 python scripts/03_policy_simulation.py
 python scripts/04_watchlist.py --date 2018-03-12   # 일일 점검 리스트
 python scripts/05_robustness.py       # 부트스트랩, 중도절단 효과 분리, 8주·시드·라벨·하이퍼파라미터·세그먼트 (~5분)
+python scripts/06_external_validation.py   # (선택, 원본 데이터 필요) 외부 검증·추가 데이터 실험 (~15분)
 python tests/test_no_leakage.py       # 누수 검증
 ```
 
@@ -45,7 +48,9 @@ python tests/test_no_leakage.py       # 누수 검증
 │   ├── 02_train_evaluate.py         # 모델 선택 · 테스트 · 요인 분석
 │   ├── 03_policy_simulation.py      # 대응 방안 효과 시뮬레이션
 │   ├── 04_watchlist.py              # 운영용 일일 점검 리스트
-│   └── 05_robustness.py             # 방법론 검증 (통계적 신뢰성·강건성)
+│   ├── 05_robustness.py             # 방법론 검증 (통계적 신뢰성·강건성)
+│   ├── 00_fetch_olist.sh            # (선택) 원본 Olist 공개 데이터 받기
+│   └── 06_external_validation.py    # (선택) 외부 검증 · 추가 데이터 실험
 ├── src/
 │   ├── config.py                    # 분할 기준일, 폴드, 공휴일, 권역·좌표
 │   ├── data.py                      # 로드, 라벨, 품질 점검
@@ -55,9 +60,11 @@ python tests/test_no_leakage.py       # 누수 검증
 │   ├── validation.py                # 롤링 CV, oracle/static/weekly 학습 방식, 앙상블
 │   ├── watchlist.py                 # 점검 리스트 · 위험 사유 · 인계 지연 경보
 │   ├── robustness.py                # 블록 부트스트랩, 주간 롤링 평가, 세그먼트 성능
+│   ├── external.py                  # 원본 데이터 → 대회 형식 재구성, 판매자 이력 피처
 │   ├── models.py · evaluate.py · explain.py · policy.py · plotting.py
 ├── tests/test_no_leakage.py
 ├── data/raw/                        # (gitignore) 대회 데이터
+├── data/external/olist/             # (gitignore) 원본 Olist 공개 데이터 (선택)
 └── outputs/                         # (gitignore) 실행 결과 CSV
 ```
 
@@ -76,4 +83,4 @@ python tests/test_no_leakage.py       # 누수 검증
 | 실무적 시사점·적용 가능성 (20) | §4 점검 효율, 대응 시나리오, 재안내 시뮬레이션, 손익분기, 일일 점검 리스트 |
 | 독창성 (15) | 중도절단 생존분석으로 라벨 확정 지연 해결, 실시간 경로 상태 피처, 주문별 위험 사유 |
 
-데이터 출처: Olist Brazilian E-Commerce Public Dataset (대회 제공 가공본)
+데이터 출처: Olist Brazilian E-Commerce Public Dataset (대회 제공 가공본). 외부 검증에는 같은 데이터셋의 원본(Kaggle `olistbr/brazilian-ecommerce`, CC BY-NC-SA 4.0)을 사용했습니다.
