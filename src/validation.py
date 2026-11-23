@@ -89,19 +89,20 @@ def survival_cv(df, X, y, scenario, folds=config.CV_FOLDS):
     return pd.DataFrame(rows), pd.concat(oof)
 
 
-def survival_test_predictions(df, X, scenario, protocol):
+def survival_test_predictions(df, X, scenario, protocol, sample="censored", settings=None, extra_days=0):
     from .survival import SurvivalDelayModel
     te = period_mask(df, config.TEST_START, config.TEST_END)
     p = pd.Series(np.nan, index=X.index[te])
-    mk = lambda: SurvivalDelayModel(config.DECISION_COL[scenario], **config.SURVIVAL_SETTINGS[scenario])  # noqa: E731
+    st = settings or config.SURVIVAL_SETTINGS[scenario]
+    mk = lambda: SurvivalDelayModel(config.DECISION_COL[scenario], sample=sample, **st)  # noqa: E731
     if protocol == "static":
-        p[:] = mk().fit(df, X, config.TEST_START).predict_late_proba(df, X[te])
+        p[:] = mk().fit(df, X, config.TEST_START).predict_late_proba(df, X[te], extra_days)
     elif protocol == "weekly":
         starts = config.WEEKLY_RETRAIN_STARTS + [config.TEST_END]
         for s, e in zip(starts[:-1], starts[1:]):
             wk = period_mask(df, s, e)
             if wk.sum():
-                p.loc[X.index[wk]] = mk().fit(df, X, s).predict_late_proba(df, X[wk])
+                p.loc[X.index[wk]] = mk().fit(df, X, s).predict_late_proba(df, X[wk], extra_days)
     else:
         raise ValueError(protocol)
     return p

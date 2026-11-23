@@ -70,9 +70,20 @@ STATE_COORDS = {
     "SP": (-23.55, -46.63), "SE": (-10.91, -37.07), "TO": (-10.18, -48.33),
 }
 
-# 생존분석 모델 설정 — 롤링 CV 로그 손실 최소 조합 (σ ∈ {0.5~0.8}, 반복·깊이 4조합 탐색)
+# ---------------------------------------------------------------------------
+# 하이퍼파라미터 (선택 절차는 docs/report.md §2.6)
+#   1차: 수작업 그리드 (생존: σ·반복·깊이 16조합, 롤링 CV 로그 손실 최소)
+#   2차: 랜덤 탐색 20개 설정 → "3개 폴드 모두에서 PR-AUC 우위 & 평균 로그 손실 개선"일 때만 교체
+#        → A LightGBM, A·B 생존 모델 교체 / B LightGBM 유지
+# ---------------------------------------------------------------------------
 SURVIVAL_SETTINGS = {
-    "A": dict(n_rounds=300, params={"aft_loss_distribution_scale": 0.7, "max_depth": 3}),
-    "B": dict(n_rounds=200, params={"aft_loss_distribution_scale": 0.8, "max_depth": 4}),
+    "A": dict(n_rounds=150, params={"aft_loss_distribution_scale": 0.7, "max_depth": 3,
+                                    "min_child_weight": 10}),
+    "B": dict(n_rounds=150, params={"aft_loss_distribution_scale": 0.8, "max_depth": 4,
+                                    "learning_rate": 0.03, "min_child_weight": 50}),
+}
+LGB_SETTINGS = {
+    "A": dict(n_estimators=100, params={"num_leaves": 31, "reg_lambda": 20.0}),
+    "B": dict(n_estimators=200, params={}),
 }
 DECISION_COL = {"A": "order_approved_at", "B": "order_delivered_carrier_date"}

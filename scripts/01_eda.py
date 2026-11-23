@@ -68,7 +68,69 @@ def main():
     ax.legend()
     save(fig, FIG / "eda_action_window.png")
 
+    # 3) 반사실 분해: 지연율 상승 중 '약속 단축'과 '운송 정체'의 기여 (2요인 Shapley 분해)
+    #    지연 ⇔ 실제 소요일(구매일→수령일) > 약속 일수 이므로 두 요인을 1월 수준으로 되돌려 재계산한다.
+    #    약속 → 고객 주별 1월 약속 일수 중앙값,  속도 → 고객 주별 월평균 소요일을 1월 평균으로 평행 이동
+    month = p.dt.month
+    promised = d["promised"]
+    actual = (df["order_delivered_customer_date"].dt.normalize() - p.dt.normalize()).dt.days
+    assert ((actual > promised).astype(int) == df["is_late"]).all()
+    cs = df["customer_state"]
+    jan = month == 1
+    jan_prom = cs.map(promised[jan].groupby(cs[jan]).median()).fillna(promised[jan].median())
+    jan_speed = cs.map(actual[jan].groupby(cs[jan]).mean())
+    rows = []
+    for m in [1, 2, 3]:
+        s_ = month == m
+        shift = actual[s_].groupby(cs[s_]).transform("mean") - jan_speed[s_]
+        f = {("now", "now"): (actual[s_] > promised[s_]).mean(),
+             ("jan", "now"): (actual[s_] > jan_prom[s_]).mean(),
+             ("now", "jan"): ((actual[s_] - shift) > promised[s_]).mean(),
+             ("jan", "jan"): ((actual[s_] - shift) > jan_prom[s_]).mean()}
+        promise_eff = 0.5 * ((f[("now", "jan")] - f[("jan", "jan")]) + (f[("now", "now")] - f[("jan", "now")]))
+        speed_eff = 0.5 * ((f[("jan", "now")] - f[("jan", "jan")]) + (f[("now", "now")] - f[("now", "jan")]))
+        rows.append({"month": m, "late_rate": f[("now", "now")], "if_jan_promise": f[("jan", "now")],
+                     "if_jan_speed": f[("now", "jan")], "if_both_jan": f[("jan", "jan")],
+                     "promise_shortening_pp": promise_eff * 100, "transit_slowdown_pp": speed_eff * 100,
+                     # 두 요인을 되돌려도 남는 차이 (주문 구성, 소요일 분산 확대, 1월 중앙값 근사 오차)
+                     "other_pp": (f[("jan", "jan")] - (actual[jan] > promised[jan]).mean()) * 100,
+                     "promised_mean": promised[s_].mean(), "actual_mean": actual[s_].mean()})
+    decomp = pd.DataFrame(rows)
+    decomp.round(4).to_csv(config.OUTPUT_DIR / "eda_counterfactual_decomposition.csv", index=False)
+
+    fig, ax = plt.subplots(figsize=(6.4, 3.6))
+    base = (actual[jan] > promised[jan]).mean() * 100
+    xs = np.arange(2)
+    sub = decomp[decomp["month"] > 1]
+    ax.bar(xs, [base] * 2, color="#d0d0d0", label="1월 수준")
+    ax.bar(xs, sub["other_pp"], bottom=base, color="#a0a0a0", label="기타 (주문 구성·분산 변화)")
+    b2 = ax.bar(xs, sub["transit_slowdown_pp"], bottom=base + sub["other_pp"], color=COLORS["A"],
+                label="운송 정체")
+    b3 = ax.bar(xs, sub["promise_shortening_pp"], bottom=base + sub["other_pp"] + sub["transit_slowdown_pp"],
+                color=COLORS["B"], label="약속 기간 단축")
+    for bars in [b2, b3]:
+        ax.bar_label(bars, labels=[f"{v:.1f}%p" for v in bars.datavalues], label_type="center", fontsize=8,
+                     color="white")
+    ax.set_xticks(xs, ["2월", "3월"])
+    ax.set_ylabel("지연율 (%)")
+    ax.set_title("지연율 상승의 반사실 분해 — 2월은 운송, 3월은 약속 단축이 주도")
+    ax.legend(fontsize=8, loc="upper left")
+    save(fig, FIG / "eda_counterfactual.png")
+
+    # 4) 지연 심각도
+    late_days = df.loc[df["is_late"] == 1, "delay_days"]
+    sev = pd.cut(late_days, [0, 1, 3, 7, 14, 30, 365],
+                 labels=["1일", "2~3일", "4~7일", "8~14일", "15~30일", "30일 초과"]).value_counts(
+        normalize=True).sort_index()
+    sev.round(4).to_csv(config.OUTPUT_DIR / "eda_delay_severity.csv")
+
     print(weekly.round(2).to_string())
+    print("\n반사실 분해 (%p):")
+    print(decomp.round(3).to_string(index=False))
+    print("\n지연 심각도:", sev.round(3).to_dict(), "| 중앙값", late_days.median(), "일")
+    print(f"예정일 당일 수령 비율 (날짜/시각 판정이 갈리는 경계): "
+          f"{(df['order_delivered_customer_date'].dt.normalize() == df['order_estimated_delivery_date']).mean():.4f}")
+    print(f"최종 수령 시각: {df['order_delivered_customer_date'].max()} (3월 주문 라벨 절단 없음)")
     print(f"\n지연 주문 조치 여유 중앙값: A {lead_a.median():.0f}일, B {lead_b.median():.0f}일")
     print("인계 시점에 이미 예정일을 넘긴 주문 비율: "
           f"{(df['order_delivered_carrier_date'].dt.normalize() > df['order_estimated_delivery_date']).mean():.4f}")

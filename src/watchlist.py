@@ -6,7 +6,7 @@ import xgboost as xgb
 from scipy.stats import norm
 
 from . import config
-from .models import lgb_fitter
+from .models import lgb_for
 from .survival import SurvivalDelayModel, late_threshold_days
 from .validation import rank_average, train_mask_at
 
@@ -65,7 +65,7 @@ def build_watchlist(df, X_lgb, X_surv, scenario, as_of, top_rate=0.20):
     cutoff = df.loc[today, dcol].min()  # 그날 첫 판단 시각 이전 정보만 사용
 
     tr = train_mask_at(df, cutoff)
-    lgb = lgb_fitter(200)(X_lgb[tr], df.loc[tr, "is_late"])
+    lgb = lgb_for(scenario)(X_lgb[tr], df.loc[tr, "is_late"])
     surv = SurvivalDelayModel(dcol, **config.SURVIVAL_SETTINGS[scenario]).fit(df, X_surv, cutoff)
 
     Xs = X_surv[today]

@@ -119,3 +119,12 @@ def rule_fitter():
     def fit(X, y):
         return RuleBaseline().fit(X, y)
     return fit
+
+
+def lgb_for(scenario, seed=None):
+    """시나리오별 최종 LightGBM 설정 (config.LGB_SETTINGS)."""
+    st = config.LGB_SETTINGS[scenario]
+    params = {**LGB_REG_PARAMS, **st["params"]}
+    if seed is not None:
+        params["random_state"] = seed
+    return lgb_fitter(st["n_estimators"], params)

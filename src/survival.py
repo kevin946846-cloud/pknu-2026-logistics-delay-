@@ -40,13 +40,25 @@ DEFAULT_PARAMS = dict(
 MIN_DAYS = 0.05
 
 
-def survival_targets(df, decision_col, T):
-    """시점 T 에서 학습 가능한 주문과 구간 라벨 (lower, upper) [일]."""
+def survival_targets(df, decision_col, T, sample="censored"):
+    """시점 T 에서 학습 가능한 주문과 구간 라벨 (lower, upper) [일].
+
+    sample (중도절단 효과 분리 실험용)
+      censored       : T 이전 판단 주문 전체, 배송 중이면 중도절단 (채택)
+      delivered_only : T 이전에 수령 완료된 주문만 (빠른 배송 위주 → 편향)
+      settled        : 분류 모델과 같은 표본 (예정일이 지난 주문), 미수령 지연 주문만 중도절단
+    """
     T = pd.Timestamp(T)
     t = df[decision_col]
     use = (t < T) & (df["order_purchase_timestamp"] >= config.WARMUP_END)
     delivered = df["order_delivered_customer_date"]
     done = delivered < T
+    if sample == "delivered_only":
+        use &= done
+    elif sample == "settled":
+        use &= df["order_estimated_delivery_date"] < T.normalize()
+    elif sample != "censored":
+        raise ValueError(sample)
     dur = (delivered - t).dt.total_seconds() / 86400
     elapsed = (T - t).dt.total_seconds() / 86400
     lower = np.where(done, dur, elapsed).clip(MIN_DAYS)
@@ -60,13 +72,14 @@ def late_threshold_days(df, decision_col):
 
 
 class SurvivalDelayModel:
-    def __init__(self, decision_col, n_rounds=300, params=None):
+    def __init__(self, decision_col, n_rounds=300, params=None, sample="censored"):
         self.decision_col = decision_col
+        self.sample = sample
         self.n_rounds = n_rounds
         self.params = {**DEFAULT_PARAMS, **(params or {})}
 
     def fit(self, df, X, T):
-        use, lo, hi, done = survival_targets(df, self.decision_col, T)
+        use, lo, hi, done = survival_targets(df, self.decision_col, T, self.sample)
         d = xgb.DMatrix(X[use], enable_categorical=True)
         d.set_float_info("label_lower_bound", lo[use])
         d.set_float_info("label_upper_bound", hi[use])
@@ -77,8 +90,9 @@ class SurvivalDelayModel:
     def predict_mu(self, X):
         return self.booster_.predict(xgb.DMatrix(X, enable_categorical=True), output_margin=True)
 
-    def predict_late_proba(self, df, X):
+    def predict_late_proba(self, df, X, extra_days=0):
+        """extra_days>0 이면 'extra_days 일 이상 지연' 확률 (재학습 없이 임계만 이동)."""
         mu = self.predict_mu(X)
-        tau = late_threshold_days(df.loc[X.index], self.decision_col)
+        tau = late_threshold_days(df.loc[X.index], self.decision_col) + extra_days
         sigma = self.params["aft_loss_distribution_scale"]
         return 1 - norm.cdf((np.log(tau) - mu) / sigma)

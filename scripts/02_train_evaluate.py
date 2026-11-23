@@ -26,7 +26,7 @@ from src.data import add_label, data_quality_report, load_raw  # noqa: E402
 from src.evaluate import evaluate, evaluate_within_periods  # noqa: E402
 from src.explain import condition_table, shap_importance  # noqa: E402
 from src.features import build_features, feature_lists  # noqa: E402
-from src.models import (LGB_PARAMS, lgb_fitter, make_logreg, make_rf,  # noqa: E402
+from src.models import (LGB_PARAMS, lgb_fitter, lgb_for, make_logreg, make_rf,  # noqa: E402
                         rule_fitter, sk_fitter)
 from src.plotting import COLORS, plt, save  # noqa: E402
 from src.validation import (period_mask, rank_average, rank_average_within, rolling_cv,  # noqa: E402
@@ -42,16 +42,15 @@ FINAL_SETS = {"A": dict(realtime=False, drop=DRIFT_PROXIES),
               "B": dict(realtime=True, drop=DRIFT_PROXIES)}
 # 생존 모델은 배송 중 주문으로 현재 상황을 직접 학습하므로 실시간 집계 피처가 필요 없다 (CV에서 오히려 저하)
 SURV_SET = dict(realtime=False, drop=DRIFT_PROXIES)
-N_EST = 200  # 롤링 CV에서 200/500/1000 중 선택
 V01_PARAMS = {k: v for k, v in LGB_PARAMS.items() if k != "n_estimators"}
 
 
-def model_zoo(num, cat, with_grid=False):
+def model_zoo(num, cat, sc, with_grid=False):
     zoo = {
         "rule_lane_rate": rule_fitter(),
         "logistic_regression": sk_fitter(make_logreg, num, cat),
         "random_forest": sk_fitter(make_rf, num, cat),
-        "lightgbm": lgb_fitter(N_EST),
+        "lightgbm": lgb_for(sc),
     }
     if with_grid:
         zoo.update({
@@ -82,7 +81,7 @@ def main():
         X = Xf[num + cat]
 
         # 1) 롤링 CV — 모델 선택
-        cv, oof = rolling_cv(df, X, y, model_zoo(num, cat, with_grid=True))
+        cv, oof = rolling_cv(df, X, y, model_zoo(num, cat, sc, with_grid=True))
         ns, cs = feature_lists(sc, **SURV_SET)
         XS = Xf[ns + cs]
         cv_s, oof_s = survival_cv(df, XS, y, sc)
@@ -99,7 +98,7 @@ def main():
         # 2) 3월 테스트 — 학습 방식 비교
         preds = pd.DataFrame({"order_id": df.loc[te, "order_id"], "week": week, "is_late": y[te].values},
                              index=X.index[te])
-        for name, fit in model_zoo(num, cat).items():
+        for name, fit in model_zoo(num, cat, sc).items():
             for prot in ["oracle", "static", "weekly"]:
                 if name == "rule_lane_rate" and prot != "weekly":
                     continue
@@ -134,7 +133,7 @@ def main():
                           "기본+실시간": dict(realtime=True),
                           "기본+실시간−주문량": dict(realtime=True, drop=DRIFT_PROXIES)}.items():
             n2, c2 = feature_lists(sc, **kw)
-            p = test_predictions(df, Xf[n2 + c2], y, lgb_fitter(N_EST), "weekly")
+            p = test_predictions(df, Xf[n2 + c2], y, lgb_for(sc), "weekly")
             r = {"scenario": sc, "feature_set": label, "n_features": len(n2) + len(c2)}
             r.update(evaluate(y[te], p.values, 0.5))
             r.update(evaluate_within_periods(y[te], p.values, week))
@@ -142,7 +141,7 @@ def main():
 
         # 4) 요인 분석 — 4/1 시점 확정 라벨 전체로 학습한 모델의 SHAP (설명용, 평가와 분리)
         tr_all = train_mask_at(df, config.TEST_END)
-        m_all = lgb_fitter(N_EST)(X[tr_all], y[tr_all])
+        m_all = lgb_for(sc)(X[tr_all], y[tr_all])
         imp = shap_importance(m_all, X[te], out_png=FIG / f"shap_summary_{sc}.png", max_display=15)
         imp.to_csv(OUT / f"shap_importance_{sc}.csv", index=False)
         summary[f"top_features_{sc}"] = imp["feature"].head(10).tolist()
@@ -211,7 +210,7 @@ def main():
             p = survival_test_predictions(df, feats["B"][n2 + c2], "B", "weekly").values
         else:
             n2, c2 = feature_lists("B", **kw)
-            p = test_predictions(df, feats["B"][n2 + c2], y, lgb_fitter(N_EST), "weekly").values
+            p = test_predictions(df, feats["B"][n2 + c2], y, lgb_for("B"), "weekly").values
         wk_counts[f"expected_{label}"] = p
         yy = y[te].values
         order = np.argsort(p)
