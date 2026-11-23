@@ -1,0 +1,11 @@
+# 대회 데이터 및 실행 결과는 저장소에 올리지 않음
+data/raw/*
+!data/raw/.gitkeep
+outputs/
+
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+.DS_Store
