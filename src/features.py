@@ -56,7 +56,7 @@ def _max_distance(customer_state, seller_states):
 
 
 def _busdays(start, end):
-    holidays = np.array(config.BR_HOLIDAYS, dtype="datetime64[D]")
+    holidays = np.array(config.BR_HOLIDAYS_2018, dtype="datetime64[D]")
     s = start.values.astype("datetime64[D]")
     e = end.values.astype("datetime64[D]")
     return np.busday_count(s, e, holidays=holidays)

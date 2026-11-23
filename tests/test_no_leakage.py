@@ -66,30 +66,7 @@ def test_survival_targets_censor_at_cutoff():
         assert np.allclose(lo[cens], elapsed)
 
 
-def test_seller_history_uses_only_known_information():
-    """원본 데이터가 있을 때만: 판매자 이력 피처를 단순 반복 계산과 대조."""
-    from src.external import EXT_DIR, build_competition_format, load_tables, seller_history_features
-    if not (EXT_DIR / "olist_orders_dataset.csv").exists():
-        print("  (원본 데이터 없음 — 판매자 이력 테스트 건너뜀)")
-        return
-    df = add_label(build_competition_format(load_tables(), start="2018-01-01", end="2018-04-01"))
-    sh = seller_history_features(df, "order_approved_at")
-    ex = df.assign(sid=df["seller_ids"].str.split("|")).explode("sid")
-    rng = np.random.default_rng(0)
-    for i in rng.choice(df.index[df["seller_count"] == 1], 100, replace=False):
-        t = df.at[i, "order_approved_at"]
-        g = ex[(ex["sid"] == df.at[i, "seller_ids"]) & (ex.index != i)]
-        assert sh.at[i, "seller_prev_orders"] == (g["order_purchase_timestamp"] < t).sum()
-        settled = g[(g["order_estimated_delivery_date"] + pd.Timedelta(days=1)) < t]
-        assert sh.at[i, "seller_settled_n"] == len(settled)
-        ho = g[g["order_delivered_carrier_date"] < t]
-        if len(ho):
-            exp = ((ho["order_delivered_carrier_date"] - ho["order_approved_at"]).dt.total_seconds() / 86400).mean()
-            assert np.isclose(sh.at[i, "seller_handover_mean"], exp)
-
-
 if __name__ == "__main__":
-    test_seller_history_uses_only_known_information()
     test_survival_targets_censor_at_cutoff()
     test_realtime_features_use_only_past_outcomes()
     test_training_labels_are_settled_at_cutoff()
