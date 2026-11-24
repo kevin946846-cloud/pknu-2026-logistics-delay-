@@ -146,3 +146,39 @@ def test_bootstrap_ci_contains_estimate():
     b, _ = day_block_bootstrap(y, {"m": s}, np.repeat(["w"], 600), np.repeat(np.arange(30), 20), n_boot=100)
     row = b[b["metric"] == "auc"].iloc[0]
     assert row["ci_low"] <= row["estimate"] <= row["ci_high"]
+
+
+# ---------------------------------------------------------------- 문헌 차용 모듈 (promise / landmark)
+def test_aci_uses_only_revealed_outcomes(labeled):
+    """ACI: 어떤 날 d 의 분위는 d 이전에 확정된 결과에만 의존해야 한다."""
+    from src.promise import aci_promises
+    mu = pd.Series(np.log(10.0), index=labeled.index)
+    _, q1, _ = aci_promises(labeled, mu, 0.6, 0.9, 0.05)
+    d = pd.Timestamp("2018-02-20")
+    mod = labeled.copy()
+    late_after = mod["order_purchase_timestamp"] >= d - pd.Timedelta(days=3)  # 이후 결과를 크게 바꿈
+    mod.loc[late_after, "order_delivered_customer_date"] += pd.Timedelta(days=40)
+    _, q2, _ = aci_promises(mod, mu, 0.6, 0.9, 0.05)
+    early = labeled["order_purchase_timestamp"] < d - pd.Timedelta(days=3)
+    pd.testing.assert_series_equal(q1[early], q2[early])
+
+
+def test_aci_moves_toward_target(labeled):
+    from src.promise import aci_promises, evaluate_promises
+    mu = pd.Series(np.log(3.0), index=labeled.index)  # 일부러 너무 짧게 예측
+    pr, q, _ = aci_promises(labeled, mu, 0.5, 0.9, 0.05)
+    late, _ = evaluate_promises(labeled.loc[pr.index], pr)
+    first, last = q.iloc[: len(q) // 4].mean(), q.iloc[-len(q) // 4:].mean()
+    assert last > first  # 지연이 많으면 분위를 올려 약속을 늘린다
+
+
+def test_landmark_state_ignores_future(labeled):
+    from src.landmark import state_at
+    at = pd.Timestamp("2018-03-01")
+    qi = labeled.index[(labeled["order_purchase_timestamp"] < at)][:50]
+    s1 = state_at(labeled, pd.Series(at, index=qi))
+    mod = labeled.copy()
+    fut = mod["order_delivered_customer_date"] >= at
+    mod.loc[fut, "order_delivered_customer_date"] += pd.Timedelta(days=20)
+    s2 = state_at(mod, pd.Series(at, index=qi))
+    pd.testing.assert_frame_equal(s1, s2)

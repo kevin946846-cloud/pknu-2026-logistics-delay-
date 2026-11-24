@@ -1,4 +1,4 @@
-# 모델 카드 — 배송 지연 위험 모델 (DelayRiskModel v0.6)
+# 모델 카드 — 배송 지연 위험 모델 (DelayRiskModel v0.7)
 
 > 형식: Mitchell et al. (2019) *Model Cards for Model Reporting*을 따름. 수치 근거는 [report.md](report.md).
 
@@ -11,7 +11,8 @@
 | 판단 시점 | **A** 결제 승인 직후 / **B** 물류 인계 직후 / 배송 중 주문 매일 재평가 (`predict_in_transit`) |
 | 구성 | LightGBM(분류) + XGBoost AFT 생존 모델(배송 소요시간 분포)의 순위 가중 평균. 확률·안내일은 생존 모델 |
 | 코드 | `src/pipeline.py` (`DelayRiskModel`), CLI `scripts/predict.py`, 일일 목록 `scripts/04_watchlist.py` |
-| 버전 | 0.6 (2026-11) |
+| 확장 (실험) | 약속일 산정 엔진 `src/promise.py`: 생존 모델 분위 + 적응형 컨포멀 추론으로 목표 정시율 유지 (보고서 §5, [literature.md](literature.md)) |
+| 버전 | 0.7 (2026-11) |
 
 ## 2. 사용 범위
 
@@ -63,6 +64,7 @@
 3. **배송 완료 주문만으로 학습**: 취소·미배송 주문은 반영하지 못했습니다.
 4. **판매자·운송사 식별자 없음**: 같은 지역 안의 개별 사정은 잡지 못합니다.
 5. **조치 효과 미검증**: 정책 효과는 "배송 시점은 그대로"라는 가정 아래의 시뮬레이션입니다. 실제 도입 시 A/B 테스트가 필요합니다.
+6. **약속일 엔진의 수요 반응**: 먼 지역에 더 긴 약속을 주면 구매 전환이 줄 수 있습니다. 권역 단위 A/B 테스트로 신뢰도와 전환의 균형을 확인해야 합니다.
 
 ## 7. 운영 가이드 (`src/monitoring.py`, `scripts/07_monitoring.py`)
 

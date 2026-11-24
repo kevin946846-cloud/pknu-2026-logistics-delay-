@@ -1,0 +1,43 @@
+# 관련 연구와 차용한 방법
+
+이 프로젝트에서 쓴 방법이 어떤 연구에 기대고 있는지, 무엇을 그대로 가져오고 무엇을 바꿨는지, 그리고 이 데이터에서 실제로 효과가 있었는지 정리합니다. 채택 여부는 모두 미리 정한 규칙(롤링 CV, 2월로 조정 → 3월 평가)으로 판정했습니다. 실행: `python scripts/08_literature_experiments.py`.
+
+## 한눈에 보기
+
+| 연구 | 차용한 아이디어 | 적용 위치 | 이 데이터에서의 결과 |
+|---|---|---|---|
+| Salari, Liu & Shen (2022), *M&SOM* 24(3) | 배송 소요시간 **분포**를 예측하고, 비용을 고려한 분위로 약속일을 정한다 | `src/promise.py`, 보고서 §5.1 | ✅ 같은 지연율을 더 짧은 약속으로 달성 (10% 지연: 29.1일 → 27.9일, 5%: 35.3일 → 33.8일) |
+| Gibbs & Candès (2021), *NeurIPS* 34 | 적응형 컨포멀 추론(ACI): 분포가 바뀌어도 장기 적중률을 목표에 맞추도록 분위 수준을 온라인 조정 | `src/promise.py` (`aci_promises`), §5.2 | ✅ 목표 정시율 90%를 모든 권역에서 달성 (가장 나쁜 권역 91.5%. Olist +7일은 74%) |
+| Candès, Lei & Ren (2023), *JRSS-B* 85(1) | 외생적인 Type I 우측 중도절단에서 생존시간에 대한 보정된 예측 하한 | §2.4 설계 근거 | 설계 근거: 시점 T의 중도절단 시각(T − 판단 시각)이 모든 주문에 대해 알려지고 결과와 무관함 |
+| van Houwelingen (2007), *Scand. J. Stat.* 34(1) | 랜드마킹: 추적 중 여러 시점에서 생존 중인 대상만으로 재학습하는 동적 예측 | `src/landmark.py`, §5.3 | ❌ 기각. AUC 우위 3/8칸, ECE 악화 (0.05 → 0.13). 라벨 확정 지연으로 스냅샷 표본이 편향 |
+| Putter & van Houwelingen (2021), arXiv:2103.16252 | 랜드마킹은 단순하지만 올바르게 지정된 모형 기반 접근보다 효율이 낮을 수 있음 | §5.3 해석 | 기각 결과와 일치. 조건부 생존(모형 기반)이 더 우수 |
+| Baryannis, Dani & Antoniou (2019), *FGCS* 101 | 공급망 지연 예측에서 성능–해석 가능성의 트레이드오프 | §2.6 단조 제약 | 생존 모델(A)의 단조 제약은 성능 손실 없이 해석 가능성을 확보. LightGBM에서는 이득 없음 |
+
+## 1. 분포 예측 기반 약속일 산정 — Salari, Liu & Shen (2022)
+
+- **원 연구**: 분위 회귀 숲을 확장해 배송 소요시간 분포를 예측하고, 비용을 고려한 결정 규칙으로 약속일을 정합니다. 이 규칙이 특정 비용 구조에서 최적임을 보였고, 실데이터에서 판매량 개선 가능성을 보고했습니다.
+- **차용**: 분포 예측기로 우리 생존 모델(XGBoost AFT, 로그정규)을 그대로 씁니다. 약속일은 분위 q의 소요시간으로 정합니다. 늦은 배송 비용 c_late와 약속 1일 연장 비용 c_long이 있다면 최적 q = c_late / (c_late + c_long)입니다.
+- **변경점**: 원 연구의 분위 회귀 숲 대신 중도절단을 처리하는 생존 모델을 씁니다. 이 데이터는 라벨이 늦게 확정되므로(§1.4) 배송 중 주문을 학습에 넣는 것이 핵심이기 때문입니다.
+- **결과**: §5.1. 모델 예측은 Olist 예정일 정보를 전혀 쓰지 않는 독립형이 Olist 예정일 보정형보다 나았습니다.
+
+## 2. 적응형 컨포멀 추론 — Gibbs & Candès (2021)
+
+- **원 연구**: 분위 수준 α_t를 α_{t+1} = α_t + γ(α* − err_t)로 갱신합니다. 데이터 분포에 대한 가정 없이 장기 적중률이 목표로 수렴합니다.
+- **변경점 (지연 피드백)**: 배송 결과는 즉시 나오지 않습니다. 약속 전에 수령되면 그날 "정시"가 확정되고, 수령되지 않은 채 약속일이 지나면 다음 날 "지연"이 확정됩니다. err_t는 그날 확정된 결과들의 지연 비율로 둡니다. 따라서 적응 속도는 2~4주의 피드백 지연에 묶입니다.
+- **선택 절차**: γ ∈ {0.005, 0.01, 0.02, 0.05} 중 2월 주별 최대 이탈이 가장 작은 값을 골랐습니다(전체 0.05, 권역별 0.02). 3월은 평가에만 씁니다.
+- **결과**: §5.2. 2월 결과를 미리 알고 보정한 고정 분위와 비슷한 수준을, 그날까지 확정된 결과만으로 달성했습니다. 권역별로 따로 조정하는 방식은 이점이 없었습니다.
+
+## 3. 랜드마킹 동적 예측 — van Houwelingen (2007)
+
+- **원 연구**: 여러 랜드마크 시점에서 아직 사건이 없는 대상만 모아 그 시점의 공변량으로 예측 모델을 다시 맞춥니다.
+- **구현**: T − 7k일(k = 1..6) 스냅샷을 쌓은 super model입니다. 피처는 경과 일수, 예정일까지 남은 일수, 랜드마크 시점의 고객 주 운송 상태, 조건부 생존 확률입니다.
+- **결과와 해석**: §5.3, 기각. 시점 T에 라벨이 확정된 스냅샷(예정일 < T)만 학습에 쓸 수 있어서, 최근 랜드마크일수록 빨리 끝나는 주문만 남는 편향이 생깁니다. 우리 데이터의 핵심 제약(라벨 확정 지연)이 다시 한계를 만든 사례이고, 배송 중 주문을 중도절단으로 직접 쓰는 생존 모델의 장점을 반대로 확인해 줍니다.
+
+## 참고문헌
+
+1. Salari, N., Liu, S., & Shen, Z.-J. M. (2022). Real-Time Delivery Time Forecasting and Promising in Online Retailing: When Will Your Package Arrive? *Manufacturing & Service Operations Management*, 24(3), 1421–1436. https://doi.org/10.1287/msom.2022.1081
+2. Gibbs, I., & Candès, E. (2021). Adaptive Conformal Inference Under Distribution Shift. *Advances in Neural Information Processing Systems 34*. arXiv:2106.00170
+3. Candès, E., Lei, L., & Ren, Z. (2023). Conformalized survival analysis. *Journal of the Royal Statistical Society Series B*, 85(1). arXiv:2103.09763
+4. van Houwelingen, H. C. (2007). Dynamic Prediction by Landmarking in Event History Analysis. *Scandinavian Journal of Statistics*, 34(1), 70–85. https://doi.org/10.1111/j.1467-9469.2006.00529.x
+5. Putter, H., & van Houwelingen, H. C. (2021). Landmarking 2.0: Bridging the gap between joint models and landmarking. arXiv:2103.16252
+6. Baryannis, G., Dani, S., & Antoniou, G. (2019). Predicting supply chain risks using machine learning: The trade-off between performance and interpretability. *Future Generation Computer Systems*, 101, 993–1004. https://doi.org/10.1016/j.future.2019.07.059
