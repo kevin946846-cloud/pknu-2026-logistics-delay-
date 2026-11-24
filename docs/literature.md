@@ -7,7 +7,11 @@
 | 연구 | 차용한 아이디어 | 적용 위치 | 이 데이터에서의 결과 |
 |---|---|---|---|
 | Salari, Liu & Shen (2022), *M&SOM* 24(3) | 배송 소요시간 **분포**를 예측하고, 비용을 고려한 분위로 약속일을 정한다 | `src/promise.py`, 보고서 §5.1 | ✅ 같은 지연율을 더 짧은 약속으로 달성 (10% 지연: 29.1일 → 27.9일, 5%: 35.3일 → 33.8일) |
-| Gibbs & Candès (2021), *NeurIPS* 34 | 적응형 컨포멀 추론(ACI): 분포가 바뀌어도 장기 적중률을 목표에 맞추도록 분위 수준을 온라인 조정 | `src/promise.py` (`aci_promises`, `PromiseEngine`), §5.2·§5.4·§5.5 | ✅ **운영 적용 + 확장.** 결과 확정 지연에 대응해 진행 중 약속의 조건부 지연 확률을 피드백으로 쓰는 "빠른 피드백 ACI"로 확장(2월 규칙으로 채택). 3월 정시율 93.3%, 가장 나쁜 권역 91.7% (Olist +7일 74%) |
+| Gibbs & Candès (2021), *NeurIPS* 34 | 적응형 컨포멀 추론(ACI): 분포가 바뀌어도 장기 적중률을 목표에 맞추도록 분위 수준을 온라인 조정 | `src/promise.py` (`aci_promises`, `PromiseEngine`), §5.2·§5.4·§5.5 | ✅ **운영 적용 + 확장.** 결과 확정 지연에 대응해 진행 중 약속의 조건부 지연 확률을 피드백으로 쓰는 "빠른 피드백 ACI"로 확장(2월 규칙으로 채택). 권역별 σ(중도절단 최대우도, 축소 추정)까지 더한 최종안: 3월 정시율 93.0%, 가장 나쁜 권역 92.3%, 격차 4.0%p (Olist +7일 74%) |
+| Fisher, Gallino & Xu (2019), *JMR* 56(5) | 배송 속도 단축의 매출 효과: 영업일 1일당 온라인 매출 +1.45% (준실험, 이중차분) | `scripts/09_demand_sensitivity.py`, §5.7 | 수요 탄력성 β ≈ 1.0%/달력일 가정의 근거. 목표 90%의 손익분기 λ\* = 0.55 |
+| Oblander & Jerath (2025), *M&SOM* | 약속 배송일 1일 개선당 수요 +1.82%, 1주 초과 약속에서 민감한 비선형 반응 | §5.7 | β 상한(1.8%/일) 가정. Olist 약속(평균 20일+)은 민감 구간. λ\* = 0.90 |
+| Cui, Lu, Sun & Golden (2024), *M&SOM* 26(1) | 약속을 빠르게 보이면 매출·이익은 늘지만 반품 증가·고객 유지 감소 (현장 실험) | §5.7 | 지연 비용 λ > 0의 근거, 약속 길이 A/B 테스트 설계 참고 |
+| Deshpande & Pendem (2023), *M&SOM* 25(3) | 물류 성과 → 평점 → 매출 경로 | §5.7 | λ에 평점·매출 경로를 포함하는 근거 |
 | Candès, Lei & Ren (2023), *JRSS-B* 85(1) | 외생적인 Type I 우측 중도절단에서 생존시간에 대한 보정된 예측 하한 | §2.4 설계 근거 | 설계 근거: 시점 T의 중도절단 시각(T − 판단 시각)이 모든 주문에 대해 알려지고 결과와 무관함 |
 | van Houwelingen (2007), *Scand. J. Stat.* 34(1) | 랜드마킹: 추적 중 여러 시점에서 생존 중인 대상만으로 재학습하는 동적 예측 | `src/landmark.py`, §5.3 | ❌ 기각. AUC 우위 3/8칸, ECE 악화 (0.05 → 0.13). 라벨 확정 지연으로 스냅샷 표본이 편향 |
 | Putter & van Houwelingen (2021), arXiv:2103.16252 | 랜드마킹은 단순하지만 올바르게 지정된 모형 기반 접근보다 효율이 낮을 수 있음 | §5.3 해석 | 기각 결과와 일치. 조건부 생존(모형 기반)이 더 우수 |
@@ -43,3 +47,7 @@
 4. van Houwelingen, H. C. (2007). Dynamic Prediction by Landmarking in Event History Analysis. *Scandinavian Journal of Statistics*, 34(1), 70–85. https://doi.org/10.1111/j.1467-9469.2006.00529.x
 5. Putter, H., & van Houwelingen, H. C. (2021). Landmarking 2.0: Bridging the gap between joint models and landmarking. arXiv:2103.16252
 6. Baryannis, G., Dani, S., & Antoniou, G. (2019). Predicting supply chain risks using machine learning: The trade-off between performance and interpretability. *Future Generation Computer Systems*, 101, 993–1004. https://doi.org/10.1016/j.future.2019.07.059
+7. Fisher, M. L., Gallino, S., & Xu, J. J. (2019). The Value of Rapid Delivery in Omnichannel Retailing. *Journal of Marketing Research*, 56(5), 732–748.
+8. Oblander, S., & Jerath, K. (2025). The Nonlinear Impact of Promised Delivery Time on Online Purchasing. *Manufacturing & Service Operations Management*. https://doi.org/10.1287/msom.2024.1335
+9. Cui, R., Lu, Z., Sun, T., & Golden, J. M. (2024). Sooner or Later? Promising Delivery Speed in Online Retail. *Manufacturing & Service Operations Management*, 26(1), 233–251. https://doi.org/10.1287/msom.2021.0174
+10. Deshpande, V., & Pendem, P. K. (2023). Logistics Performance, Ratings, and Its Impact on Customer Purchasing Behavior and Sales in E-commerce Platforms. *Manufacturing & Service Operations Management*, 25(3), 827–845.

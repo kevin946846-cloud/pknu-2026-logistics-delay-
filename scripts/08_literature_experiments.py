@@ -172,9 +172,11 @@ def main():
     #  - 원형: 그날 확정된 발행 약속 결과로 ACI (Gibbs & Candès 2021)
     #  - 빠른 피드백(채택): 진행 중 약속의 조건부 지연 확률까지 사용
     #  - 권역별 컨포멀 보정(기각): 확정 코호트로 권역 간 상대 분위 보정
-    variants = {"원형 ACI (확정 결과)": dict(soft_feedback_gamma=None),
-                "빠른 피드백 ACI (채택)": dict(),
-                "+ 권역별 보정 (기각)": dict(soft_feedback_gamma=None, group_calibration=True)}
+    #  - 권역별 σ(채택): 배송 중 주문까지 포함한 중도절단 최대우도로 권역 간 σ 비율 추정
+    variants = {"원형 ACI (확정 결과)": dict(soft_feedback_gamma=None, group_scale=False),
+                "빠른 피드백 ACI": dict(group_scale=False),
+                "+ 권역별 보정 (기각)": dict(soft_feedback_gamma=None, group_calibration=True, group_scale=False),
+                "빠른 피드백 + 권역별 σ (채택, 최종)": dict(group_scale=True)}
     bt_rows = []
     for period, (s0, e0) in {"2월 (선택용)": ("2018-02-12", config.TEST_START),
                              "3월 (평가)": (config.TEST_START, config.TEST_END)}.items():

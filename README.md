@@ -26,14 +26,16 @@ Olist 주문·배송 데이터(2018-01 ~ 2018-03, 20,627건)로 **배송 예정�
 - **문헌 차용** ([관련 연구](docs/literature.md))
   - Salari 외(2022, *M&SOM*)의 분포 기반 약속일 산정과 Gibbs·Candès(2021, *NeurIPS*)의 적응형 컨포멀 추론을 결합했습니다.
   - 이를 운영용 `PromiseEngine`으로 적용했습니다. 결과 확정을 기다리지 않고 배송 중 약속의 조건부 지연 확률로 매일 조정합니다(빠른 피드백, 2월 규칙으로 채택).
-  - 3월 백테스트 결과, Olist +7일보다 평균 1.1일 긴 약속(30.8일)으로 정시율 93.3%를 냈습니다.
-  - **모든 권역 정시율이 91.7% 이상**입니다. Olist +7일은 북부 74%에 그칩니다.
+  - 권역별 분산(σ)을 중도절단 최대우도로 추정해 먼 권역의 과잉 약속을 줄였습니다(2월 규칙으로 채택).
+  - 3월 백테스트 결과, Olist +7일보다 평균 0.4일 긴 약속(30.1일)으로 정시율 93.0%를 냈습니다.
+  - **모든 권역 정시율이 92.3% 이상, 권역 간 격차 4.0%p**입니다. Olist +7일은 북부 74%에 그칩니다.
+  - 약속 연장의 수요 손실은 문헌 탄력성(Fisher 외 2019, Oblander & Jerath 2025)으로 손익분기를 계산했습니다: β = 1%/일이면 지연 1건의 비용이 주문 0.55건분 이상일 때 이득입니다(보고서 §5.7).
   - 같은 지연율을 0.3~1.5일 더 짧은 약속으로 달성합니다.
   - 랜드마킹(van Houwelingen, 2007)은 규칙에 따라 기각했습니다.
 - **운영 완성도**
   - `DelayRiskModel`로 학습·채점·저장을 한곳에서 처리합니다. 배송 중 주문은 매일 재평가합니다.
   - 일일 점검 리스트를 만들고, 분포 변화(PSI)를 감시합니다. 약속 기간 단축을 지연 급증 2주 전에 경보했습니다.
-  - 테스트 16개와 자동 테스트(CI)를 갖췄습니다. 자세한 내용은 [모델 카드](docs/model_card.md)에 있습니다.
+  - 테스트 24개와 자동 테스트(CI)를 갖췄습니다. 자세한 내용은 [모델 카드](docs/model_card.md)에 있습니다.
 
 ## 실행
 
@@ -46,8 +48,9 @@ python scripts/03_policy_simulation.py
 python scripts/04_watchlist.py --date 2018-03-12   # 일일 점검 리스트
 python scripts/05_robustness.py       # 부트스트랩, 중도절단 효과 분리, 8주·시드·라벨·하이퍼파라미터·세그먼트 (~5분)
 python scripts/07_monitoring.py       # 운영 모니터링 시뮬레이션 (PSI, 예측/실제 비율, 배송 중 재평가)
-python scripts/08_literature_experiments.py   # 문헌 차용 실험: 약속일 산정·ACI·랜드마킹 (~1분)
-python -m pytest -q                   # 테스트 23개 (대회 데이터 없으면 누수 테스트는 자동 건너뜀)
+python scripts/08_literature_experiments.py   # 문헌 차용 실험: 약속일 산정·ACI·랜드마킹·PromiseEngine 백테스트
+python scripts/09_demand_sensitivity.py       # 약속 연장의 수요 반응 민감도·손익분기 (~4분, 이후 캐시)
+python -m pytest -q                   # 테스트 24개 (대회 데이터 없으면 누수 테스트는 자동 건너뜀)
 # 또는 한 번에: make all
 
 # 운영용 CLI
@@ -71,6 +74,7 @@ python scripts/predict.py promise --data data/raw/PKNU_2026_logistics.csv --as-o
 │   ├── 05_robustness.py             # 방법론 검증 (통계적 신뢰성·강건성)
 │   ├── 07_monitoring.py             # 운영 모니터링 시뮬레이션
 │   ├── 08_literature_experiments.py # 문헌 차용 실험 (약속일·ACI·랜드마킹)
+│   ├── 09_demand_sensitivity.py     # 약속 연장의 수요 반응 민감도 (손익분기 λ*)
 │   └── predict.py                   # 운영용 CLI (train / score / in-transit / promise)
 ├── src/
 │   ├── config.py                    # 분할 기준일, 폴드, 공휴일, 권역·좌표

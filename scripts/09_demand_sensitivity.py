@@ -1,0 +1,162 @@
+"""09. 약속 길이 ↔ 수요 반응 민감도 분석 (한계 L3).
+
+데이터에는 '배송된 주문'만 있고 약속을 보고 구매를 포기한 고객은 없다. 그래서 약속을 늘렸을 때
+줄어드는 수요는 이 데이터로 추정할 수 없다(식별 불가). 대신 문헌의 수요 탄력성 범위를 가정해서
+"약속 엔진이 손익상 이득이 되려면 지연 1건이 미래 수요를 얼마나 깎아야 하는가(손익분기 λ*)"와
+"(β, λ) 조합마다 어떤 정시율 목표가 최적인가"를 계산한다.
+
+모형 (주문 i, Olist 약속 일수 d0, 엔진 약속 일수 d1):
+  - 수요 유지율 w_i = exp(-β·(d1_i - d0_i))          β = 약속 1일당 수요 감소율
+  - 지연 1건의 미래 손실 = λ 주문분 (재구매·리뷰 경로)
+  - 순효과(주문 단위, Olist 대비) ΔV = Σw - N - λ·(Σ w·late1 - Σ late0)
+  - 손익분기 λ* = (N - Σw) / (Σ late0 - Σ w·late1)
+
+β 범위 (문헌):
+  - Fisher, Gallino & Xu (2019, JMR): 영업일 1일 단축당 온라인 매출 +1.45% (기준 7영업일)
+    → 달력일 환산 약 1.0%/일
+  - Oblander & Jerath (2025, M&SOM, B2B): 약속 1일 개선당 수요 +1.82%, 1주 초과 구간에서 민감
+    (Olist 약속은 평균 20일 이상이라 민감 구간에 해당)
+  - Cui, Lu, Sun & Golden (2024, M&SOM 26(1)): 약속을 빠르게 하면 매출·이익은 늘지만
+    반품 증가·고객 유지 감소 → λ > 0 의 근거. Deshpande & Pendem (2023, M&SOM): 물류 성과 → 평점 → 매출
+λ 방향: 엔진이 지연을 줄이면(avoided>0) λ ≥ λ* 일 때 이득, 약속을 줄여 지연을 늘리면 λ ≤ λ* 일 때 이득.
+2월로 목표를 고르고 3월로 보고한다(다른 실험과 동일한 규칙).
+"""
+import sys
+import warnings
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+warnings.filterwarnings("ignore")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from src import config  # noqa: E402
+from src.data import load_raw  # noqa: E402
+from src.plotting import COLORS, plt, save  # noqa: E402
+from src.promise import backtest_engine  # noqa: E402
+
+OUT, FIG = config.OUTPUT_DIR, config.ROOT / "docs" / "figures"
+TARGETS = [0.80, 0.83, 0.85, 0.88, 0.90, 0.93, 0.95]
+BETAS = {"0 (수요 무반응)": 0.0, "0.5%/일": 0.005, "1.0%/일 (Fisher 외 2019 환산)": 0.010,
+         "1.8%/일 (Oblander & Jerath 2025)": 0.018}
+LAMBDAS = [0.0, 0.1, 0.25, 0.5, 1.0, 2.0]
+
+
+def value(per, beta, lam):
+    """Olist 약속 대비 주문 1건당 순효과(주문 단위). 양수면 엔진이 이득."""
+    w = np.exp(-beta * (per["promise_days"] - per["olist_days"]))
+    n = len(per)
+    dv = w.sum() - n - lam * ((w * per["late"]).sum() - per["olist_late"].sum())
+    lost = n - w.sum()
+    avoided = per["olist_late"].sum() - (w * per["late"]).sum()
+    lam_star = lost / avoided if abs(avoided) > 1e-9 else np.nan
+    return dv / n, lost / n, avoided / n, lam_star
+
+
+def wins_if(lost, avoided):
+    """엔진이 Olist 약속보다 나은 λ 범위."""
+    if avoided > 0:
+        return "λ ≥ λ*" if lost > 0 else "항상 이득"
+    return "λ ≤ λ*" if lost < 0 else "항상 손해"
+
+
+def main():
+    orders = load_raw()
+    periods = {"2월 (선택용)": ("2018-02-12", config.TEST_START), "3월 (평가)": (config.TEST_START, config.TEST_END)}
+    cache = OUT / "demand_per_order.csv"
+    if cache.exists() and "--rerun" not in sys.argv:          # 백테스트(약 4분) 결과 재사용
+        allp = pd.read_csv(cache, index_col=0)
+        pers = {(p, t): g.drop(columns=["period", "target"]) for (p, t), g in allp.groupby(["period", "target"])}
+    else:
+        pers = {}
+        for period, (s0, e0) in periods.items():
+            for t in TARGETS:
+                _, per = backtest_engine(orders, s0, e0, detail=True, target_on_time=t)
+                pers[(period, t)] = per
+        pd.concat([g.assign(period=p, target=t) for (p, t), g in pers.items()]).to_csv(cache)
+    for (period, t), per in pers.items():
+            print(f"{period} 목표 {t:.2f}: 정시율 {1 - per['late'].mean():.3f}, "
+                  f"평균 약속 {per['promise_days'].mean():.2f}일 (Olist {per['olist_days'].mean():.2f}일)")
+
+    # ------------------------------------------------ [1] 목표별 손익분기 λ*
+    rows = []
+    for (period, t), per in pers.items():
+        base = {"period": period, "target": t, "on_time": 1 - per["late"].mean(),
+                "olist_on_time": 1 - per["olist_late"].mean(), "mean_days": per["promise_days"].mean(),
+                "olist_days": per["olist_days"].mean(),
+                "share_longer": (per["promise_days"] > per["olist_days"]).mean()}
+        for bname, b in BETAS.items():
+            _, lost, avoided, lam_star = value(per, b, 0.0)
+            rows.append({**base, "beta": bname, "lost_orders_pct": lost * 100,
+                         "avoided_late_pct": avoided * 100, "break_even_lambda": lam_star,
+                         "wins_if": wins_if(lost, avoided)})
+    be = pd.DataFrame(rows)
+    be.to_csv(OUT / "demand_break_even.csv", index=False)
+
+    # ------------------------------------------------ [2] (β, λ)별 최적 목표: 2월로 고르고 3월 성과 보고
+    opt = []
+    for bname, b in BETAS.items():
+        for lam in LAMBDAS:
+            def v(period, t):
+                return value(pers[(period, t)], b, lam)[0]
+            feb = {t: v("2월 (선택용)", t) for t in TARGETS}
+            best = max(feb, key=feb.get)
+            mar_best = v("3월 (평가)", best)
+            # Olist 그대로(ΔV=0)보다 나쁘면 '엔진 미적용'이 최적
+            choose = best if feb[best] > 0 else None
+            opt.append({"beta": bname, "lambda": lam, "best_target_feb": choose,
+                        "feb_value_pct": max(feb[best], 0) * 100,
+                        "mar_value_pct": (mar_best if choose else 0.0) * 100,
+                        "mar_value_at_0.90_pct": v("3월 (평가)", 0.90) * 100})
+    opt = pd.DataFrame(opt)
+    opt.to_csv(OUT / "demand_optimal_target.csv", index=False)
+
+    # ------------------------------------------------ [3] 권역별: 현재 채택 목표(0.90)에서 약속 변화와 λ*
+    reg_rows = []
+    per = pers[("3월 (평가)", 0.90)]
+    for r, g in per.groupby("region"):
+        _, lost, avoided, lam_star = value(g, BETAS["1.0%/일 (Fisher 외 2019 환산)"], 0.0)
+        reg_rows.append({"region": r, "orders": len(g), "olist_days": g["olist_days"].mean(),
+                         "engine_days": g["promise_days"].mean(), "olist_on_time": 1 - g["olist_late"].mean(),
+                         "engine_on_time": 1 - g["late"].mean(), "lost_orders_pct_beta1": lost * 100,
+                         "avoided_late_pct": avoided * 100, "break_even_lambda_beta1": lam_star})
+    reg = pd.DataFrame(reg_rows)
+    reg.to_csv(OUT / "demand_region.csv", index=False)
+
+    pd.set_option("display.width", 200)
+    print("\n=== [1] 손익분기 λ* (3월) — 지연 1건이 미래 주문을 λ* 건 이상 깎아야 엔진이 이득 ===")
+    m = be[be["period"] == "3월 (평가)"]
+    print(m.pivot(index="target", columns="beta", values="break_even_lambda").round(2).to_string())
+    print(m.drop_duplicates("target")[["target", "on_time", "olist_on_time", "mean_days", "olist_days",
+                                       "share_longer"]].round(3).to_string(index=False))
+    print("\n=== [2] (β, λ)별 2월 최적 목표와 3월 순효과(% 주문) ===")
+    print(opt.round(3).to_string(index=False))
+    print("\n=== [3] 권역별 (3월, 목표 0.90, β=1%/일) ===")
+    print(reg.round(3).to_string(index=False))
+
+    # ------------------------------------------------ 그림: 목표별 λ* 곡선
+    fig, ax = plt.subplots(1, 2, figsize=(12, 4))
+    cols = [COLORS["rule"], COLORS["A"], COLORS["B"], "#7a3e9d"]
+    for (bname, _), col in zip(list(BETAS.items())[1:], cols[1:]):
+        g = m[m["beta"] == bname].sort_values("target")
+        ax[0].plot(g["target"] * 100, g["break_even_lambda"], "o-", color=col, ms=4, label=f"β = {bname}")
+    ax[0].set_xlabel("엔진 정시율 목표 (%)")
+    ax[0].set_ylabel("손익분기 λ* (지연 1건당 잃는 미래 주문)")
+    ax[0].set_title("엔진이 이득이 되려면 필요한 지연 비용 (3월)")
+    ax[0].legend(fontsize=8)
+    g = m.drop_duplicates("target").sort_values("target")
+    ax[1].plot(g["mean_days"], (1 - g["on_time"]) * 100, "o-", color=COLORS["B"], label="엔진 (목표별)")
+    ax[1].scatter(g["olist_days"].iloc[0], (1 - g["olist_on_time"].iloc[0]) * 100, color=COLORS["rule"],
+                  marker="s", s=50, label="Olist 예정일", zorder=3)
+    for _, r in g.iterrows():
+        ax[1].annotate(f"{r['target']:.2f}", (r["mean_days"], (1 - r["on_time"]) * 100), fontsize=7,
+                       xytext=(3, 3), textcoords="offset points")
+    ax[1].set_xlabel("평균 약속 일수")
+    ax[1].set_ylabel("지연율 (%)")
+    ax[1].set_title("약속 길이와 지연율의 교환 (3월)")
+    ax[1].legend(fontsize=8)
+    save(fig, FIG / "demand_sensitivity.png")
+
+
+if __name__ == "__main__":
+    main()

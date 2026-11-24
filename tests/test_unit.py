@@ -235,3 +235,14 @@ def test_soft_feedback_reacts_to_in_transit_orders(orders):
     never = {o: pd.NaT for o in out["order_id"]}           # 아무것도 도착하지 않음
     q_slow = e.update_soft(rec, never, "2018-03-15")
     assert q_slow > q0
+
+
+def test_group_scale_ratios_and_usage(orders):
+    """권역별 σ: 비율이 추정되고, 약속 산정에 주문별 σ 가 쓰인다."""
+    from src.promise import PromiseEngine
+    e = PromiseEngine(group_scale=True).fit(orders, AS_OF)
+    assert e.scale_ratio_ and all(0.3 < v < 3 for v in e.scale_ratio_.values())
+    out = e.promise(orders, e.orders_purchased_on(orders, "2018-03-05"))
+    assert out["sigma_used"].nunique() > 1
+    rec = e.promise_record(out, orders.set_index("order_id").loc[out["order_id"], "order_purchase_timestamp"])
+    assert len(rec[0]) == 5

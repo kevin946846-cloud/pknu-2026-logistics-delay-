@@ -72,9 +72,12 @@ def late_threshold_days(df, decision_col):
 
 
 class SurvivalDelayModel:
-    def __init__(self, decision_col, n_rounds=300, params=None, sample="censored", monotone=None):
+    def __init__(self, decision_col, n_rounds=300, params=None, sample="censored", monotone=None,
+                 recency_half_life=None):
         self.decision_col = decision_col
         self.sample = sample
+        # 최근 관측 가중: 판단 시각이 T 로부터 h 일 전이면 가중치 0.5^(h / 반감기). None 이면 균등
+        self.recency_half_life = recency_half_life
         self.monotone = monotone or {}  # {피처: +1/-1}, +1 = 값이 클수록 소요시간 증가
         self.n_rounds = n_rounds
         self.params = {**DEFAULT_PARAMS, **(params or {})}
@@ -94,6 +97,9 @@ class SurvivalDelayModel:
         d = xgb.DMatrix(X[use], enable_categorical=True)
         d.set_float_info("label_lower_bound", lo[use])
         d.set_float_info("label_upper_bound", hi[use])
+        if self.recency_half_life:
+            age = (pd.Timestamp(T) - df.loc[use, self.decision_col]).dt.total_seconds().values / 86400
+            d.set_weight(np.power(0.5, np.clip(age, 0, None) / self.recency_half_life))
         params = dict(self.params)
         if self.monotone:
             params["monotone_constraints"] = "(" + ",".join(str(self.monotone.get(c, 0)) for c in X.columns) + ")"
