@@ -106,3 +106,11 @@ PROMISE_Q_BOUNDS = (0.5, 0.995)
 PROMISE_ACI_LOOKBACK_DAYS = 60   # 운영 시작 시 ACI 상태를 데우는 과거 기간
 # 구매 시점에 알 수 없는 정보(승인 소요)와 Olist 예정일 파생 피처는 제외 → Olist 와 독립적인 약속
 PROMISE_EXCLUDED_FEATURES = ("approval_hours", "promised_days", "promised_busdays", "holidays_in_window")
+# 권역별(Mondrian) 컨포멀 보정 — 결과가 확정된 과거 코호트(구매 30~75일 전)로 권역별 분위 보정
+PROMISE_GROUP_CALIBRATION = False   # 2월 백테스트 규칙 미충족으로 기각 (보고서 §5.5) — 옵션으로만 유지
+PROMISE_GROUP_COHORT_DAYS = (30, 75)
+PROMISE_GROUP_SHRINK = 200          # 주문 수가 적은 권역은 전체 분위 쪽으로 수축
+# 배송 중 약속의 조건부 지연 확률을 쓰는 빠른 피드백 (결과 확정 2~4주 지연 대응). 2월 백테스트로 채택·γ 선택
+PROMISE_FEEDBACK = "soft"           # "soft" (채택) | "settled" (확정 결과만, Gibbs & Candès 원형)
+PROMISE_SOFT_GAMMA = 0.05
+PROMISE_SOFT_WINDOW_DAYS = 14

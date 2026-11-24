@@ -87,7 +87,8 @@ def aci_promises(df, mu, sigma, target_on_time=0.90, gamma=0.01, start=None, end
         revealed = [late for (r, late) in pending if r == day]
         if revealed:
             err = float(np.mean(revealed))
-            alpha = alpha + gamma * (alpha_star - err)
+            # anti-windup: 분위가 경계에 닿으면 α 도 그 범위에서 멈춘다 (경계에서 누적된 오차가 회복을 늦추지 않게)
+            alpha = float(np.clip(alpha + gamma * (alpha_star - err), 1 - q_bounds[1], 1 - q_bounds[0]))
         q = float(np.clip(1 - alpha, *q_bounds))
         # 2) 오늘 구매 주문에 약속일 부여
         today = d.index[d[PURCHASE].dt.normalize() == day]
@@ -118,11 +119,14 @@ class PromiseEngine:
     * cost_ratio 를 주면 ACI 대신 비용 기반 고정 분위 q = c_late / (c_late + c_long) 를 쓴다 (Salari et al. 2022).
     """
 
-    def __init__(self, target_on_time=None, gamma=None, cost_ratio=None):
+    def __init__(self, target_on_time=None, gamma=None, cost_ratio=None, group_calibration=None):
         self.target = target_on_time or config.PROMISE_TARGET_ON_TIME
         self.gamma = gamma or config.PROMISE_ACI_GAMMA
         self.cost_ratio = cost_ratio  # c_late / c_long
+        self.group_calibration = (config.PROMISE_GROUP_CALIBRATION if group_calibration is None
+                                  else group_calibration)
         self.alpha_ = 1 - self.target
+        self.offsets_ = {}
         self.as_of = None
 
     # -------------------------------------------------------------- 학습
@@ -140,8 +144,46 @@ class PromiseEngine:
         X = self._features(df)
         self.model_ = purchase_time_model(df, X, self.as_of)
         self.sigma_ = self.model_.params["aft_loss_distribution_scale"]
+        if self.group_calibration:
+            self._calibrate_groups(df, X)
         self._warm_start_aci(df, X)
         return self
+
+    # -------------------------------------------------------------- 권역별 컨포멀 보정
+    def _group(self, df):
+        return df["customer_state"].map(config.REGION).fillna("?")
+
+    def _mu(self, df, X):
+        """권역 보정을 반영한 위치 모수: μ' = μ + σ·(z_g − z_전체). 권역 간 상대 차이만 반영."""
+        mu = pd.Series(self.model_.predict_mu(X), index=X.index)
+        if self.offsets_:
+            mu = mu + self._group(df.loc[X.index]).map(self.offsets_).fillna(0.0) * self.sigma_
+        return mu
+
+    def _calibrate_groups(self, df, X):
+        """그룹별(Mondrian) 컨포멀 보정 — 결과가 충분히 확정된 과거 코호트의 표준화 잔차 분위.
+
+        코호트: 구매일이 as_of − 75일 ~ as_of − 30일 (대부분 수령 완료). 아직 미수령이면 '미적중'으로 보수 처리.
+        주문이 적은 권역은 전체 분위 쪽으로 수축: w = n / (n + PROMISE_GROUP_SHRINK).
+        """
+        lo = self.as_of - pd.Timedelta(days=config.PROMISE_GROUP_COHORT_DAYS[1])
+        hi = self.as_of - pd.Timedelta(days=config.PROMISE_GROUP_COHORT_DAYS[0])
+        coh = df.index[(df[PURCHASE] >= lo) & (df[PURCHASE] < hi)]
+        if len(coh) < 200:
+            return
+        mu = pd.Series(self.model_.predict_mu(X.loc[coh]), index=coh)
+        dur = (df.loc[coh, "order_delivered_customer_date"] - df.loc[coh, PURCHASE]).dt.total_seconds() / 86400
+        done = df.loc[coh, "order_delivered_customer_date"] < self.as_of
+        r = ((np.log(dur.clip(lower=0.05)) - mu) / self.sigma_).where(done, np.inf)
+        # 권역 간 '상대적' 차이만 담는다 (z_g − z_전체). 전체 수준은 ACI 가 맡는다 —
+        # 보정 코호트가 과거(30~75일 전)라 수준까지 옮기면 국면 변화 때 어긋나기 때문.
+        z_all = float(np.quantile(r, self.target))
+        g = self._group(df.loc[coh])
+        for grp, rr in r.groupby(g):
+            w = len(rr) / (len(rr) + config.PROMISE_GROUP_SHRINK)
+            z_g = w * float(np.quantile(rr, self.target)) + (1 - w) * z_all
+            self.offsets_[grp] = z_g - z_all
+        self.offsets_["?"] = 0.0
 
     def _warm_start_aci(self, df, X):
         """과거 주문에 같은 규칙을 적용해, as_of 이전에 확정된 결과만으로 α 를 갱신."""
@@ -149,7 +191,7 @@ class PromiseEngine:
         hist = df[(df[PURCHASE] >= start) & (df[PURCHASE] < self.as_of.normalize())]
         if not len(hist):
             return
-        mu = pd.Series(self.model_.predict_mu(X.loc[hist.index]), index=hist.index)
+        mu = self._mu(df, X.loc[hist.index])
         _, _, log = aci_promises(hist, mu, self.sigma_, self.target, self.gamma, q_bounds=config.PROMISE_Q_BOUNDS)
         # aci_promises 는 마지막 구매일까지만 갱신 → 그 이후 as_of 전날까지 확정된 결과도 반영
         self.alpha_ = float(log["alpha"].iloc[-1])
@@ -165,7 +207,7 @@ class PromiseEngine:
         for day in pd.date_range(last + pd.Timedelta(days=1), self.as_of.normalize() - pd.Timedelta(days=1)):
             r = late[reveal == day]
             if len(r):
-                self.alpha_ += self.gamma * ((1 - self.target) - float(r.mean()))
+                self.update(r.values)
 
     @property
     def quantile(self):
@@ -186,11 +228,12 @@ class PromiseEngine:
         df = prepare_orders(mask_future(orders, cutoff))
         q_idx = df.index[df["order_id"].isin(ids)]
         X = self._features(df).loc[q_idx]
-        mu = self.model_.predict_mu(X)
+        mu_raw = self.model_.predict_mu(X)
+        mu = self._mu(df, X)
         q = self.quantile
         p = df.loc[q_idx, PURCHASE]
-        pr = promise_dates(p, pd.Series(mu, index=q_idx), self.sigma_, q)
-        med = (p + pd.to_timedelta(np.exp(mu), unit="D")).dt.normalize()
+        pr = promise_dates(p, mu, self.sigma_, q)
+        med = (p + pd.to_timedelta(np.exp(mu_raw), unit="D")).dt.normalize()
         out = pd.DataFrame({
             "order_id": df.loc[q_idx, "order_id"].values,
             "customer_state": df.loc[q_idx, "customer_state"].values,
@@ -208,8 +251,30 @@ class PromiseEngine:
         """운영 중 매일 호출: 그날 확정된 약속 결과(1=지연, 0=정시)로 α 갱신 (Gibbs & Candès 2021)."""
         r = np.asarray(revealed_late, dtype=float)
         if len(r):
-            self.alpha_ += self.gamma * ((1 - self.target) - r.mean())
+            lo, hi = config.PROMISE_Q_BOUNDS
+            self.alpha_ = float(np.clip(self.alpha_ + self.gamma * ((1 - self.target) - r.mean()), 1 - hi, 1 - lo))
         return self.quantile
+
+    def update_soft(self, issued, deliveries, day):
+        """빠른 피드백(채택): 최근 발행 약속들의 '현재 추정 지연 비율'로 α 갱신.
+
+        issued: (order_id, promise_date, purchase_timestamp, mu_eff) 목록 — promise_record() 로 만든다
+        deliveries: order_id → 수령일(미수령이면 NaT 또는 먼 미래)
+        """
+        deliv = pd.Series(deliveries).fillna(pd.Timestamp("2100-01-01"))
+        est = soft_miss_estimate(issued, deliv, pd.Timestamp(day), self.sigma_, config.PROMISE_SOFT_WINDOW_DAYS)
+        if est is not None:
+            lo, hi = config.PROMISE_Q_BOUNDS
+            self.alpha_ = float(np.clip(self.alpha_ + config.PROMISE_SOFT_GAMMA * ((1 - self.target) - est),
+                                        1 - hi, 1 - lo))
+        return self.quantile
+
+    def promise_record(self, promised: pd.DataFrame, purchase_ts: pd.Series):
+        """promise() 결과를 피드백용 기록으로: (order_id, 약속일, 구매 시각, 약속에 쓴 분포의 위치 모수)."""
+        pdt = pd.to_datetime(promised["promise_date"])
+        days = (pdt - pd.to_datetime(promised["purchase_date"])).dt.days.clip(lower=1).values
+        mu_eff = np.log(days) - norm.ppf(promised["quantile_used"].values) * self.sigma_
+        return list(zip(promised["order_id"], pdt, pd.to_datetime(purchase_ts.values), mu_eff))
 
     def save(self, path):
         import joblib
@@ -225,3 +290,68 @@ class PromiseEngine:
         if obj.get("kind") != "PromiseEngine":
             raise ValueError("약속일 엔진 파일이 아닙니다")
         return obj["engine"]
+
+
+def soft_miss_estimate(issued, deliv, day, sigma, window_days=14):
+    """최근 window 일 동안 발행한 약속들의 '현재 시점' 추정 지연 비율 (결과 확정을 기다리지 않는 피드백).
+
+    확정된 약속은 실제 결과(0/1), 아직 배송 중인 약속은 생존 모델의 조건부 확률
+    P(지연 | 지금까지 미수령) = S(τ)/S(e) 를 쓴다. τ=약속일 다음날까지, e=구매 후 경과일.
+    """
+    vals = []
+    for o, p, purchase, mu in issued:
+        if purchase < day - pd.Timedelta(days=window_days) or purchase >= day:
+            continue
+        d = deliv[o]
+        if d < day:                       # 오늘 이전에 수령 → 결과 확정
+            vals.append(float(d > p))
+        elif p < day:                     # 약속일이 지났는데 미수령 → 지연 확정
+            vals.append(1.0)
+        else:                             # 아직 진행 중 → 조건부 지연 확률
+            tau = (p + pd.Timedelta(days=1) - purchase).total_seconds() / 86400
+            e = max((day - purchase).total_seconds() / 86400, 0.05)
+            s_tau = 1 - norm.cdf((np.log(tau) - mu) / sigma)
+            s_e = 1 - norm.cdf((np.log(e) - mu) / sigma)
+            vals.append(float(np.clip(s_tau / max(s_e, 1e-9), 0, 1)))
+    return float(np.mean(vals)) if vals else None
+
+
+def backtest_engine(orders, start, end, refit_weekday=0, soft_feedback_gamma="config", **engine_kwargs):
+    """운영 그대로의 백테스트: refit_weekday(월요일)마다 재학습, 그 외 날은 매일 갱신.
+    soft_feedback_gamma=None 이면 그날 확정된 '발행 약속' 결과로 ACI 갱신(원형),
+    값이 있으면 최근 약속들의 현재 추정 지연 비율(soft_miss_estimate)로 갱신. 기본은 config 설정."""
+    if soft_feedback_gamma == "config":
+        soft_feedback_gamma = config.PROMISE_SOFT_GAMMA if config.PROMISE_FEEDBACK == "soft" else None
+    from .data import add_label
+    df = add_label(orders.copy())
+    deliv = df.set_index("order_id")["order_delivered_customer_date"].dt.normalize()
+    issued, eng = [], None
+    for day in pd.date_range(start, pd.Timestamp(end) - pd.Timedelta(days=1), freq="D"):
+        if eng is None or day.dayofweek == refit_weekday:
+            eng = PromiseEngine(**engine_kwargs).fit(orders, day)
+        elif soft_feedback_gamma is None:
+            eng.update([int(deliv[o] > p) for o, p, _, _ in issued
+                        if (deliv[o] if deliv[o] <= p else p + pd.Timedelta(days=1)) == day])
+        if soft_feedback_gamma is not None:
+            est = soft_miss_estimate(issued, deliv, day, eng.sigma_, config.PROMISE_SOFT_WINDOW_DAYS)
+            if est is not None:
+                lo, hi = config.PROMISE_Q_BOUNDS
+                eng.alpha_ = float(np.clip(eng.alpha_ + soft_feedback_gamma * ((1 - eng.target) - est), 1 - hi, 1 - lo))
+        ids = eng.orders_purchased_on(orders, day)
+        if len(ids):
+            out = eng.promise(orders, ids)
+            issued += eng.promise_record(out, df.set_index("order_id").loc[out["order_id"], PURCHASE])
+    bt = pd.DataFrame([(o, p) for o, p, _, _ in issued], columns=["order_id", "promise_date"]).set_index("order_id")
+    meta = df.set_index("order_id").loc[bt.index]
+    late = (deliv.loc[bt.index] > bt["promise_date"]).astype(int)
+    days = (bt["promise_date"] - meta[PURCHASE].dt.normalize()).dt.days
+    reg = meta["customer_state"].map(config.REGION)
+    wk = meta[PURCHASE].dt.to_period("W").dt.start_time
+    target = engine_kwargs.get("target_on_time") or config.PROMISE_TARGET_ON_TIME
+    on_reg = (1 - late).groupby(reg).mean()
+    return {"orders": len(bt), "on_time": 1 - late.mean(), "olist_on_time": 1 - meta["is_late"].mean(),
+            "max_weekly_dev": (1 - late.groupby(wk).mean() - target).abs().max(),
+            "mean_promise_days": days.mean(), "worst_region_on_time": on_reg.min(),
+            "best_region_on_time": on_reg.max(), "region_gap": on_reg.max() - on_reg.min(),
+            **{f"on_time_{k}": v for k, v in on_reg.items()},
+            **{f"days_{k}": v for k, v in days.groupby(reg).mean().items()}}

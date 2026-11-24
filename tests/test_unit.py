@@ -208,3 +208,30 @@ def test_results_do_not_depend_on_input_row_order(orders):
     b = m2.predict(shuffled, ids, reasons=False).set_index("order_id").sort_index()
     np.testing.assert_allclose(a["late_prob"], b["late_prob"])
     assert PromiseEngine().fit(orders, AS_OF).quantile == pytest.approx(PromiseEngine().fit(shuffled, AS_OF).quantile)
+
+
+def test_unseen_category_at_prediction(orders):
+    """학습 때 없던 범주(새 지역 판매자 등)가 들어와도 예측이 멈추지 않아야 한다."""
+    from src.promise import PromiseEngine
+    o = orders.copy()
+    new = o["order_purchase_timestamp"] >= "2018-03-05"
+    o.loc[new, "seller_states"] = "PB"          # 학습 기간에는 없는 판매자 지역
+    o.loc[new, "product_categories"] = "pc_gamer"
+    m = DelayRiskModel("A").fit(o, AS_OF)
+    out = m.predict(o, m.orders_decided_on(o, "2018-03-05"))
+    assert out["late_prob"].notna().all()
+    e = PromiseEngine().fit(o, AS_OF)
+    assert e.promise(o, e.orders_purchased_on(o, "2018-03-05"))["promise_date"].notna().all()
+
+
+def test_soft_feedback_reacts_to_in_transit_orders(orders):
+    """빠른 피드백: 약속일 전이라도 '오래 미수령'이면 추정 지연이 올라 분위가 오른다."""
+    from src.promise import PromiseEngine
+    e = PromiseEngine().fit(orders, AS_OF)
+    out = e.promise(orders, e.orders_purchased_on(orders, "2018-03-05"))
+    ts = orders.set_index("order_id").loc[out["order_id"], "order_purchase_timestamp"]
+    rec = e.promise_record(out, ts)
+    q0 = e.quantile
+    never = {o: pd.NaT for o in out["order_id"]}           # 아무것도 도착하지 않음
+    q_slow = e.update_soft(rec, never, "2018-03-15")
+    assert q_slow > q0

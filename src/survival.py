@@ -79,7 +79,17 @@ class SurvivalDelayModel:
         self.n_rounds = n_rounds
         self.params = {**DEFAULT_PARAMS, **(params or {})}
 
+    def _align_categories(self, X):
+        """학습 때의 범주 목록으로 맞춘다. 처음 보는 범주(예: 새 지역의 판매자)는 결측으로 처리."""
+        if not getattr(self, "cat_levels_", None):
+            return X
+        X = X.copy()
+        for c, levels in self.cat_levels_.items():
+            X[c] = pd.Categorical(X[c].astype(object), categories=levels)
+        return X
+
     def fit(self, df, X, T):
+        self.cat_levels_ = {c: X[c].cat.categories for c in X.columns if isinstance(X[c].dtype, pd.CategoricalDtype)}
         use, lo, hi, done = survival_targets(df, self.decision_col, T, self.sample)
         d = xgb.DMatrix(X[use], enable_categorical=True)
         d.set_float_info("label_lower_bound", lo[use])
@@ -93,7 +103,8 @@ class SurvivalDelayModel:
         return self
 
     def predict_mu(self, X):
-        return self.booster_.predict(xgb.DMatrix(X, enable_categorical=True), output_margin=True)
+        return self.booster_.predict(xgb.DMatrix(self._align_categories(X), enable_categorical=True),
+                                     output_margin=True)
 
     def predict_late_proba(self, df, X, extra_days=0):
         """extra_days>0 이면 'extra_days 일 이상 지연' 확률 (재학습 없이 임계만 이동)."""

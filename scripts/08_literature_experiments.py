@@ -26,7 +26,7 @@ from src.features import build_features, feature_lists  # noqa: E402
 from src.landmark import fit_landmark_model, landmark_predict, snapshot  # noqa: E402
 from src.pipeline import DelayRiskModel, mask_future, prepare_orders  # noqa: E402
 from src.plotting import COLORS, plt, save  # noqa: E402
-from src.promise import (PromiseEngine, aci_promises, evaluate_promises, promise_dates,  # noqa: E402
+from src.promise import (aci_promises, backtest_engine, evaluate_promises, promise_dates,  # noqa: E402
                          weekly_duration_params)
 
 OUT, FIG = config.OUTPUT_DIR, config.ROOT / "docs" / "figures"
@@ -168,37 +168,27 @@ def main():
           f"{'채택' if wins == len(lmr) else '기각 (채택 규칙: 모든 칸 우위)'}")
 
     # ------------------------------------------------------------ [4] 운영 백테스트 (PromiseEngine)
-    issued = []  # (order_id, promise_date)
-    deliv = df.set_index("order_id")["order_delivered_customer_date"].dt.normalize()
-    eng = None
-    for day in pd.date_range(config.TEST_START, "2018-03-31", freq="D"):
-        if eng is None or day.dayofweek == 0:
-            eng = PromiseEngine().fit(orders, day)  # 재학습 + 그날까지 확정된 결과로 α 보정
-        else:  # 오늘 확정된, 엔진이 실제로 발행한 약속들의 결과로 갱신
-            rev = [int(deliv[o] > pdt) for o, pdt in issued
-                   if (deliv[o] if deliv[o] <= pdt else pdt + pd.Timedelta(days=1)) == day]
-            eng.update(rev)
-        ids = eng.orders_purchased_on(orders, day)
-        if len(ids):
-            out = eng.promise(orders, ids)
-            issued += list(zip(out["order_id"], pd.to_datetime(out["promise_date"])))
-    bt = pd.DataFrame(issued, columns=["order_id", "promise_date"]).set_index("order_id")
-    bt_late = (deliv.loc[bt.index] > bt["promise_date"]).astype(int)
-    bt_days = (bt["promise_date"] - df.set_index("order_id").loc[bt.index, "order_purchase_timestamp"].dt.normalize()
-               ).dt.days
-    bt_reg = df.set_index("order_id").loc[bt.index, "customer_state"].map(config.REGION)
-    bt_wk = df.set_index("order_id").loc[bt.index, "order_purchase_timestamp"].dt.to_period("W").dt.start_time
-    on_reg = (1 - bt_late).groupby(bt_reg).mean()
-    olist_late = df.set_index("order_id").loc[bt.index, "is_late"]
-    backtest = pd.DataFrame([{
-        "orders": len(bt), "on_time": 1 - bt_late.mean(), "olist_on_time": 1 - olist_late.mean(),
-        "max_weekly_dev": (1 - bt_late.groupby(bt_wk).mean() - TARGET).abs().max(),
-        "mean_promise_days": bt_days.mean(), "worst_region_on_time": on_reg.min(),
-        "region_gap": on_reg.max() - on_reg.min(), **{f"on_time_{k}": v for k, v in on_reg.items()},
-        **{f"days_{k}": v for k, v in bt_days.groupby(bt_reg).mean().items()}}])
+    # 매주 월요일 재학습, 매일 피드백으로 분위 갱신. 변형은 2월(선택용)로 판정하고 3월로 보고.
+    #  - 원형: 그날 확정된 발행 약속 결과로 ACI (Gibbs & Candès 2021)
+    #  - 빠른 피드백(채택): 진행 중 약속의 조건부 지연 확률까지 사용
+    #  - 권역별 컨포멀 보정(기각): 확정 코호트로 권역 간 상대 분위 보정
+    variants = {"원형 ACI (확정 결과)": dict(soft_feedback_gamma=None),
+                "빠른 피드백 ACI (채택)": dict(),
+                "+ 권역별 보정 (기각)": dict(soft_feedback_gamma=None, group_calibration=True)}
+    bt_rows = []
+    for period, (s0, e0) in {"2월 (선택용)": ("2018-02-12", config.TEST_START),
+                             "3월 (평가)": (config.TEST_START, config.TEST_END)}.items():
+        for name, kw in variants.items():
+            r = backtest_engine(orders, s0, e0, **kw)
+            r.update(period=period, variant=name)
+            bt_rows.append(r)
+    backtest = pd.DataFrame(bt_rows)
     backtest.to_csv(OUT / "lit_promise_engine_backtest.csv", index=False)
-    print("\n=== [4] PromiseEngine 운영 백테스트 (3월, 매주 재학습 + 매일 갱신) ===")
-    print(backtest.round(3).T.to_string())
+    print("\n=== [4] PromiseEngine 운영 백테스트 (매주 재학습 + 매일 갱신) ===")
+    print(backtest[["period", "variant", "on_time", "max_weekly_dev", "mean_promise_days", "worst_region_on_time",
+                    "region_gap"]].round(3).to_string(index=False))
+    print(backtest[["period", "variant"] + [c for c in backtest.columns if c.startswith(("on_time_", "days_"))]]
+          .round(3).to_string(index=False))
 
     # ------------------------------------------------------------ 그림
     fig, ax = plt.subplots(1, 2, figsize=(12, 4))

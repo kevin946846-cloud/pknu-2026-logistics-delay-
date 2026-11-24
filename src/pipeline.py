@@ -152,6 +152,7 @@ class DelayRiskModel:
 
     def explain(self, XS: pd.DataFrame, top: int = 3):
         from .watchlist import reason_text
+        XS = self.surv_._align_categories(XS)
         contribs = self.surv_.booster_.predict(xgb.DMatrix(XS, enable_categorical=True), pred_contribs=True)[:, :-1]
         out = []
         for i, row in enumerate(contribs):
