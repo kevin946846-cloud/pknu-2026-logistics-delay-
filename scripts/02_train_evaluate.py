@@ -88,7 +88,8 @@ def main():
         ens_rows = []
         for fold, g in oof[oof["model"] == "lightgbm"].groupby("fold"):
             ps = oof_s[oof_s["fold"] == fold].loc[g.index, "p"].values
-            r = evaluate(g["y"].values, rank_average(g["p"].values, ps), threshold=0.5)
+            w = config.ENSEMBLE_LGB_WEIGHT[sc]
+            r = evaluate(g["y"].values, rank_average(g["p"].values, ps, weights=[w, 1 - w]), threshold=0.5)
             r.update(model="ensemble_lgb_survival", fold=fold, ece=np.nan, brier=np.nan, mean_pred=np.nan)
             ens_rows.append(r)
         cv = pd.concat([cv, cv_s, pd.DataFrame(ens_rows)])
@@ -118,7 +119,9 @@ def main():
             r.update(evaluate_within_periods(y[te], p.values, week))
             test_rows.append(r)
         preds["p_survival_aft"] = p.values  # weekly
-        preds["p_ensemble"] = rank_average_within(week, preds["p_lightgbm"], preds["p_survival_aft"])
+        w = config.ENSEMBLE_LGB_WEIGHT[sc]
+        preds["p_ensemble"] = rank_average_within(week, preds["p_lightgbm"], preds["p_survival_aft"],
+                                                  weights=[w, 1 - w])
         r = {"scenario": sc, "model": "ensemble_lgb_survival", "protocol": "weekly"}
         r.update(evaluate(y[te], preds["p_ensemble"].values, threshold=0.5))
         r.update(evaluate_within_periods(y[te], preds["p_ensemble"].values, week))

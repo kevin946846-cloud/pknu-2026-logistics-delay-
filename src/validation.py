@@ -108,16 +108,22 @@ def survival_test_predictions(df, X, scenario, protocol, sample="censored", sett
     return p
 
 
-def rank_average(*scores):
-    """순위 평균 앙상블 (0~1). 확률 수준은 생존 모델 값을 따로 쓴다."""
+def rank_average(*scores, weights=None):
+    """순위 (가중) 평균 앙상블 (0~1). 확률 수준은 생존 모델 값을 따로 쓴다."""
     from scipy.stats import rankdata
-    return np.mean([rankdata(s) / len(s) for s in scores], axis=0)
+    w = np.ones(len(scores)) / len(scores) if weights is None else np.asarray(weights, dtype=float)
+    return np.sum([wi * rankdata(s) / len(s) for wi, s in zip(w, scores)], axis=0) / w.sum()
 
 
-def rank_average_within(periods, *scores):
+def ensemble_score(p_lgb, p_surv, scenario):
+    w = config.ENSEMBLE_LGB_WEIGHT[scenario]
+    return rank_average(p_lgb, p_surv, weights=[w, 1 - w])
+
+
+def rank_average_within(periods, *scores, weights=None):
     periods = np.asarray(periods)
     out = np.zeros(len(periods))
     for g in np.unique(periods):
         m = periods == g
-        out[m] = rank_average(*[np.asarray(s)[m] for s in scores])
+        out[m] = rank_average(*[np.asarray(s)[m] for s in scores], weights=weights)
     return out

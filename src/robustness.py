@@ -6,7 +6,7 @@ from sklearn.metrics import roc_auc_score
 from . import config
 from .models import lgb_for
 from .survival import SurvivalDelayModel
-from .validation import period_mask, rank_average, train_mask_at
+from .validation import ensemble_score, period_mask, train_mask_at
 
 
 def within_week_percentile(scores, weeks):
@@ -81,7 +81,7 @@ def weekly_rolling_scores(df, X_lgb, X_surv, scenario, week_starts, end, lgb_see
         p_r = rule_fitter()(X_lgb[tr], y[tr]).predict_proba(X_lgb[wk])[:, 1]
         frames.append(pd.DataFrame({
             "week": s, "y": y[wk].values, "lightgbm": p_l, "survival_aft": p_s,
-            "ensemble": rank_average(p_l, p_s), "rule_lane_rate": p_r}, index=X_lgb.index[wk]))
+            "ensemble": ensemble_score(p_l, p_s, scenario), "rule_lane_rate": p_r}, index=X_lgb.index[wk]))
     return pd.concat(frames)
 
 

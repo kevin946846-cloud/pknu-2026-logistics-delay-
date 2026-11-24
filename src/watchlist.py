@@ -1,14 +1,9 @@
-"""운영 담당자용 일일 점검 리스트: 기준일 D 에 알 수 있는 정보만으로 학습·채점하고,
+"""운영 담당자용 일일 점검 리스트: 기준일 D 에 알 수 있는 정보만으로 DelayRiskModel 을 학습·채점하고,
 주문별 위험 순위·예상 수령일·권장 조치·위험 사유를 만든다."""
 import numpy as np
 import pandas as pd
-import xgboost as xgb
-from scipy.stats import norm
 
 from . import config
-from .models import lgb_for
-from .survival import SurvivalDelayModel, late_threshold_days
-from .validation import rank_average, train_mask_at
 
 FEATURE_KO = {
     "customer_state": "고객 지역", "customer_region": "고객 권역", "seller_state_main": "판매자 지역",
@@ -41,7 +36,7 @@ BINARY_KO = {
 }
 
 
-def _reason_text(name, value, contrib):
+def reason_text(name, value, contrib):
     effect = f"(+{np.expm1(contrib) * 100:.0f}% 소요)"
     try:
         key = (name, int(value))
@@ -55,57 +50,32 @@ def _reason_text(name, value, contrib):
     return f"{label}={value} {effect}"
 
 
-def build_watchlist(df, X_lgb, X_surv, scenario, as_of, top_rate=0.20):
+def build_watchlist(orders, scenario, as_of, top_rate=0.20):
     """as_of 날짜에 판단 시점이 도래한 주문(A: 그날 승인, B: 그날 인계)을 채점."""
+    from .pipeline import DelayRiskModel
     D = pd.Timestamp(as_of).normalize()
     dcol = config.DECISION_COL[scenario]
-    today = (df[dcol] >= D) & (df[dcol] < D + pd.Timedelta(days=1))
+    t = pd.to_datetime(orders[dcol])
+    today = (t >= D) & (t < D + pd.Timedelta(days=1))
     if today.sum() == 0:
         raise ValueError(f"{as_of} 에 판단 대상 주문이 없습니다")
-    cutoff = df.loc[today, dcol].min()  # 그날 첫 판단 시각 이전 정보만 사용
+    cutoff = t[today].min()  # 그날 첫 판단 시각 이전 정보만 사용
 
-    tr = train_mask_at(df, cutoff)
-    lgb = lgb_for(scenario)(X_lgb[tr], df.loc[tr, "is_late"])
-    surv = SurvivalDelayModel(dcol, **config.SURVIVAL_SETTINGS[scenario]).fit(df, X_surv, cutoff)
-
-    Xs = X_surv[today]
-    p_lgb = lgb.predict_proba(X_lgb[today])[:, 1]
-    p_surv = surv.predict_late_proba(df, Xs)
-    mu = surv.predict_mu(Xs)
-    sigma = surv.params["aft_loss_distribution_scale"]
-    t0 = df.loc[today, dcol]
-    out = pd.DataFrame({
-        "order_id": df.loc[today, "order_id"],
-        "customer_state": df.loc[today, "customer_state"],
-        "seller_states": df.loc[today, "seller_states"],
-        "estimated_delivery": df.loc[today, "order_estimated_delivery_date"].dt.date,
-        "risk_rank_pct": rank_average(p_lgb, p_surv),
-        "late_prob": p_surv.round(3),
-        "expected_delivery_median": (t0 + pd.to_timedelta(np.exp(mu), unit="D")).dt.date,
-        "safe_eta_80pct": (t0 + pd.to_timedelta(np.exp(mu + norm.ppf(0.8) * sigma), unit="D")).dt.date,
-        "days_to_eta": np.round(late_threshold_days(df.loc[today], dcol) - 1, 1),
-    }, index=Xs.index)
-
-    contribs = surv.booster_.predict(xgb.DMatrix(Xs, enable_categorical=True), pred_contribs=True)[:, :-1]
-    reasons = []
-    for i, row in enumerate(contribs):
-        top = np.argsort(-row)[:3]
-        reasons.append(" / ".join(_reason_text(Xs.columns[j], Xs.iloc[i, j], row[j]) for j in top if row[j] > 0))
-    out["top_reasons"] = reasons
+    model = DelayRiskModel(scenario).fit(orders, cutoff)
+    out = model.predict(orders, orders.loc[today, "order_id"])
+    meta = orders.set_index("order_id").loc[out["order_id"], ["customer_state", "seller_states"]]
+    out.insert(1, "customer_state", meta["customer_state"].values)
+    out.insert(2, "seller_states", meta["seller_states"].values)
 
     rank_desc = out["risk_rank_pct"].rank(ascending=False, pct=True)
     out["action"] = ""
     for thr, text in reversed(ACTIONS[scenario]):
         out.loc[rank_desc <= thr, "action"] = text
-    out = out.sort_values("risk_rank_pct", ascending=False)
-    out = out[rank_desc.loc[out.index] <= top_rate]
-    summary = {
-        "as_of": str(D.date()), "scenario": scenario, "orders_today": int(today.sum()),
-        "listed": int(len(out)), "expected_late_today": float(p_surv.sum()),
-        "train_settled_labels": int(tr.sum()), "train_survival_rows": surv.n_train_,
-        "train_in_transit_censored": surv.n_censored_,
-    }
-    return out, summary
+    expected = float(out["late_prob"].sum())
+    out = out[rank_desc <= top_rate]
+    summary = {"as_of": str(D.date()), "scenario": scenario, "orders_today": int(today.sum()),
+               "listed": int(len(out)), "expected_late_today": round(expected, 1), **model.train_info_}
+    return out.reset_index(drop=True), summary
 
 
 def stalled_handover_alerts(df, as_of, days=5):

@@ -9,3 +9,6 @@ __pycache__/
 .venv/
 venv/
 .DS_Store
+
+# 원본 Olist 공개 데이터 (external-validation 브랜치용, 제출물 아님)
+data/external/

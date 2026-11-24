@@ -8,10 +8,14 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.data import add_label, load_raw  # noqa: E402
 from src.realtime import known_outcome_features, label_known_mask  # noqa: E402
+from src import config  # noqa: E402
+
+pytestmark = pytest.mark.skipif(not config.RAW_PATH.exists(), reason="대회 데이터 없음 (data/raw/)")
 
 
 def _df():

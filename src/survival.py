@@ -72,9 +72,10 @@ def late_threshold_days(df, decision_col):
 
 
 class SurvivalDelayModel:
-    def __init__(self, decision_col, n_rounds=300, params=None, sample="censored"):
+    def __init__(self, decision_col, n_rounds=300, params=None, sample="censored", monotone=None):
         self.decision_col = decision_col
         self.sample = sample
+        self.monotone = monotone or {}  # {피처: +1/-1}, +1 = 값이 클수록 소요시간 증가
         self.n_rounds = n_rounds
         self.params = {**DEFAULT_PARAMS, **(params or {})}
 
@@ -83,7 +84,11 @@ class SurvivalDelayModel:
         d = xgb.DMatrix(X[use], enable_categorical=True)
         d.set_float_info("label_lower_bound", lo[use])
         d.set_float_info("label_upper_bound", hi[use])
-        self.booster_ = xgb.train(self.params, d, num_boost_round=self.n_rounds)
+        params = dict(self.params)
+        if self.monotone:
+            params["monotone_constraints"] = "(" + ",".join(str(self.monotone.get(c, 0)) for c in X.columns) + ")"
+        self.booster_ = xgb.train(params, d, num_boost_round=self.n_rounds)
+        self.feature_names_ = list(X.columns)
         self.n_train_, self.n_censored_ = int(use.sum()), int((use & ~done).sum())
         return self
 

@@ -1,0 +1,148 @@
+"""단위 테스트 (합성 데이터 — 대회 데이터 없이 CI에서 실행).
+
+    python -m pytest tests -q
+"""
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from src import config  # noqa: E402
+from src.data import add_label  # noqa: E402
+from src.evaluate import evaluate, evaluate_within_periods  # noqa: E402
+from src.features import build_features, feature_lists  # noqa: E402
+from src.pipeline import DelayRiskModel, mask_future, prepare_orders  # noqa: E402
+from src.policy import capture_curve, flag_top_k  # noqa: E402
+from src.robustness import day_block_bootstrap  # noqa: E402
+from src.survival import SurvivalDelayModel  # noqa: E402
+from src.validation import rank_average  # noqa: E402
+from synthetic import make_orders  # noqa: E402
+
+AS_OF = pd.Timestamp("2018-03-05 00:00")
+
+
+@pytest.fixture(scope="module")
+def orders():
+    return make_orders()
+
+
+@pytest.fixture(scope="module")
+def labeled(orders):
+    return add_label(orders.sort_values("order_purchase_timestamp").reset_index(drop=True))
+
+
+# ---------------------------------------------------------------- 라벨
+def test_label_is_date_based():
+    df = pd.DataFrame({
+        "order_estimated_delivery_date": pd.to_datetime(["2018-03-10"] * 3),
+        "order_delivered_customer_date": pd.to_datetime(["2018-03-10 23:59", "2018-03-11 00:01",
+                                                         "2018-03-09 10:00"]),
+    })
+    assert add_label(df)["is_late"].tolist() == [0, 1, 0]  # 예정일 당일 밤 수령은 정시
+
+
+# ---------------------------------------------------------------- 피처 누수
+@pytest.mark.parametrize("scenario", ["A", "B"])
+def test_own_delivery_never_used_as_feature(labeled, scenario):
+    """주문 자신의 수령 시각을 바꿔도 그 주문의 피처는 변하지 않아야 한다."""
+    base = build_features(labeled, scenario, realtime=True)
+    i = labeled.index[len(labeled) // 2]
+    mod = labeled.copy()
+    mod.loc[i, "order_delivered_customer_date"] += pd.Timedelta(days=30)
+    mod = add_label(mod)
+    changed = build_features(mod, scenario, realtime=True)
+    pd.testing.assert_series_equal(base.loc[i], changed.loc[i], check_names=False)
+
+
+def test_future_invariance_of_model(orders):
+    """as_of 이후 사건을 직접 지운 데이터로 학습해도 결과가 같아야 한다 (미래 정보 미사용 보장)."""
+    m_full = DelayRiskModel("A").fit(orders, AS_OF)
+    m_trunc = DelayRiskModel("A").fit(mask_future(orders, AS_OF), AS_OF)
+    ids = m_full.orders_decided_on(orders, "2018-03-05")
+    a = m_full.predict(orders, ids, reasons=False).set_index("order_id")
+    b = m_trunc.predict(mask_future(orders, AS_OF + pd.Timedelta(days=1)), ids, reasons=False).set_index("order_id")
+    np.testing.assert_allclose(a.loc[ids, "late_prob"], b.loc[ids, "late_prob"], rtol=1e-6)
+
+
+# ---------------------------------------------------------------- 모델
+def test_monotone_constraint_distance(labeled):
+    X = build_features(labeled, "A", realtime=False)
+    n, c = feature_lists("A", realtime=False, drop=("orders_prev_7d", "orders_prev_7d_to_customer_state"))
+    X = X[n + c]
+    m = SurvivalDelayModel("order_approved_at", **config.SURVIVAL_SETTINGS["A"]).fit(labeled, X, AS_OF)
+    row = X.iloc[[100]]
+    grid = pd.concat([row] * 6, ignore_index=True)
+    grid["distance_km"] = np.linspace(0, 3000, 6)
+    mu = m.predict_mu(grid)
+    assert np.all(np.diff(mu) >= -1e-9), "거리가 늘면 예상 소요시간이 줄어들면 안 된다"
+
+
+def test_save_load_roundtrip(orders, tmp_path):
+    m = DelayRiskModel("B").fit(orders, AS_OF)
+    ids = m.orders_decided_on(orders, "2018-03-05")
+    p1 = m.predict(orders, ids, reasons=False)
+    path = m.save(tmp_path / "m.joblib")
+    p2 = DelayRiskModel.load(path).predict(orders, ids, reasons=False)
+    pd.testing.assert_frame_equal(p1.reset_index(drop=True), p2.reset_index(drop=True))
+
+
+def test_predict_outputs_are_sane(orders):
+    m = DelayRiskModel("A").fit(orders, AS_OF)
+    out = m.predict(orders, m.orders_decided_on(orders, "2018-03-05"))
+    assert out["late_prob"].between(0, 1).all()
+    assert out["risk_rank_pct"].between(0, 1).all()
+    assert (pd.to_datetime(out["safe_eta_80pct"]) >= pd.to_datetime(out["expected_delivery_median"])).all()
+    assert out["top_reasons"].str.len().gt(0).any()
+
+
+def test_in_transit_rescoring(orders):
+    m = DelayRiskModel("B").fit(orders, AS_OF)
+    t = m.predict_in_transit(orders, AS_OF + pd.Timedelta(days=4))
+    assert len(t) > 0
+    assert t["late_prob_now"].between(0, 1).all()
+    assert (t.loc[t["already_overdue"], "late_prob_now"] == 1).all()
+
+
+def test_prepare_marks_missing_events_as_not_yet(orders):
+    o = orders.copy()
+    o.loc[o.index[-5:], ["order_delivered_carrier_date", "order_delivered_customer_date"]] = pd.NaT
+    df = prepare_orders(o)
+    assert (~df["delivered_known"]).sum() == 5
+    assert df["order_delivered_customer_date"].notna().all()
+
+
+# ---------------------------------------------------------------- 평가·정책 도구
+def test_rank_average_weights():
+    a, b = np.array([1, 2, 3]), np.array([3, 2, 1])
+    assert np.allclose(rank_average(a, b), [2 / 3] * 3)
+    assert np.allclose(rank_average(a, b, weights=[1, 0]), [1 / 3, 2 / 3, 1])
+
+
+def test_evaluate_and_within_periods():
+    rng = np.random.default_rng(0)
+    y = rng.integers(0, 2, 400)
+    p = y * 0.6 + rng.random(400) * 0.4
+    r = evaluate(y, p, 0.5)
+    assert 0.5 < r["roc_auc"] <= 1 and 0 <= r["ece"] <= 1
+    w = evaluate_within_periods(y, p, np.repeat(["w1", "w2"], 200))
+    assert 0.5 < w["wk_roc_auc"] <= 1
+
+
+def test_weekly_top_k_flags():
+    pred = pd.DataFrame({"week": np.repeat(["w1", "w2"], 50), "s": np.arange(100), "is_late": 0})
+    f = flag_top_k(pred, "s", 0.1)
+    assert f.sum() == 10 and f[:50].sum() == 5
+    assert capture_curve(pred.assign(is_late=1), ["s"], [0.1])["recall"].iloc[0] == pytest.approx(0.1)
+
+
+def test_bootstrap_ci_contains_estimate():
+    rng = np.random.default_rng(1)
+    y = rng.integers(0, 2, 600)
+    s = y + rng.normal(0, 1, 600)
+    b, _ = day_block_bootstrap(y, {"m": s}, np.repeat(["w"], 600), np.repeat(np.arange(30), 20), n_boot=100)
+    row = b[b["metric"] == "auc"].iloc[0]
+    assert row["ci_low"] <= row["estimate"] <= row["ci_high"]

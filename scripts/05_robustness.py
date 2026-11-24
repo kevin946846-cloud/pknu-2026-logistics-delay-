@@ -203,7 +203,8 @@ def main():
                         tr = train_mask_at(df, s)
                         pv = lgb_fitter(c["n_estimators"], prm)(XL[sc][tr], y[tr]).predict_proba(XL[sc][va])[:, 1]
                     else:
-                        m = SurvivalDelayModel(dcol, n_rounds=c["n_rounds"], params={
+                        m = SurvivalDelayModel(dcol, n_rounds=c["n_rounds"],
+                                               monotone=config.SURVIVAL_SETTINGS[sc].get("monotone"), params={
                             "aft_loss_distribution_scale": c["sigma"], "max_depth": c["max_depth"],
                             "learning_rate": c["learning_rate"], "min_child_weight": c["min_child_weight"]})
                         pv = m.fit(df, XS[sc], s).predict_late_proba(df, XS[sc][va])

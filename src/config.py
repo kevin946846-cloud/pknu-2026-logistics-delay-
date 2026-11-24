@@ -75,13 +75,21 @@ STATE_COORDS = {
 #   1차: 수작업 그리드 (생존: σ·반복·깊이 16조합, 롤링 CV 로그 손실 최소)
 #   2차: 랜덤 탐색 20개 설정 → "3개 폴드 모두에서 PR-AUC 우위 & 평균 로그 손실 개선"일 때만 교체
 #        → A LightGBM, A·B 생존 모델 교체 / B LightGBM 유지
+#   3차: 이분산 생존(NGBoost), 단조 제약, 앙상블 가중치 → A 생존 단조 제약, B 가중치 0.4 채택
 # ---------------------------------------------------------------------------
+# 단조 제약: 도메인 지식상 방향이 분명한 피처 (+1 = 클수록 배송 소요 증가). 3차 실험(§2.6)에서
+# A 생존 모델만 채택 규칙 충족 → A 에만 적용. LightGBM·B 생존 모델에는 미적용 (폴드별 우열 엇갈림)
+MONOTONE_FEATURES = {"distance_km": 1, "same_state": -1, "same_region": -1, "holidays_in_window": 1}
+
 SURVIVAL_SETTINGS = {
     "A": dict(n_rounds=150, params={"aft_loss_distribution_scale": 0.7, "max_depth": 3,
-                                    "min_child_weight": 10}),
+                                    "min_child_weight": 10}, monotone=MONOTONE_FEATURES),
     "B": dict(n_rounds=150, params={"aft_loss_distribution_scale": 0.8, "max_depth": 4,
                                     "learning_rate": 0.03, "min_child_weight": 50}),
 }
+# 순위 앙상블에서 LightGBM 가중치 (나머지는 생존 모델). 7개 후보 중 B 0.4 만 채택 규칙 충족
+ENSEMBLE_LGB_WEIGHT = {"A": 0.5, "B": 0.4}
+
 LGB_SETTINGS = {
     "A": dict(n_estimators=100, params={"num_leaves": 31, "reg_lambda": 20.0}),
     "B": dict(n_estimators=200, params={}),

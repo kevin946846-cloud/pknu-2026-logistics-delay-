@@ -14,16 +14,14 @@ import sys
 import warnings
 from pathlib import Path
 
+import pandas as pd
+
 warnings.filterwarnings("ignore")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src import config  # noqa: E402
 from src.data import add_label, load_raw  # noqa: E402
-from src.features import build_features, feature_lists  # noqa: E402
 from src.watchlist import build_watchlist, stalled_handover_alerts  # noqa: E402
-
-DRIFT = ("orders_prev_7d", "orders_prev_7d_to_customer_state")
-LGB_SETS = {"A": dict(realtime=False, drop=DRIFT), "B": dict(realtime=True, drop=DRIFT)}
 
 
 def main():
@@ -35,23 +33,21 @@ def main():
 
     out_dir = config.OUTPUT_DIR / "watchlist"
     out_dir.mkdir(parents=True, exist_ok=True)
-    df = add_label(load_raw())
+    orders = load_raw()
+    truth = add_label(orders).set_index("order_id")["is_late"]
     for sc in (["A", "B"] if a.scenario == "both" else [a.scenario]):
-        Xf = build_features(df, sc, realtime=True)
-        nl, cl = feature_lists(sc, **LGB_SETS[sc])
-        ns, cs = feature_lists(sc, realtime=False, drop=DRIFT)
-        wl, summary = build_watchlist(df, Xf[nl + cl], Xf[ns + cs], sc, a.date, a.top)
+        wl, summary = build_watchlist(orders, sc, a.date, a.top)
         wl.to_csv(out_dir / f"{a.date}_{sc}.csv", index=False, encoding="utf-8-sig")
-        # 사후 확인용 (운영 시에는 알 수 없음): 목록 주문의 실제 지연율
-        summary["(사후확인) 목록 실제 지연율"] = round(float(df.loc[wl.index, "is_late"].mean()), 3)
-        summary["(사후확인) 당일 전체 실제 지연율"] = round(float(
-            df.loc[(df[config.DECISION_COL[sc]].dt.normalize() == a.date), "is_late"].mean()), 3)
+        # 사후 확인용 (운영 시에는 알 수 없음)
+        day = pd.to_datetime(orders[config.DECISION_COL[sc]]).dt.normalize() == a.date
+        summary["(사후확인) 목록 실제 지연율"] = round(float(truth.loc[wl["order_id"]].mean()), 3)
+        summary["(사후확인) 당일 전체 실제 지연율"] = round(float(truth.loc[orders.loc[day, "order_id"]].mean()), 3)
         print(f"\n=== {sc} {'승인' if sc == 'A' else '인계'} 주문 점검 리스트 ({a.date}) ===")
         print(json.dumps(summary, ensure_ascii=False, indent=1))
         print(wl.head(5)[["order_id", "customer_state", "late_prob", "estimated_delivery", "safe_eta_80pct",
                           "action", "top_reasons"]].to_string(index=False))
 
-    st = stalled_handover_alerts(df, a.date)
+    st = stalled_handover_alerts(add_label(orders), a.date)
     st.to_csv(out_dir / f"{a.date}_stalled_handover.csv", index=False, encoding="utf-8-sig")
     print(f"\n판매자 인계 지연 경보 (승인 후 5일 미인계): {len(st)}건 → {out_dir}")
 

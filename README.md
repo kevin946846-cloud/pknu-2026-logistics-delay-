@@ -4,59 +4,78 @@ Olist 주문·배송 데이터(2018-01 ~ 2018-03, 20,627건)로 **배송 예정�
 
 📄 **분석 보고서: [docs/report.md](docs/report.md)**
 
-## 핵심 결과 (v0.4, 2018년 3월 테스트, 매주 재학습)
+## 핵심 결과 (v0.6, 2018년 3월 테스트, 매주 재학습)
 
 | | A 결제 승인 직후 | B 물류 인계 직후 |
 |---|---|---|
-| 주별 ROC-AUC (LightGBM + 생존분석 앙상블) | **0.722** | **0.752** |
+| 주별 ROC-AUC (LightGBM + 생존분석 앙상블) | **0.723** | **0.753** |
 | 참고: 미래 라벨을 쓴 상한 (실제 운영 불가) | 0.732 | 0.758 |
 | 매주 상위 10% 점검 시 실제 지연 비율 | 45% (무작위 19%) | 52% |
-| 평균 예측 지연 확률 (실제 0.19), ECE | 0.21, 0.029 | 0.18, 0.025 |
+| 평균 예측 지연 확률 (실제 0.19), ECE | 0.19, 0.019 | 0.18, 0.025 |
+| 배송 중 주문 재평가 ROC-AUC | 0.66~0.72 → **0.67~0.82** | 0.65~0.73 → **0.68~0.83** |
 
-- **원인 (반사실 분해)**: 지연율 상승(1월 5.7% → 3월 19%) 가운데 2월에는 운송 정체가 +2.8%p로 가장 컸고, 3월에는 약속 기간 단축이 +5.7%p로 가장 컸습니다. 운송이 회복되기 전에 예정일이 먼저 짧아졌습니다.
-- **방법론**: 배송 결과는 2~4주 뒤에 확정됩니다. 그래서 분류 모델은 예정일이 지난 주문만 학습하고, **생존분석 모델은 배송 중인 주문을 중도절단 자료로 함께 학습**합니다. 같은 모델에서 학습 표본만 바꿔 비교한 결과, 성능 향상(AUC +0.04~0.05)이 중도절단 활용에서 나온다는 것을 확인했습니다.
+- **원인 (반사실 분해)**: 지연율 상승 가운데 2월에는 운송 정체가 +2.8%p로 가장 컸고, 3월에는 약속 기간 단축이 +5.7%p로 가장 컸습니다.
+- **방법론**
+  - 분류 모델은 예정일이 지난 주문만 학습하고, 생존분석 모델은 배송 중인 주문을 중도절단 자료로 함께 학습합니다.
+  - 성능 향상(AUC +0.04~0.05)은 중도절단 활용에서 나온다는 것을 학습 표본만 바꾼 비교 실험으로 확인했습니다.
+  - 모든 모델·설정은 미리 정한 규칙(3개 폴드 모두 우위 + 로그 손실 개선)으로 채택하거나 기각했습니다. 기각: 주문별 불확실성 모델(NGBoost), LightGBM 단조 제약.
 - **신뢰성**
-  - 일 단위 블록 부트스트랩에서 앙상블 − LightGBM 차이가 A +0.017, B +0.015로 둘 다 p<0.001입니다.
-  - 8주 롤링 평가에서 8주 모두 앙상블이 우위였습니다.
-  - 시드 변동(≤0.002)은 모델 간 차이의 약 1/10입니다.
-  - 하이퍼파라미터는 미리 정한 교체 규칙으로 골랐습니다.
-- **대응 효과**: 고위험 10%에 +7일 수정 예정일을 사전 안내하면, 안내 100건당 약속 준수로 바뀌는 주문이 22.7건입니다(무작위 9.4건).
-- **운영 도구**: `04_watchlist.py`는 기준일의 고위험 주문, 예상 수령일, 권장 조치, 위험 사유를 담은 일일 점검 리스트를 만듭니다.
+  - 블록 부트스트랩에서 앙상블 − LightGBM 차이가 A +0.018, B +0.015로 둘 다 p<0.001입니다.
+  - 8주 롤링 평가에서 8주 모두 앙상블이 우위였고, 시드 변동은 0.002 이하입니다.
+- **대응 효과**: 고위험 10%에 +7일 수정 예정일을 사전 안내하면, 안내 100건당 약속 준수로 바뀌는 주문이 22.6건입니다(무작위 9.4건).
+- **운영 완성도**
+  - `DelayRiskModel`로 학습·채점·저장을 한곳에서 처리합니다. 배송 중 주문은 매일 재평가합니다.
+  - 일일 점검 리스트를 만들고, 분포 변화(PSI)를 감시합니다. 약속 기간 단축을 지연 급증 2주 전에 경보했습니다.
+  - 테스트 16개와 자동 테스트(CI)를 갖췄습니다. 자세한 내용은 [모델 카드](docs/model_card.md)에 있습니다.
 
 ## 실행
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-lock.txt    # 검증된 정확한 버전 (범위 지정: requirements.txt)
 # 대회 데이터를 data/raw/PKNU_2026_logistics.csv 에 둡니다 (저장소 미포함)
 python scripts/01_eda.py              # 원인 분해, 조치 여유
 python scripts/02_train_evaluate.py   # 롤링 CV, 3월 테스트, 피처 비교, SHAP (~2분)
 python scripts/03_policy_simulation.py
 python scripts/04_watchlist.py --date 2018-03-12   # 일일 점검 리스트
 python scripts/05_robustness.py       # 부트스트랩, 중도절단 효과 분리, 8주·시드·라벨·하이퍼파라미터·세그먼트 (~5분)
-python tests/test_no_leakage.py       # 누수 검증
+python scripts/07_monitoring.py       # 운영 모니터링 시뮬레이션 (PSI, 예측/실제 비율, 배송 중 재평가)
+python -m pytest -q                   # 테스트 16개 (대회 데이터 없으면 누수 테스트는 자동 건너뜀)
+# 또는 한 번에: make all
+
+# 운영용 CLI
+python scripts/predict.py train --data data/raw/PKNU_2026_logistics.csv --as-of 2018-03-12 --scenario B --model models/B.joblib
+python scripts/predict.py score --data data/raw/PKNU_2026_logistics.csv --model models/B.joblib --day 2018-03-12
+python scripts/predict.py in-transit --data data/raw/PKNU_2026_logistics.csv --model models/B.joblib --as-of 2018-03-19
 ```
 
 ## 구조
 
 ```
 ├── docs/report.md · docs/figures/   # 보고서와 그림
+├── docs/model_card.md               # 모델 카드 (용도·성능·편향·한계·운영 가이드)
 ├── scripts/
 │   ├── 01_eda.py                    # 지연 원인 분해
 │   ├── 02_train_evaluate.py         # 모델 선택 · 테스트 · 요인 분석
 │   ├── 03_policy_simulation.py      # 대응 방안 효과 시뮬레이션
 │   ├── 04_watchlist.py              # 운영용 일일 점검 리스트
-│   └── 05_robustness.py             # 방법론 검증 (통계적 신뢰성·강건성)
+│   ├── 05_robustness.py             # 방법론 검증 (통계적 신뢰성·강건성)
+│   ├── 07_monitoring.py             # 운영 모니터링 시뮬레이션
+│   └── predict.py                   # 운영용 CLI (train / score / in-transit)
 ├── src/
 │   ├── config.py                    # 분할 기준일, 폴드, 공휴일, 권역·좌표
 │   ├── data.py                      # 로드, 라벨, 품질 점검
 │   ├── features.py                  # 시나리오 A/B 피처
 │   ├── realtime.py                  # 실시간 경로 상태 피처, 라벨 확정 기준
-│   ├── survival.py                  # 중도절단 반영 생존분석 모델 (XGBoost AFT)
+│   ├── pipeline.py                  # DelayRiskModel — 학습·채점·배송 중 재평가·저장
+│   ├── survival.py                  # 중도절단 반영 생존분석 모델 (XGBoost AFT, 단조 제약)
+│   ├── monitoring.py                # PSI 분포 변화, 예측/실제 비율 추적
 │   ├── validation.py                # 롤링 CV, oracle/static/weekly 학습 방식, 앙상블
 │   ├── watchlist.py                 # 점검 리스트 · 위험 사유 · 인계 지연 경보
 │   ├── robustness.py                # 블록 부트스트랩, 주간 롤링 평가, 세그먼트 성능
 │   ├── models.py · evaluate.py · explain.py · policy.py · plotting.py
-├── tests/test_no_leakage.py
+├── tests/                           # test_unit.py(합성 데이터) · test_no_leakage.py(실제 데이터) · synthetic.py
+├── .github/workflows/ci.yml         # 자동 테스트
+├── Makefile · pytest.ini · requirements-lock.txt
 ├── data/raw/                        # (gitignore) 대회 데이터
 └── outputs/                         # (gitignore) 실행 결과 CSV
 ```
@@ -73,7 +92,7 @@ python tests/test_no_leakage.py       # 누수 검증
 |---|---|
 | 문제 이해 및 정의 (25) | §1 반사실 원인 분해, 지연 심각도·라벨 정의, 의사결정 정형화, 라벨 확정 지연, 데이터 범위 점검 |
 | 방법론의 적절성 (25) | §2 학습 방식·6개 모델 비교, 중도절단 효과 분리, 하이퍼파라미터 선택 규칙, 부트스트랩·8주·시드, 라벨 민감도, 세그먼트·오류 분석 |
-| 실무적 시사점·적용 가능성 (20) | §4 점검 효율, 대응 시나리오, 재안내 시뮬레이션, 손익분기, 일일 점검 리스트 |
+| 실무적 시사점·적용 가능성 (20) | §4 점검 효율, 대응 시나리오, 재안내 시뮬레이션, 손익분기, 일일 점검 리스트, 배송 중 재평가, 운영 모니터링, 모델 카드 |
 | 독창성 (15) | 중도절단 생존분석으로 라벨 확정 지연 해결, 실시간 경로 상태 피처, 주문별 위험 사유 |
 
 데이터 출처: Olist Brazilian E-Commerce Public Dataset (대회 제공 가공본)
