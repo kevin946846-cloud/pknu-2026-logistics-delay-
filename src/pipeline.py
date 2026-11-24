@@ -44,7 +44,8 @@ def prepare_orders(orders: pd.DataFrame) -> pd.DataFrame:
     df["carrier_known"] = df["order_delivered_carrier_date"].notna()
     df["order_delivered_customer_date"] = df["order_delivered_customer_date"].fillna(NOT_YET)
     df["order_delivered_carrier_date"] = df["order_delivered_carrier_date"].fillna(NOT_YET)
-    df = df.sort_values("order_purchase_timestamp").reset_index(drop=True)
+    # 입력 행 순서와 무관하게 같은 결과가 나오도록 (구매 시각, 주문 ID) 기준 안정 정렬
+    df = df.sort_values(["order_purchase_timestamp", "order_id"], kind="mergesort").reset_index(drop=True)
     return add_label(df)
 
 

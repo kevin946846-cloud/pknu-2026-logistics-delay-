@@ -182,3 +182,29 @@ def test_landmark_state_ignores_future(labeled):
     mod.loc[fut, "order_delivered_customer_date"] += pd.Timedelta(days=20)
     s2 = state_at(mod, pd.Series(at, index=qi))
     pd.testing.assert_frame_equal(s1, s2)
+
+
+def test_promise_engine_future_invariance_and_roundtrip(orders, tmp_path):
+    """약속일 엔진: as_of 이후 사건을 지워도 같은 약속, 저장·불러오기 동일, 확정 결과로 분위 갱신."""
+    from src.promise import PromiseEngine
+    e1 = PromiseEngine().fit(orders, AS_OF)
+    e2 = PromiseEngine().fit(mask_future(orders, AS_OF), AS_OF)
+    assert e1.quantile == pytest.approx(e2.quantile)
+    ids = e1.orders_purchased_on(orders, "2018-03-05")
+    p1 = e1.promise(orders, ids)
+    p2 = PromiseEngine.load(e1.save(tmp_path / "p.joblib")).promise(orders, ids)
+    pd.testing.assert_frame_equal(p1, p2)
+    assert (pd.to_datetime(p1["promise_date"]) >= pd.to_datetime(p1["purchase_date"])).all()
+    q0 = e1.quantile
+    assert e1.update([1, 1, 1, 0]) > q0  # 지연이 많이 확정되면 분위를 올려 약속을 늘린다
+
+
+def test_results_do_not_depend_on_input_row_order(orders):
+    from src.promise import PromiseEngine
+    shuffled = orders.sample(frac=1.0, random_state=7)
+    m1, m2 = DelayRiskModel("A").fit(orders, AS_OF), DelayRiskModel("A").fit(shuffled, AS_OF)
+    ids = m1.orders_decided_on(orders, "2018-03-05")
+    a = m1.predict(orders, ids, reasons=False).set_index("order_id").sort_index()
+    b = m2.predict(shuffled, ids, reasons=False).set_index("order_id").sort_index()
+    np.testing.assert_allclose(a["late_prob"], b["late_prob"])
+    assert PromiseEngine().fit(orders, AS_OF).quantile == pytest.approx(PromiseEngine().fit(shuffled, AS_OF).quantile)

@@ -5,6 +5,7 @@
 [1] Salari, Liu & Shen (2022, M&SOM)  — 분포 예측 기반 약속일 산정 → 약속 기간–정시율 프런티어
 [2] Gibbs & Candès (2021, NeurIPS)   — 적응형 컨포멀 추론(ACI)으로 목표 정시율 유지 (결과 확정 지연 반영)
 [3] van Houwelingen (2007, SJS)      — 랜드마킹 동적 예측 vs 조건부 생존 (배송 중 재평가)
+[4] 운영 백테스트 — 채택한 [1]+[2]를 PromiseEngine 으로 실제 운영처럼: 매주 월요일 재학습, 매일 확정 결과로 분위 갱신
 선택 원칙: 조정값(γ, 고정 분위)은 2월로만 정하고 3월로 평가. [3]은 기존 채택 규칙(8개 칸 모두 우위)으로 판정.
 출력: outputs/lit_*.csv, docs/figures/lit_*.png
 """
@@ -25,7 +26,8 @@ from src.features import build_features, feature_lists  # noqa: E402
 from src.landmark import fit_landmark_model, landmark_predict, snapshot  # noqa: E402
 from src.pipeline import DelayRiskModel, mask_future, prepare_orders  # noqa: E402
 from src.plotting import COLORS, plt, save  # noqa: E402
-from src.promise import aci_promises, evaluate_promises, promise_dates, weekly_duration_params  # noqa: E402
+from src.promise import (PromiseEngine, aci_promises, evaluate_promises, promise_dates,  # noqa: E402
+                         weekly_duration_params)
 
 OUT, FIG = config.OUTPUT_DIR, config.ROOT / "docs" / "figures"
 DRIFT = ("orders_prev_7d", "orders_prev_7d_to_customer_state")
@@ -164,6 +166,39 @@ def main():
     print(f"랜드마킹 AUC 우위 {wins}/{len(lmr)}칸, 평균 ECE 랜드마킹 {lmr['ece|랜드마킹'].mean():.3f} vs "
           f"조건부 생존 {lmr['ece|조건부 생존 (채택)'].mean():.3f} → "
           f"{'채택' if wins == len(lmr) else '기각 (채택 규칙: 모든 칸 우위)'}")
+
+    # ------------------------------------------------------------ [4] 운영 백테스트 (PromiseEngine)
+    issued = []  # (order_id, promise_date)
+    deliv = df.set_index("order_id")["order_delivered_customer_date"].dt.normalize()
+    eng = None
+    for day in pd.date_range(config.TEST_START, "2018-03-31", freq="D"):
+        if eng is None or day.dayofweek == 0:
+            eng = PromiseEngine().fit(orders, day)  # 재학습 + 그날까지 확정된 결과로 α 보정
+        else:  # 오늘 확정된, 엔진이 실제로 발행한 약속들의 결과로 갱신
+            rev = [int(deliv[o] > pdt) for o, pdt in issued
+                   if (deliv[o] if deliv[o] <= pdt else pdt + pd.Timedelta(days=1)) == day]
+            eng.update(rev)
+        ids = eng.orders_purchased_on(orders, day)
+        if len(ids):
+            out = eng.promise(orders, ids)
+            issued += list(zip(out["order_id"], pd.to_datetime(out["promise_date"])))
+    bt = pd.DataFrame(issued, columns=["order_id", "promise_date"]).set_index("order_id")
+    bt_late = (deliv.loc[bt.index] > bt["promise_date"]).astype(int)
+    bt_days = (bt["promise_date"] - df.set_index("order_id").loc[bt.index, "order_purchase_timestamp"].dt.normalize()
+               ).dt.days
+    bt_reg = df.set_index("order_id").loc[bt.index, "customer_state"].map(config.REGION)
+    bt_wk = df.set_index("order_id").loc[bt.index, "order_purchase_timestamp"].dt.to_period("W").dt.start_time
+    on_reg = (1 - bt_late).groupby(bt_reg).mean()
+    olist_late = df.set_index("order_id").loc[bt.index, "is_late"]
+    backtest = pd.DataFrame([{
+        "orders": len(bt), "on_time": 1 - bt_late.mean(), "olist_on_time": 1 - olist_late.mean(),
+        "max_weekly_dev": (1 - bt_late.groupby(bt_wk).mean() - TARGET).abs().max(),
+        "mean_promise_days": bt_days.mean(), "worst_region_on_time": on_reg.min(),
+        "region_gap": on_reg.max() - on_reg.min(), **{f"on_time_{k}": v for k, v in on_reg.items()},
+        **{f"days_{k}": v for k, v in bt_days.groupby(bt_reg).mean().items()}}])
+    backtest.to_csv(OUT / "lit_promise_engine_backtest.csv", index=False)
+    print("\n=== [4] PromiseEngine 운영 백테스트 (3월, 매주 재학습 + 매일 갱신) ===")
+    print(backtest.round(3).T.to_string())
 
     # ------------------------------------------------------------ 그림
     fig, ax = plt.subplots(1, 2, figsize=(12, 4))

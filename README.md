@@ -4,7 +4,7 @@ Olist 주문·배송 데이터(2018-01 ~ 2018-03, 20,627건)로 **배송 예정�
 
 📄 **분석 보고서: [docs/report.md](docs/report.md)**
 
-## 핵심 결과 (v0.7, 2018년 3월 테스트, 매주 재학습)
+## 핵심 결과 (v0.8, 2018년 3월 테스트, 매주 재학습)
 
 | | A 결제 승인 직후 | B 물류 인계 직후 |
 |---|---|---|
@@ -25,7 +25,8 @@ Olist 주문·배송 데이터(2018-01 ~ 2018-03, 20,627건)로 **배송 예정�
 - **대응 효과**: 고위험 10%에 +7일 수정 예정일을 사전 안내하면, 안내 100건당 약속 준수로 바뀌는 주문이 22.6건입니다(무작위 9.4건).
 - **문헌 차용** ([관련 연구](docs/literature.md))
   - Salari 외(2022, *M&SOM*)의 분포 기반 약속일 산정과 Gibbs·Candès(2021, *NeurIPS*)의 적응형 컨포멀 추론을 결합했습니다.
-  - Olist는 예정일을 7일 늘려도 북부 고객 정시율이 74%에 그칩니다. 모델 약속은 평균 +1일(30.7일)로 **모든 권역 정시율 90% 이상**(최저 91.5%)을 지킵니다.
+  - 이를 운영용 `PromiseEngine`으로 적용했습니다. 3월 운영 백테스트(매주 재학습, 매일 분위 갱신) 결과, Olist +7일과 같은 평균 약속 길이(29.5일 vs 29.7일)로 정시율 92.2%를 냈습니다.
+  - **모든 권역 정시율이 90.5% 이상**입니다. Olist +7일은 북부 74%에 그칩니다.
   - 같은 지연율을 0.3~1.5일 더 짧은 약속으로 달성합니다.
   - 랜드마킹(van Houwelingen, 2007)은 규칙에 따라 기각했습니다.
 - **운영 완성도**
@@ -45,13 +46,14 @@ python scripts/04_watchlist.py --date 2018-03-12   # 일일 점검 리스트
 python scripts/05_robustness.py       # 부트스트랩, 중도절단 효과 분리, 8주·시드·라벨·하이퍼파라미터·세그먼트 (~5분)
 python scripts/07_monitoring.py       # 운영 모니터링 시뮬레이션 (PSI, 예측/실제 비율, 배송 중 재평가)
 python scripts/08_literature_experiments.py   # 문헌 차용 실험: 약속일 산정·ACI·랜드마킹 (~1분)
-python -m pytest -q                   # 테스트 19개 (대회 데이터 없으면 누수 테스트는 자동 건너뜀)
+python -m pytest -q                   # 테스트 21개 (대회 데이터 없으면 누수 테스트는 자동 건너뜀)
 # 또는 한 번에: make all
 
 # 운영용 CLI
 python scripts/predict.py train --data data/raw/PKNU_2026_logistics.csv --as-of 2018-03-12 --scenario B --model models/B.joblib
 python scripts/predict.py score --data data/raw/PKNU_2026_logistics.csv --model models/B.joblib --day 2018-03-12
 python scripts/predict.py in-transit --data data/raw/PKNU_2026_logistics.csv --model models/B.joblib --as-of 2018-03-19
+python scripts/predict.py promise --data data/raw/PKNU_2026_logistics.csv --as-of 2018-03-12 --target 0.9   # 신규 주문 약속일
 ```
 
 ## 구조
@@ -68,7 +70,7 @@ python scripts/predict.py in-transit --data data/raw/PKNU_2026_logistics.csv --m
 │   ├── 05_robustness.py             # 방법론 검증 (통계적 신뢰성·강건성)
 │   ├── 07_monitoring.py             # 운영 모니터링 시뮬레이션
 │   ├── 08_literature_experiments.py # 문헌 차용 실험 (약속일·ACI·랜드마킹)
-│   └── predict.py                   # 운영용 CLI (train / score / in-transit)
+│   └── predict.py                   # 운영용 CLI (train / score / in-transit / promise)
 ├── src/
 │   ├── config.py                    # 분할 기준일, 폴드, 공휴일, 권역·좌표
 │   ├── data.py                      # 로드, 라벨, 품질 점검
@@ -77,7 +79,7 @@ python scripts/predict.py in-transit --data data/raw/PKNU_2026_logistics.csv --m
 │   ├── pipeline.py                  # DelayRiskModel — 학습·채점·배송 중 재평가·저장
 │   ├── survival.py                  # 중도절단 반영 생존분석 모델 (XGBoost AFT, 단조 제약)
 │   ├── monitoring.py                # PSI 분포 변화, 예측/실제 비율 추적
-│   ├── promise.py                   # 분포 기반 약속일 + 적응형 컨포멀 추론 (Salari 2022, Gibbs·Candès 2021)
+│   ├── promise.py                   # PromiseEngine — 분포 기반 약속일 + 적응형 컨포멀 추론 (Salari 2022, Gibbs·Candès 2021)
 │   ├── landmark.py                  # 랜드마킹 동적 예측 (van Houwelingen 2007, 실험 — 기각)
 │   ├── validation.py                # 롤링 CV, oracle/static/weekly 학습 방식, 앙상블
 │   ├── watchlist.py                 # 점검 리스트 · 위험 사유 · 인계 지연 경보

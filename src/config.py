@@ -95,3 +95,14 @@ LGB_SETTINGS = {
     "B": dict(n_estimators=200, params={}),
 }
 DECISION_COL = {"A": "order_approved_at", "B": "order_delivered_carrier_date"}
+
+# ---------------------------------------------------------------------------
+# 약속일 엔진 (src/promise.py, 보고서 §5) — Salari et al. (2022) + Gibbs & Candès (2021)
+#   목표 정시율과 ACI 조정 속도 γ 는 2월 데이터로 선택 (scripts/08_literature_experiments.py)
+# ---------------------------------------------------------------------------
+PROMISE_TARGET_ON_TIME = 0.90
+PROMISE_ACI_GAMMA = 0.05
+PROMISE_Q_BOUNDS = (0.5, 0.995)
+PROMISE_ACI_LOOKBACK_DAYS = 60   # 운영 시작 시 ACI 상태를 데우는 과거 기간
+# 구매 시점에 알 수 없는 정보(승인 소요)와 Olist 예정일 파생 피처는 제외 → Olist 와 독립적인 약속
+PROMISE_EXCLUDED_FEATURES = ("approval_hours", "promised_days", "promised_busdays", "holidays_in_window")
