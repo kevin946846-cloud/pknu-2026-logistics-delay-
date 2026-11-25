@@ -12,6 +12,13 @@
 | Oblander & Jerath (2025), *M&SOM* | 약속 배송일 1일 개선당 수요 +1.82%, 1주 초과 약속에서 민감한 비선형 반응 | §5.7 | β 상한(1.8%/일) 가정. Olist 약속(평균 20일+)은 민감 구간. λ\* = 0.90 |
 | Cui, Lu, Sun & Golden (2024), *M&SOM* 26(1) | 약속을 빠르게 보이면 매출·이익은 늘지만 반품 증가·고객 유지 감소 (현장 실험) | §5.7 | 지연 비용 λ > 0의 근거, 약속 길이 A/B 테스트 설계 참고 |
 | Deshpande & Pendem (2023), *M&SOM* 25(3) | 물류 성과 → 평점 → 매출 경로 | §5.7 | λ에 평점·매출 경로를 포함하는 근거 |
+| Ravula (2022), *J. Marketing Analytics* 11(2) | 지연 배송 시 리뷰 평점 하락 (조기 4.41 · 정시 4.16 · 지연 3.45) | §5.7 | λ의 평점 경로 근거 |
+| Rao, Griffis & Goldsby (2011), *J. Operations Management* 29(7–8) | 배송 지연을 겪은 충성 고객의 이후 주문 빈도·금액 감소 | §5.7 | λ의 재구매 경로 근거 |
+| Ho & Zheng (2004), *Management Science* 50(4) | 약속 길이(기대 설정)와 배송 신뢰도의 균형으로 시장 점유율 최대화 | §5.7 권역별 차등 목표 | 약속 목표를 경영 변수로 다루는 근거 |
+| Feng, Gossmann, Sahiner & Pirracchio (2022), *JAMIA* 29(5) | 성능 보장이 있는 온라인 베이지안 로지스틱 재보정 | `scripts/10_regime_recalibration.py`, §5.6 | ❌ 축소형 수준 보정으로 시험, 평시 폴드 악화로 기각 |
+| Carvalho, Polson & Scott (2010), *Biometrika* 97(2) | 말굽 사전분포: 작은 신호는 0으로, 큰 신호는 통과 | §5.6 | ❌ 소프트 임계(κ = 2·SE) 근사로 시험, 기각. 평시 보정량이 잡음이 아니라 실제 추세였음 |
+| Biswas & Kalbfleisch (2008), *Statistics in Medicine* 27(17) | 연속시간 위험 보정 CUSUM (중도절단 생존 감시) | §5.6 | ❌ 감지 게이트(\|z\| > 3)로 시험, 기각 |
+| Gamerman (1991), *JRSS-C* 40(1) | 시간에 따라 변하는 동적 베이지안 생존 모형 | §5.6 | ❌ 시간 절편 δ 경량화로 시험. 최근 창에서 빠른 배송만 관측돼 δ가 편향, 기각 |
 | Candès, Lei & Ren (2023), *JRSS-B* 85(1) | 외생적인 Type I 우측 중도절단에서 생존시간에 대한 보정된 예측 하한 | §2.4 설계 근거 | 설계 근거: 시점 T의 중도절단 시각(T − 판단 시각)이 모든 주문에 대해 알려지고 결과와 무관함 |
 | van Houwelingen (2007), *Scand. J. Stat.* 34(1) | 랜드마킹: 추적 중 여러 시점에서 생존 중인 대상만으로 재학습하는 동적 예측 | `src/landmark.py`, §5.3 | ❌ 기각. AUC 우위 3/8칸, ECE 악화 (0.05 → 0.13). 라벨 확정 지연으로 스냅샷 표본이 편향 |
 | Putter & van Houwelingen (2021), arXiv:2103.16252 | 랜드마킹은 단순하지만 올바르게 지정된 모형 기반 접근보다 효율이 낮을 수 있음 | §5.3 해석 | 기각 결과와 일치. 조건부 생존(모형 기반)이 더 우수 |
@@ -51,3 +58,10 @@
 8. Oblander, S., & Jerath, K. (2025). The Nonlinear Impact of Promised Delivery Time on Online Purchasing. *Manufacturing & Service Operations Management*. https://doi.org/10.1287/msom.2024.1335
 9. Cui, R., Lu, Z., Sun, T., & Golden, J. M. (2024). Sooner or Later? Promising Delivery Speed in Online Retail. *Manufacturing & Service Operations Management*, 26(1), 233–251. https://doi.org/10.1287/msom.2021.0174
 10. Deshpande, V., & Pendem, P. K. (2023). Logistics Performance, Ratings, and Its Impact on Customer Purchasing Behavior and Sales in E-commerce Platforms. *Manufacturing & Service Operations Management*, 25(3), 827–845.
+11. Ravula, P. (2022). Impact of delivery performance on online review ratings: the role of temporal distance of ratings. *Journal of Marketing Analytics*, 11(2), 149–159. (PMC9115748)
+12. Rao, S., Griffis, S. E., & Goldsby, T. J. (2011). Failure to deliver? Linking online order fulfillment glitches with future purchase behavior. *Journal of Operations Management*, 29(7–8), 692–703.
+13. Ho, T. H., & Zheng, Y.-S. (2004). Setting customer expectation in service delivery: An integrated marketing-operations perspective. *Management Science*, 50(4), 479–488. https://doi.org/10.1287/mnsc.1040.0170
+14. Feng, J., Gossmann, A., Sahiner, B., & Pirracchio, R. (2022). Bayesian logistic regression for online recalibration and revision of risk prediction models with performance guarantees. *JAMIA*, 29(5), 841–852. https://doi.org/10.1093/jamia/ocab280
+15. Carvalho, C. M., Polson, N. G., & Scott, J. G. (2010). The horseshoe estimator for sparse signals. *Biometrika*, 97(2), 465–480. https://doi.org/10.1093/biomet/asq017
+16. Biswas, P., & Kalbfleisch, J. D. (2008). A risk-adjusted CUSUM in continuous time based on the Cox model. *Statistics in Medicine*, 27(17), 3382–3406. https://doi.org/10.1002/sim.3296
+17. Gamerman, D. (1991). Dynamic Bayesian models for survival data. *Journal of the Royal Statistical Society Series C*, 40(1), 63–79.

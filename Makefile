@@ -1,9 +1,9 @@
 # 전체 재현: make all  (대회 데이터를 data/raw/PKNU_2026_logistics.csv 에 둔 뒤)
 PY ?= python
 
-.PHONY: all eda train policy robust monitor lit demand watchlist test lint clean
+.PHONY: all eda train policy robust monitor lit demand regime watchlist test lint clean
 
-all: eda train policy robust monitor lit demand test
+all: eda train policy robust monitor lit demand regime test
 
 eda:
 	$(PY) scripts/01_eda.py
@@ -19,6 +19,8 @@ lit:
 	$(PY) scripts/08_literature_experiments.py
 demand:
 	$(PY) scripts/09_demand_sensitivity.py --rerun
+regime:
+	$(PY) scripts/10_regime_recalibration.py
 watchlist:
 	$(PY) scripts/04_watchlist.py --date $(or $(DATE),2018-03-12)
 test:

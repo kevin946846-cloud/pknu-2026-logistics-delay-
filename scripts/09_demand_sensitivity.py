@@ -16,7 +16,9 @@
     → 달력일 환산 약 1.0%/일
   - Oblander & Jerath (2025, M&SOM, B2B): 약속 1일 개선당 수요 +1.82%, 1주 초과 구간에서 민감
     (Olist 약속은 평균 20일 이상이라 민감 구간에 해당)
-  - Cui, Lu, Sun & Golden (2024, M&SOM 26(1)): 약속을 빠르게 하면 매출·이익은 늘지만
+  - Cui, Lu, Sun & Golden (2024, M&SOM 26(1)): 실제 배송 속도는 그대로 두고 '표시 약속'만 바꾼 자연실험.
+    1일 빠른 약속 → 매출 +0.73%, 1일 느린 약속은 반대 방향으로 비슷한 효과. 우리 상황(약속만 바꿈)과
+    가장 가까운 설계라 β = 0.73%/일 을 별도 시나리오로 둔다. 또 약속을 빠르게 하면 매출·이익은 늘지만
     반품 증가·고객 유지 감소 → λ > 0 의 근거. Deshpande & Pendem (2023, M&SOM): 물류 성과 → 평점 → 매출
 λ 방향: 엔진이 지연을 줄이면(avoided>0) λ ≥ λ* 일 때 이득, 약속을 줄여 지연을 늘리면 λ ≤ λ* 일 때 이득.
 2월로 목표를 고르고 3월로 보고한다(다른 실험과 동일한 규칙).
@@ -37,7 +39,8 @@ from src.promise import backtest_engine  # noqa: E402
 
 OUT, FIG = config.OUTPUT_DIR, config.ROOT / "docs" / "figures"
 TARGETS = [0.80, 0.83, 0.85, 0.88, 0.90, 0.93, 0.95]
-BETAS = {"0 (수요 무반응)": 0.0, "0.5%/일": 0.005, "1.0%/일 (Fisher 외 2019 환산)": 0.010,
+BETAS = {"0 (수요 무반응)": 0.0, "0.5%/일": 0.005, "0.73%/일 (Cui 외 2024, 표시 약속만 변경)": 0.0073,
+         "1.0%/일 (Fisher 외 2019 환산)": 0.010,
          "1.8%/일 (Oblander & Jerath 2025)": 0.018}
 LAMBDAS = [0.0, 0.1, 0.25, 0.5, 1.0, 2.0]
 
@@ -123,6 +126,34 @@ def main():
     reg = pd.DataFrame(reg_rows)
     reg.to_csv(OUT / "demand_region.csv", index=False)
 
+    # ------------------------------------------------ [4] 권역별 차등 목표 q_g (2월로 권역마다 선택 → 3월 평가)
+    # 근사: 권역 g 의 주문을 '전국 목표 q_g 로 돌린 백테스트'에서 가져온다. ACI 상태가 전국 공통이라
+    # 권역별 목표로 엔진을 따로 돌린 결과와 완전히 같지는 않다(민감도 분석용 근사).
+    def region_total(period, t, g, b, lam):
+        per = pers[(period, t)]
+        sub = per[per["region"] == g]
+        return value(sub, b, lam)[0] * len(sub)
+
+    regions = sorted(pers[("3월 (평가)", 0.90)]["region"].unique())
+    n_mar = len(pers[("3월 (평가)", 0.90)])
+    diff_rows = []
+    for bname, b in BETAS.items():
+        for lam in LAMBDAS:
+            pick, mar_total = {}, 0.0
+            for g in regions:
+                feb = {t: region_total("2월 (선택용)", t, g, b, lam) for t in TARGETS}
+                best = max(feb, key=feb.get)
+                pick[g] = best if feb[best] > 0 else None      # None = 그 권역은 Olist 예정일 유지
+                mar_total += region_total("3월 (평가)", best, g, b, lam) if pick[g] else 0.0
+            u = opt[(opt["beta"] == bname) & (opt["lambda"] == lam)].iloc[0]
+            diff_rows.append({"beta": bname, "lambda": lam,
+                              **{f"q_{g}": pick[g] for g in regions},
+                              "mar_value_diff_pct": mar_total / n_mar * 100,
+                              "mar_value_uniform_pct": u["mar_value_pct"],
+                              "mar_value_at_0.90_pct": u["mar_value_at_0.90_pct"]})
+    diff = pd.DataFrame(diff_rows)
+    diff.to_csv(OUT / "demand_region_targets.csv", index=False)
+
     pd.set_option("display.width", 200)
     print("\n=== [1] 손익분기 λ* (3월) — 지연 1건이 미래 주문을 λ* 건 이상 깎아야 엔진이 이득 ===")
     m = be[be["period"] == "3월 (평가)"]
@@ -133,10 +164,12 @@ def main():
     print(opt.round(3).to_string(index=False))
     print("\n=== [3] 권역별 (3월, 목표 0.90, β=1%/일) ===")
     print(reg.round(3).to_string(index=False))
+    print("\n=== [4] 권역별 차등 목표 (2월 선택 → 3월 순효과 %, 전국 단일 목표와 비교) ===")
+    print(diff.round(3).to_string(index=False))
 
     # ------------------------------------------------ 그림: 목표별 λ* 곡선
     fig, ax = plt.subplots(1, 2, figsize=(12, 4))
-    cols = [COLORS["rule"], COLORS["A"], COLORS["B"], "#7a3e9d"]
+    cols = [COLORS["rule"], COLORS["A"], "#2a9d8f", COLORS["B"], "#7a3e9d"]
     for (bname, _), col in zip(list(BETAS.items())[1:], cols[1:]):
         g = m[m["beta"] == bname].sort_values("target")
         ax[0].plot(g["target"] * 100, g["break_even_lambda"], "o-", color=col, ms=4, label=f"β = {bname}")

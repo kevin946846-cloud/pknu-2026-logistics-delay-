@@ -49,7 +49,8 @@ python scripts/04_watchlist.py --date 2018-03-12   # 일일 점검 리스트
 python scripts/05_robustness.py       # 부트스트랩, 중도절단 효과 분리, 8주·시드·라벨·하이퍼파라미터·세그먼트 (~5분)
 python scripts/07_monitoring.py       # 운영 모니터링 시뮬레이션 (PSI, 예측/실제 비율, 배송 중 재평가)
 python scripts/08_literature_experiments.py   # 문헌 차용 실험: 약속일 산정·ACI·랜드마킹·PromiseEngine 백테스트
-python scripts/09_demand_sensitivity.py       # 약속 연장의 수요 반응 민감도·손익분기 (~4분, 이후 캐시)
+python scripts/09_demand_sensitivity.py       # 약속 연장의 수요 반응 민감도·손익분기·권역별 차등 목표 (~4분, 이후 캐시)
+python scripts/10_regime_recalibration.py     # 국면 전환기 수준 보정 재실험 (축소·게이트·시간 절편, ~10초)
 python -m pytest -q                   # 테스트 24개 (대회 데이터 없으면 누수 테스트는 자동 건너뜀)
 # 또는 한 번에: make all
 
@@ -74,7 +75,8 @@ python scripts/predict.py promise --data data/raw/PKNU_2026_logistics.csv --as-o
 │   ├── 05_robustness.py             # 방법론 검증 (통계적 신뢰성·강건성)
 │   ├── 07_monitoring.py             # 운영 모니터링 시뮬레이션
 │   ├── 08_literature_experiments.py # 문헌 차용 실험 (약속일·ACI·랜드마킹)
-│   ├── 09_demand_sensitivity.py     # 약속 연장의 수요 반응 민감도 (손익분기 λ*)
+│   ├── 09_demand_sensitivity.py     # 약속 연장의 수요 반응 민감도 (손익분기 λ*, 권역별 차등 목표)
+│   ├── 10_regime_recalibration.py   # 국면 전환기 수준 보정 재실험 (모두 기각)
 │   └── predict.py                   # 운영용 CLI (train / score / in-transit / promise)
 ├── src/
 │   ├── config.py                    # 분할 기준일, 폴드, 공휴일, 권역·좌표
