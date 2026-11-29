@@ -44,6 +44,27 @@ BETAS = {"0 (수요 무반응)": 0.0, "0.5%/일": 0.005, "0.73%/일 (Cui 외 202
          "1.8%/일 (Oblander & Jerath 2025)": 0.018}
 LAMBDAS = [0.0, 0.1, 0.25, 0.5, 1.0, 2.0]
 
+# 지연 1건 비용 분해 (2차 딥리서치의 시나리오 가정. 근거: Gartner 2024 건당 처리비 US$13.50/1.84,
+# Ravula 2022 평점 −0.70점, Cabral & Hortaçsu 2010, Nosko & Tadelis 2015/2026, Tapia 외 2024).
+# fixed_brl: 지연 1건당 현금 비용(R$) = 문의 처리 + 보상·반품·분쟁. 주문 공헌이익(CM)으로 나누면 배수가 됨
+# future_orders: 재구매 상실 + 평점 경로로 잃는 미래 주문 수(주문 1건 CM 단위, CM 가정과 무관)
+LAMBDA_SCENARIOS = {
+    "보수 (Olist 단일 창구)": {"fixed_brl": 1.00 + 2.00, "future_orders": 0.050 + 0.018},
+    "기본 (통합 마켓플레이스)": {"fixed_brl": 3.50 + 6.40, "future_orders": 0.200 + 0.084},
+    "공격 (활성 생태계·신규 셀러)": {"fixed_brl": 6.00 + 14.50, "future_orders": 0.600 + 0.211},
+}
+CM_RATES = [0.15, 0.20, 0.25, 0.30]
+
+
+def value_money(per, beta, fixed_brl, future_orders, cm_rate):
+    """주문별 공헌이익(= 상품가 × cm_rate)으로 환산한 Olist 대비 순효과, 총 공헌이익 대비 %.
+    잃은 주문은 그 주문의 공헌이익을, 지연 1건은 (현금 비용 + 미래 주문 × 그 주문 공헌이익)을 잃는다."""
+    cm = per["price_total"] * cm_rate
+    w = np.exp(-beta * (per["promise_days"] - per["olist_days"]))
+    late_cost = fixed_brl + future_orders * cm
+    dv = ((w - 1) * cm).sum() - (late_cost * (w * per["late"] - per["olist_late"])).sum()
+    return dv / cm.sum() * 100
+
 
 def value(per, beta, lam):
     """Olist 약속 대비 주문 1건당 순효과(주문 단위). 양수면 엔진이 이득."""
@@ -77,6 +98,9 @@ def main():
                 _, per = backtest_engine(orders, s0, e0, detail=True, target_on_time=t)
                 pers[(period, t)] = per
         pd.concat([g.assign(period=p, target=t) for (p, t), g in pers.items()]).to_csv(cache)
+    price = orders.set_index("order_id")["price_total"]
+    for k in pers:
+        pers[k] = pers[k].assign(price_total=price.reindex(pers[k].index).values)
     for (period, t), per in pers.items():
             print(f"{period} 목표 {t:.2f}: 정시율 {1 - per['late'].mean():.3f}, "
                   f"평균 약속 {per['promise_days'].mean():.2f}일 (Olist {per['olist_days'].mean():.2f}일)")
@@ -154,6 +178,26 @@ def main():
     diff = pd.DataFrame(diff_rows)
     diff.to_csv(OUT / "demand_region_targets.csv", index=False)
 
+    # ------------------------------------------------ [5] 지연 비용 분해 시나리오 × 공헌이익률 × β (실제 주문 금액 사용)
+    mar90 = pers[("3월 (평가)", 0.90)]
+    lam_rows = []
+    for sname, sc in LAMBDA_SCENARIOS.items():
+        for cmr in CM_RATES:
+            mean_cm = (mar90["price_total"] * cmr).mean()
+            lam_eff = sc["fixed_brl"] / mean_cm + sc["future_orders"]      # 평균 주문 기준 배수 (참고용)
+            for bname, b in list(BETAS.items())[1:]:
+                feb = {t: value_money(pers[("2월 (선택용)", t)], b, sc["fixed_brl"], sc["future_orders"], cmr)
+                       for t in TARGETS}
+                best = max(feb, key=feb.get)
+                best = best if feb[best] > 0 else None
+                lam_rows.append({"scenario": sname, "cm_rate": cmr, "beta": bname, "lambda_at_mean_order": lam_eff,
+                                 "mar_value_at_0.90_pct": value_money(mar90, b, sc["fixed_brl"], sc["future_orders"], cmr),
+                                 "best_target_feb": best,
+                                 "mar_value_best_pct": value_money(pers[("3월 (평가)", best)], b, sc["fixed_brl"],
+                                                                   sc["future_orders"], cmr) if best else 0.0})
+    lam = pd.DataFrame(lam_rows)
+    lam.to_csv(OUT / "demand_lambda_scenarios.csv", index=False)
+
     pd.set_option("display.width", 200)
     print("\n=== [1] 손익분기 λ* (3월) — 지연 1건이 미래 주문을 λ* 건 이상 깎아야 엔진이 이득 ===")
     m = be[be["period"] == "3월 (평가)"]
@@ -166,6 +210,9 @@ def main():
     print(reg.round(3).to_string(index=False))
     print("\n=== [4] 권역별 차등 목표 (2월 선택 → 3월 순효과 %, 전국 단일 목표와 비교) ===")
     print(diff.round(3).to_string(index=False))
+    print(f"\n3월 평균 상품가 R$ {mar90['price_total'].mean():.2f} (중앙값 {mar90['price_total'].median():.2f})")
+    print("=== [5] 지연 비용 분해 시나리오: 3월 순효과 (총 공헌이익 대비 %) ===")
+    print(lam.round(3).to_string(index=False))
 
     # ------------------------------------------------ 그림: 목표별 λ* 곡선
     fig, ax = plt.subplots(1, 2, figsize=(12, 4))

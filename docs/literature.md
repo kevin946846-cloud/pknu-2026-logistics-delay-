@@ -15,6 +15,11 @@
 | Ravula (2022), *J. Marketing Analytics* 11(2) | 지연 배송 시 리뷰 평점 하락 (조기 4.41 · 정시 4.16 · 지연 3.45) | §5.7 | λ의 평점 경로 근거 |
 | Rao, Griffis & Goldsby (2011), *J. Operations Management* 29(7–8) | 배송 지연을 겪은 충성 고객의 이후 주문 빈도·금액 감소 | §5.7 | λ의 재구매 경로 근거 |
 | Ho & Zheng (2004), *Management Science* 50(4) | 약속 길이(기대 설정)와 배송 신뢰도의 균형으로 시장 점유율 최대화 | §5.7 권역별 차등 목표 | 약속 목표를 경영 변수로 다루는 근거 |
+| Cui, Li & Li (2020), *Management Science* 66(9) | 고품질 배송 옵션 제거 시 매출 −14.6%, 롱테일 상품은 덜 민감 (자연실험) | §5.7 | 품목별 차등 목표의 근거 (데이터로 품목별 β 추정 불가) |
+| Cabral & Hortaçsu (2010), *J. Industrial Economics* 58(1) | 첫 부정 평가 후 판매자 주간 매출 증가율 +5% → −8% | §5.7 λ 분해 | 평점 경로 비용의 근거 |
+| Nosko & Tadelis (2015 NBER WP 20830; 2026 *QME* 24(1)) | 나쁜 거래 경험이 플랫폼 전체 재방문을 줄이는 평판 외부효과 | §5.7 λ 분해 | 재구매 상실 비용이 판매자를 넘어 플랫폼으로 번지는 근거 |
+| Tapia, Fariña, Urbina & Dujovne (2024), *JTAER* 19(2) | 칠레 온라인 소비자의 배송 속도·지연 보상 지불의사 (이산선택실험) | §5.7 | 중남미 소비자가 지연 보상에 가치를 둔다는 정성 근거 |
+| Gartner (2024), *Benchmarks to Assess Your Customer Service Costs* (업계 보고서) | 문의 건당 처리비 중앙값: 상담원 US$13.50, 셀프서비스 US$1.84 | §5.7 λ 분해 | 문의 처리 단가 |
 | Feng, Gossmann, Sahiner & Pirracchio (2022), *JAMIA* 29(5) | 성능 보장이 있는 온라인 베이지안 로지스틱 재보정 | `scripts/10_regime_recalibration.py`, §5.6 | ❌ 축소형 수준 보정으로 시험, 평시 폴드 악화로 기각 |
 | Carvalho, Polson & Scott (2010), *Biometrika* 97(2) | 말굽 사전분포: 작은 신호는 0으로, 큰 신호는 통과 | §5.6 | ❌ 소프트 임계(κ = 2·SE) 근사로 시험, 기각. 평시 보정량이 잡음이 아니라 실제 추세였음 |
 | Biswas & Kalbfleisch (2008), *Statistics in Medicine* 27(17) | 연속시간 위험 보정 CUSUM (중도절단 생존 감시) | §5.6 | ❌ 감지 게이트(\|z\| > 3)로 시험, 기각 |
@@ -65,3 +70,8 @@
 15. Carvalho, C. M., Polson, N. G., & Scott, J. G. (2010). The horseshoe estimator for sparse signals. *Biometrika*, 97(2), 465–480. https://doi.org/10.1093/biomet/asq017
 16. Biswas, P., & Kalbfleisch, J. D. (2008). A risk-adjusted CUSUM in continuous time based on the Cox model. *Statistics in Medicine*, 27(17), 3382–3406. https://doi.org/10.1002/sim.3296
 17. Gamerman, D. (1991). Dynamic Bayesian models for survival data. *Journal of the Royal Statistical Society Series C*, 40(1), 63–79.
+18. Cui, R., Li, M., & Li, Q. (2020). Value of high-quality logistics: Evidence from a clash between SF Express and Alibaba. *Management Science*, 66(9), 3879–3902. https://doi.org/10.1287/mnsc.2019.3411
+19. Cabral, L., & Hortaçsu, A. (2010). The dynamics of seller reputation: Evidence from eBay. *Journal of Industrial Economics*, 58(1), 54–78. https://doi.org/10.1111/j.1467-6451.2010.00405.x
+20. Nosko, C., & Tadelis, S. (2015). The limits of reputation in platform markets: An empirical analysis and field experiment. NBER Working Paper 20830. https://doi.org/10.3386/w20830 (published in *Quantitative Marketing and Economics*, 24(1), 2026)
+21. Tapia, J., Fariña, P., Urbina, I., & Dujovne, D. (2024). Examining the retail delivery choice behavior in a technology-aware market. *JTAER*, 19(2), 1392–1410. https://doi.org/10.3390/jtaer19020070
+22. Gartner (2024). Benchmarks to Assess Your Customer Service Costs. https://www.gartner.com/en/documents/5164231
