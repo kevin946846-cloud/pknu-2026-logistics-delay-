@@ -10,5 +10,5 @@ __pycache__/
 venv/
 .DS_Store
 
-# 원본 Olist 공개 데이터 (external-validation 브랜치용, 제출물 아님)
+# 외부 데이터 (저장소에 올리지 않음)
 data/external/
