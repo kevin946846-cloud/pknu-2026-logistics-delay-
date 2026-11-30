@@ -308,12 +308,10 @@ function s19(pres) {
 function closing(pres) {
   const s = pres.addSlide();
   s.background = { color: COL.white };
-  const x = 0.85, w = 6.7;
-  t(s, "감사합니다", { x, y: 2.6, w, h: 0.9, fontSize: 36, bold: true, color: COL.navy });
-  t(s, "질문 받겠습니다", { x, y: 3.5, w, h: 0.45, fontSize: 16, color: COL.sub });
-  s.addShape(pres.shapes.LINE, { x, y: 4.4, w: 6.5, h: 0, line: { color: COL.line, width: 1 } });
-  t(s, "코드, 분석 보고서, 모델 카드   GitHub  pknu-2026-logistics-delay-", { x, y: 4.6, w, h: 0.32, fontSize: 12, bold: true, color: COL.ink });
-  promisePanel(pres, s);
+  t(s, "감사합니다", { x: 0, y: 2.55, w: 13.333, h: 0.9, fontSize: 36, bold: true, color: COL.navy, align: "center" });
+  t(s, "질문 받겠습니다", { x: 0, y: 3.45, w: 13.333, h: 0.45, fontSize: 16, color: COL.sub, align: "center" });
+  s.addShape(pres.shapes.LINE, { x: 4.67, y: 4.3, w: 4.0, h: 0, line: { color: COL.line, width: 1 } });
+  t(s, "코드, 분석 보고서, 모델 카드   GitHub  pknu-2026-logistics-delay-", { x: 0, y: 4.5, w: 13.333, h: 0.32, fontSize: 12, bold: true, color: COL.ink, align: "center" });
 }
 
 module.exports = { s11, s12, s13, s14, s15, s16, s17, s18, s19, closing };

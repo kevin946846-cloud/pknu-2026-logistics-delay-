@@ -1,4 +1,4 @@
-const { COL, FONT, G, cols, rows, box, t, frame, msg, card, circle, tag, navyBox, stat, table, chartOpts, promisePanel } = require("./lib");
+const { COL, FONT, G, cols, rows, box, t, frame, msg, card, circle, tag, navyBox, stat, table, chartOpts, promisePanel, coverTrend } = require("./lib");
 
 function cover(pres) {
   const s = pres.addSlide();
@@ -6,10 +6,11 @@ function cover(pres) {
   const x = 0.85, w = 6.7;
   t(s, "2026 PKNU AI 경진대회 물류 트랙", { x, y: 1.6, w, h: 0.35, fontSize: 13, color: COL.link });
   t(s, "배송 지연 예측과\n약속일 재설계", { x, y: 2.1, w, h: 1.6, fontSize: 38, bold: true, color: COL.navy, lineSpacingMultiple: 1.05 });
-  t(s, "주문·배송 데이터로 지연 위험이 큰 주문을 미리 찾고,\n지킬 수 있는 배송 예정일을 다시 정하는 방법", { x, y: 3.95, w, h: 0.8, fontSize: 15, color: COL.sub, lineSpacingMultiple: 1.2 });
-  s.addShape(pres.shapes.LINE, { x, y: 5.05, w: 6.5, h: 0, line: { color: COL.line, width: 1 } });
+  t(s, "주문·배송 데이터로 지연 위험이 큰 주문을 미리 찾고,\n지킬 수 있는 배송 예정일을 다시 정하는 방법", { x, y: 3.95, w: 6.3, h: 0.8, fontSize: 15, color: COL.sub, lineSpacingMultiple: 1.2 });
+  s.addShape(pres.shapes.LINE, { x, y: 5.05, w: 6.2, h: 0, line: { color: COL.line, width: 1 } });
   t(s, "분석 데이터   Olist 2018년 1~3월 배송 완료 주문 20,627건", { x, y: 5.25, w, h: 0.32, fontSize: 12.5, bold: true, color: COL.ink });
-  promisePanel(pres, s);
+  s.addShape(pres.shapes.LINE, { x: 7.45, y: 1.55, w: 0, h: 4.4, line: { color: COL.lineL, width: 1 } });
+  coverTrend(pres, s);
 }
 
 function toc(pres) {

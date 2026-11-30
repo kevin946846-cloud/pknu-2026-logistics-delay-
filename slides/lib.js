@@ -170,4 +170,28 @@ function promisePanel(pres, s) {
   t(s, "지연 위험을 예측하는 두 시점", { x: cx, y: base + 1.38, w: cw, h: 0.24, fontSize: 9, color: COL.blueM });
 }
 
-module.exports = { COL, FONT, TOTAL, G, cols, rows, box, t, frame, msg, card, circle, tag, navyBox, stat, table, chartOpts, promisePanel };
+
+// 표지: 주별 배송 지연율 추이 (구매 주 기준, outputs/eda_weekly.csv)
+function coverTrend(pres, s) {
+  const v = [3.4, 4.0, 6.8, 7.4, 6.5, 8.6, 12.9, 19.0, 26.3, 24.8, 21.1, 11.8, 11.6];
+  const x0 = 7.9, w = 4.75, base = 5.15, h = 2.9, vmax = 30;
+  const X = i => w * i / (v.length - 1), Y = val => h - h * val / vmax;
+  t(s, "주별 배송 지연율", { x: x0, y: 1.55, w, h: 0.32, fontSize: 13, bold: true, color: COL.navy });
+  t(s, "2018년 1~3월, 구매 주 기준", { x: x0, y: 1.88, w, h: 0.26, fontSize: 10, color: COL.mute });
+  [10, 20, 30].forEach(g => s.addShape(pres.shapes.LINE, { x: x0, y: base - h + Y(g), w, h: 0, line: { color: COL.lineL, width: 0.5, dashType: "dash" } }));
+  [10, 20, 30].forEach(g => t(s, `${g}%`, { x: x0 + w + 0.05, y: base - h + Y(g) - 0.11, w: 0.45, h: 0.22, fontSize: 8.5, color: COL.faint }));
+  const area = [{ x: 0, y: h }].concat(v.map((val, i) => ({ x: X(i), y: Y(val) }))).concat([{ x: w, y: h }, { close: true }]);
+  s.addShape(pres.shapes.CUSTOM_GEOMETRY, { x: x0, y: base - h, w, h, points: area, fill: { color: COL.fillB }, line: { color: COL.fillB, width: 0 } });
+  const line = v.map((val, i) => ({ x: X(i), y: Y(val) }));
+  s.addShape(pres.shapes.CUSTOM_GEOMETRY, { x: x0, y: base - h, w, h, points: line, fill: { type: "none" }, line: { color: COL.navy, width: 2.25 } });
+  s.addShape(pres.shapes.LINE, { x: x0, y: base, w, h: 0, line: { color: COL.gray, width: 1 } });
+  [[0, "3.4%", COL.navy], [8, "26.3%", COL.red], [12, "11.6%", COL.navy]].forEach(([i, lab, c]) => {
+    const cx = x0 + X(i), cy = base - h + Y(v[i]);
+    s.addShape(pres.shapes.OVAL, { x: cx - 0.07, y: cy - 0.07, w: 0.14, h: 0.14, fill: { color: c }, line: { color: COL.white, width: 1.25 } });
+    t(s, lab, { x: cx - 0.5, y: cy - 0.38, w: 1.0, h: 0.26, fontSize: 11, bold: true, color: c, align: "center" });
+  });
+  [["1월", 0], ["2월", 4.5], ["3월", 8.8]].forEach(([m, i]) => t(s, m, { x: x0 + X(i) - 0.1, y: base + 0.08, w: 0.6, h: 0.24, fontSize: 9.5, color: COL.mute }));
+  t(s, "약속일을 넘긴 주문의 비율이 두 달 만에 8배 가까이 늘었습니다", { x: x0, y: base + 0.45, w: w + 0.4, h: 0.28, fontSize: 10.5, color: COL.sub });
+}
+
+module.exports = { COL, FONT, TOTAL, G, cols, rows, box, t, frame, msg, card, circle, tag, navyBox, stat, table, chartOpts, promisePanel, coverTrend };
