@@ -2,7 +2,8 @@
 
 Olist 주문·배송 데이터(2018-01 ~ 2018-03, 20,627건)로 **배송 예정일을 넘길 주문을 사전에 예측**하고, 지연 조건을 분석해 **사전 대응 방안과 그 효과**를 제시합니다.
 
-📄 **분석 보고서: [docs/report.md](docs/report.md)**
+📄 **분석 보고서: [docs/report.md](docs/report.md)**  
+📊 **발표 자료: [docs/배송지연예측_발표자료.pptx](docs/배송지연예측_발표자료.pptx)** (20장, 생성 스크립트 `slides/`)
 
 ## 핵심 결과 (v0.9, 2018년 3월 테스트, 매주 재학습)
 
@@ -66,6 +67,7 @@ python scripts/predict.py promise --data data/raw/PKNU_2026_logistics.csv --as-o
 ```
 ├── docs/report.md · docs/figures/   # 보고서와 그림
 ├── docs/model_card.md               # 모델 카드 (용도·성능·편향·한계·운영 가이드)
+├── docs/배송지연예측_발표자료.pptx    # 예선 발표 자료 (slides/build.js 로 생성)
 ├── docs/literature.md               # 관련 연구와 차용한 방법, 참고문헌
 ├── scripts/
 │   ├── 01_eda.py                    # 지연 원인 분해
