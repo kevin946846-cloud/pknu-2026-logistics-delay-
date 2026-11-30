@@ -1,4 +1,4 @@
-# 모델 카드 — 배송 지연 위험 모델 (DelayRiskModel v0.9) + 약속일 엔진 (PromiseEngine)
+# 모델 카드 — 배송 지연 위험 모델 (DelayRiskModel v1.0) + 약속일 엔진 (PromiseEngine)
 
 > 형식: Mitchell et al. (2019) *Model Cards for Model Reporting*을 따름. 수치 근거는 [report.md](report.md).
 

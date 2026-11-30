@@ -298,7 +298,7 @@ function s9(pres) {
   });
   stat(pres, s, { x: 0.62, y: 1.9, w: 3.6, h: 1.55, big: "+0.015", small: "앙상블 − LightGBM, B ROC-AUC\n95% CI [0.008, 0.023] · 일 단위 블록 부트스트랩" });
   stat(pres, s, { x: 0.62, y: 3.6, w: 3.6, h: 1.55, big: "8 / 8주", small: "앙상블 > LightGBM, 앙상블 > 규칙\n2/5~3/31 평온 · 정체 · 회복기 모두" });
-  stat(pres, s, { x: 0.62, y: 5.3, w: 3.6, h: 1.55, big: "±0.001", small: "시드 5개 표준편차\n모델 간 차이(0.015~0.02)의 약 1/10" });
+  stat(pres, s, { x: 0.62, y: 5.3, w: 3.6, h: 1.55, big: "±0.001", small: "앙상블 시드 5개 표준편차 (LightGBM ±0.002)\n모델 간 차이(0.015~0.02)의 약 1/10" });
 
   card(pres, s, { x: 4.4, y: 1.9, w: 4.15, h: 4.95, title: "라벨 정의 민감도", note: "3월 · 앙상블" });
   table(s, [
@@ -322,7 +322,7 @@ function s9(pres) {
     { text: "생존 단조 제약 (A) · 앙상블 가중 B 0.4 · 하이퍼파라미터 3건", options: { breakLine: true } },
     { text: " ", options: { breakLine: true, fontSize: 5 } },
     { text: "기각", options: { bold: true, color: COL.red, breakLine: true } },
-    { text: "NGBoost 주문별 σ (CV AUC 0.722 → 0.697) · LightGBM 단조 제약 · 생존 단조 제약 (B)", options: {} },
+    { text: "NGBoost 주문별 σ (B CV AUC 0.722 → 0.697) · LightGBM 단조 제약 · 생존 단조 제약 (B)", options: {} },
   ], { x: 8.92, y: 3.55, w: 3.65, h: 2.2, fontSize: 10.5, color: COL.ink });
   t(s, "교체 후 재탐색: 규칙 통과 설정 0개 → 수렴", { x: 8.92, y: 6.15, w: 3.65, h: 0.5, fontSize: 10.5, bold: true, color: COL.navy });
 }
