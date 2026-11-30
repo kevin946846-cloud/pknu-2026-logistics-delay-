@@ -115,5 +115,5 @@ PROMISE_FEEDBACK = "soft"           # "soft" (채택) | "settled" (확정 결과
 PROMISE_SOFT_GAMMA = 0.05
 PROMISE_SOFT_WINDOW_DAYS = 14
 # 권역별 scale(σ_g) — 중도절단 최대우도로 권역 간 상대 비율 추정 (배송 중 주문 포함 → 최신 정보 사용)
-PROMISE_GROUP_SCALE = True           # 2월 백테스트 규칙 충족으로 채택: 평균 약속 29.3→28.7일, 최악 권역 −0.2%p (보고서 §5.6)
+PROMISE_GROUP_SCALE = True           # 2월 백테스트 규칙 충족으로 채택: 평균 약속 29.3→28.7일, 최악 권역 −0.2%p (보고서 §5.5)
 PROMISE_GROUP_SCALE_SHRINK = 300     # 확정 사건 수가 적은 권역은 비율 1 쪽으로 수축

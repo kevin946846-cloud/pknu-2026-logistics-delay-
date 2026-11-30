@@ -3,7 +3,8 @@
 Olist 주문·배송 데이터(2018-01 ~ 2018-03, 20,627건)로 **배송 예정일을 넘길 주문을 사전에 예측**하고, 지연 조건을 분석해 **사전 대응 방안과 그 효과**를 제시합니다.
 
 📄 **분석 보고서: [docs/report.md](docs/report.md)**  
-📊 **발표 자료: [docs/배송지연예측_발표자료.pptx](docs/배송지연예측_발표자료.pptx)** (20장, 생성 스크립트 `slides/`)
+📊 **발표 자료: [docs/배송지연예측_발표자료.pptx](docs/배송지연예측_발표자료.pptx)** (20장, 생성 스크립트 `slides/`)  
+🌐 **English code review guide: [docs/code_review_guide_en.md](docs/code_review_guide_en.md)**
 
 ## 핵심 결과 (v1.0, 2018년 3월 테스트, 매주 재학습)
 
