@@ -1,0 +1,124 @@
+"""집계 결과를 저장소에 공개하고, 발표 자료의 숫자가 어느 파일에서 나왔는지 대조표를 만든다.
+
+    python scripts/12_export_results.py
+
+- outputs/ 의 집계 CSV·로그를 results/ 로 복사한다. 주문 단위 파일(order_id 열이 있는 파일)과
+  점검 리스트(outputs/watchlist/)는 대회 데이터의 행을 담고 있어 제외한다.
+- results/MANIFEST.md: 파일별 행 수와 SHA-256, 그리고 '발표 자료 숫자 → 파일·조건 → 재계산 값' 대조표.
+  대조표의 값은 이 스크립트가 CSV에서 다시 읽어 계산하므로, 숫자가 어긋나면 바로 드러난다.
+"""
+import hashlib
+import shutil
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+SRC, DST = ROOT / "outputs", ROOT / "results"
+KEEP_SUFFIX = {".csv", ".txt", ".json", ".xlsx"}
+SKIP_NAMES = {"done.txt", "done2.txt", "done3.txt", "done4.txt"}
+
+
+def is_per_order(path):
+    if path.suffix != ".csv":
+        return False
+    return "order_id" in pd.read_csv(path, nrows=0).columns
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+
+
+def r(path):
+    return pd.read_csv(SRC / path)
+
+
+def checks():
+    """(발표 위치, 숫자, 파일, 조건, 재계산 값) — 값은 CSV에서 다시 계산."""
+    t = r("test_results.csv")
+    wk = t[(t["protocol"] == "weekly")]
+    ens = wk[wk["model"] == "ensemble_lgb_survival"].set_index("scenario")
+    lgb = wk[wk["model"] == "lightgbm"].set_index("scenario")
+    orc = r("review_oracle.csv").set_index(["scenario", "model"])
+    sb = r("review_simple_baseline.csv")
+    cap = r("policy_capture_curve.csv").set_index(["score", "k_rate"])
+    dec = r("eda_counterfactual_decomposition.csv")
+    lev = r("review_levers.csv")
+    pm = r("review_promise_matched.csv").set_index("target")
+    be = r("demand_break_even.csv")
+    be = be[(be["period"] == "3월 (평가)") & (be["target"] == 0.90)].set_index("beta")["break_even_lambda_weighted"]
+    ls = r("demand_lambda_scenarios.csv")
+    ls = ls[(ls["cm_rate"] == 0.25) & ls["scenario"].str.startswith("기본")].set_index("beta")
+    mit = r("monitor_in_transit.csv").set_index(["scenario", "model_as_of", "as_of"])
+    bp = r("robust_bootstrap_pairs.csv")
+    bp = bp[(bp["scenario"] == "B") & (bp["metric"] == "auc") & bp["comparison"].str.startswith("ensemble − lightgbm")].iloc[0]
+    k = lambda s: [b for b in be.index if s in b][0]  # noqa: E731
+    rows = [
+        ("2·8·19쪽", "B 주별 ROC-AUC 0.753", "test_results.csv", "weekly, ensemble, B", f"{ens.loc['B', 'wk_roc_auc']:.3f}"),
+        ("8쪽", "A 주별 ROC-AUC 0.723", "test_results.csv", "weekly, ensemble, A", f"{ens.loc['A', 'wk_roc_auc']:.3f}"),
+        ("6쪽", "LightGBM 매주 재학습 B 0.737", "test_results.csv", "weekly, lightgbm, B", f"{lgb.loc['B', 'wk_roc_auc']:.3f}"),
+        ("2·5·6쪽", "앙상블 미래 라벨 상한 B 0.760", "review_oracle.csv", "앙상블, 미래 라벨 (상한), B",
+         f"{orc.loc[('B', '앙상블, 미래 라벨 (상한)'), 'wk_roc_auc']:.3f}"),
+        ("8쪽", "단순 4-피처 B 0.690", "review_simple_baseline.csv", "B, simple_logistic",
+         f"{sb[(sb.scenario == 'B') & (sb.model == 'simple_logistic')]['wk_roc_auc'].iloc[0]:.3f}"),
+        ("2·8쪽", "상위 10% 정밀도 B 51.5% (주별 평균)", "test_results.csv", "weekly, ensemble, B",
+         f"{ens.loc['B', 'wk_precision@top10%']:.1%}"),
+        ("12·19쪽", "상위 10% 점검 시 포착 356건", "policy_capture_curve.csv", "B_ensemble, k=0.10",
+         f"{int(cap.loc[('B_ensemble', 0.10), 'late_caught'])}"),
+        ("12·19쪽", "무작위 129건 / 경로 규칙 236건", "policy_capture_curve.csv", "random / rule, k=0.10",
+         f"{int(cap.loc[('random', 0.10), 'late_caught'])} / {int(cap.loc[('rule_lane_rate', 0.10), 'late_caught'])}"),
+        ("2·3쪽", "3월 약속 단축 기여 +5.7%p", "eda_counterfactual_decomposition.csv", "3월, promise_shortening_pp",
+         f"{dec.iloc[-1]['promise_shortening_pp']:.1f}"),
+        ("2·14쪽", "운송 평소 속도로 막는 지연 111건 (무작위 80건)", "review_levers.csv", "B, 운송 평소 속도",
+         f"{lev[(lev.scenario == 'B') & (lev.policy == '앙상블')]['rescued'].iloc[0]} / "
+         f"{lev[(lev.scenario == 'B') & (lev.policy == '무작위')]['rescued'].iloc[0]}"),
+        ("2·17·19쪽", "같은 정시율 엔진: 정시율 90.8%, 평균 27.7일, 최악 권역 89.7%", "review_promise_matched.csv", "target 0.87",
+         f"{pm.loc[0.87, 'on_time']:.1%}, {pm.loc[0.87, 'mean_promise_days']:.1f}일, {pm.loc[0.87, 'worst_region_on_time']:.1%}"),
+        ("18쪽", "λ* (금액 가중, 목표 0.90) 0.44 / 0.58", "demand_break_even.csv", "3월, β 0.73% / 1.0%",
+         f"{be[k('0.73')]:.2f} / {be[k('1.0%')]:.2f}"),
+        ("18쪽·A6", "기본 시나리오 가중 λ 0.56, 순효과 +1.6% / −0.2%", "demand_lambda_scenarios.csv", "기본, CM 25%",
+         f"{ls.loc[k('0.73'), 'lambda_weighted']:.2f}, {ls.loc[k('0.73'), 'mar_value_at_0.90_pct']:+.1f}% / "
+         f"{ls.loc[k('1.0%'), 'mar_value_at_0.90_pct']:+.1f}%"),
+        ("13·15쪽", "배송 중 재평가 AUC 0.715 → 0.826", "monitor_in_transit.csv", "B, 3/19 → 3/26",
+         f"{mit.loc[('B', '2018-03-19', '2018-03-26'), 'auc_at_decision']:.3f} → "
+         f"{mit.loc[('B', '2018-03-19', '2018-03-26'), 'auc_now']:.3f}"),
+        ("9쪽", "앙상블 − LightGBM B AUC +0.015 [0.008, 0.023]", "robust_bootstrap_pairs.csv", "B, auc",
+         f"{bp['diff']:+.3f} [{bp['ci_low']:.3f}, {bp['ci_high']:.3f}]"),
+    ]
+    return pd.DataFrame(rows, columns=["발표 위치", "발표 자료의 숫자", "결과 파일", "조건", "CSV에서 다시 계산한 값"])
+
+
+def main():
+    if DST.exists():
+        shutil.rmtree(DST)
+    DST.mkdir()
+    kept, skipped = [], []
+    for p in sorted(SRC.iterdir()):
+        if p.is_dir() or p.suffix not in KEEP_SUFFIX or p.name in SKIP_NAMES:
+            skipped.append(p.name + ("/" if p.is_dir() else ""))
+            continue
+        if is_per_order(p):
+            skipped.append(p.name + " (주문 단위)")
+            continue
+        shutil.copy2(p, DST / p.name)
+        n = len(pd.read_csv(p)) if p.suffix == ".csv" else ""
+        kept.append((p.name, n, sha(p)))
+    tab = checks()
+    lines = ["# 결과 파일 목록과 발표 숫자 대조표", "",
+             "`python scripts/12_export_results.py` 가 `make all` 결과(`outputs/`)에서 만든 파일입니다. "
+             "주문 단위 파일과 점검 리스트는 대회 데이터의 행을 담고 있어 올리지 않았습니다.", "",
+             "## 발표 자료 숫자 → 결과 파일", "",
+             "아래 마지막 열은 이 스크립트가 CSV에서 다시 읽어 계산한 값입니다.", "",
+             tab.to_markdown(index=False), "",
+             "## 파일 목록 (행 수, SHA-256 앞 16자리)", "",
+             pd.DataFrame(kept, columns=["파일", "행 수", "SHA-256"]).to_markdown(index=False), "",
+             "올리지 않은 파일: " + ", ".join(skipped), ""]
+    (DST / "MANIFEST.md").write_text("\n".join(lines), encoding="utf-8")
+    print(tab.to_string(index=False))
+    print(f"\n{len(kept)}개 파일 → results/, 제외 {len(skipped)}개")
+
+
+if __name__ == "__main__":
+    main()

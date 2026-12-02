@@ -6,7 +6,9 @@ Olist 주문·배송 데이터(2018-01 ~ 2018-03, 20,627건)로 **배송 예정�
 📊 **발표 자료: [docs/배송지연예측_발표자료.pptx](docs/배송지연예측_발표자료.pptx)** (20장, 생성 스크립트 `slides/`)  
 🌐 **English code review guide: [docs/code_review_guide_en.md](docs/code_review_guide_en.md)**
 
-## 핵심 결과 (v1.1, 2018년 3월 테스트, 매주 재학습)
+## 핵심 결과 (v1.2, 2018년 3월 테스트, 매주 재학습)
+
+> 재현: 실제 대회 데이터로 새 환경에서 `make all` 약 13분, 테스트 26개 모두 통과(건너뜀 없음), 발표 자료 주요 숫자 15개가 결과 파일과 일치 — [재현 기록](docs/reproducibility.md), [숫자 대조표](results/MANIFEST.md)
 
 | | A 결제 승인 직후 | B 물류 인계 직후 |
 |---|---|---|
@@ -68,7 +70,7 @@ python scripts/09_demand_sensitivity.py       # 약속 연장의 수요 반응 �
 python scripts/10_regime_recalibration.py     # 국면 전환기 수준 보정 재실험 (축소·게이트·시간 절편, ~10초)
 python scripts/11_review_checks.py            # 검토 대응: 단순 기준 모델, 백분위 순위, 운영 효과 시나리오, 같은 정시율 비교 (~1분)
 python -m pytest -q                   # 테스트 26개 (대회 데이터 없으면 누수 테스트는 자동 건너뜀, 대시보드는 합성 데이터로 실행)
-# 또는 한 번에: make all   (새 가상환경 + requirements-lock.txt 로 처음부터 실행해 약 13분, 결과 CSV 49개가 저장소 수치와 일치함을 확인 — 2026-12-02)
+# 또는 한 번에: make all   (약 13분. 실제 데이터 실행 기록과 발표 숫자 대조표: docs/reproducibility.md, results/MANIFEST.md)
 
 # 운영용 CLI
 python scripts/predict.py train --data data/raw/PKNU_2026_logistics.csv --as-of 2018-03-12 --scenario B --model models/B.joblib
@@ -97,6 +99,8 @@ streamlit run app/streamlit_app.py
 ├── docs/model_card.md               # 모델 카드 (용도·성능·편향·한계·운영 가이드)
 ├── docs/배송지연예측_발표자료.pptx    # 예선 발표 자료 (slides/build.js 로 생성, 부록 포함)
 ├── app/streamlit_app.py             # 운영 대시보드
+├── results/                         # 집계 결과 (주문 단위 제외) + MANIFEST.md 발표 숫자 대조표
+├── docs/reproducibility.md          # 실제 데이터 재현 기록
 ├── docs/literature.md               # 관련 연구와 차용한 방법, 참고문헌
 ├── scripts/
 │   ├── 01_eda.py                    # 지연 원인 분해
@@ -109,6 +113,7 @@ streamlit run app/streamlit_app.py
 │   ├── 09_demand_sensitivity.py     # 약속 연장의 수요 반응 민감도 (손익분기 λ*, 권역별 차등 목표)
 │   ├── 10_regime_recalibration.py   # 국면 전환기 수준 보정 재실험 (모두 기각)
 │   ├── 11_review_checks.py          # 검토 대응 점검 (단순 기준 모델·백분위 순위·운영 효과·같은 정시율 비교)
+│   ├── 12_export_results.py         # 집계 결과를 results/ 로 공개, 발표 숫자 대조표
 │   └── predict.py                   # 운영용 CLI (train / score / in-transit / promise)
 ├── src/
 │   ├── config.py                    # 분할 기준일, 폴드, 공휴일, 권역·좌표

@@ -1,0 +1,38 @@
+{
+  "data_quality": {
+    "n_rows": 20627,
+    "late_rate": 0.12881175158772482,
+    "late_rate_by_month": {
+      "1": 0.057,
+      "2": 0.1413,
+      "3": 0.1896
+    },
+    "missing_product_categories": 392,
+    "carrier_before_approval": 38,
+    "multi_seller_orders": 242
+  },
+  "top_features_A": [
+    "customer_state",
+    "distance_km",
+    "promised_days",
+    "holidays_in_window",
+    "promised_busdays",
+    "freight_value_total",
+    "same_state",
+    "seller_state_main",
+    "category_main",
+    "dim_sum_max"
+  ],
+  "top_features_B": [
+    "kn_cs_late_rate",
+    "slack_remaining_vs_recent_transit",
+    "kn_all_late_rate",
+    "kn_cs_total_mean",
+    "promised_busdays",
+    "distance_km",
+    "customer_state",
+    "freight_value_total",
+    "seller_state_main",
+    "category_main"
+  ]
+}

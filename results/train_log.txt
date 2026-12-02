@@ -1,0 +1,73 @@
+=== 롤링 CV (평균) ===
+                                  roc_auc  pr_auc  precision@top10%    ece
+scenario model                                                            
+A        ensemble_lgb_survival      0.690   0.267             0.322    NaN
+         lightgbm                   0.652   0.240             0.287  0.095
+         lightgbm_reg_1000          0.624   0.216             0.238  0.109
+         lightgbm_reg_500           0.632   0.223             0.263  0.100
+         lightgbm_v01_params_300    0.622   0.217             0.253  0.118
+         logistic_regression        0.577   0.201             0.243  0.208
+         random_forest              0.636   0.234             0.282  0.095
+         rule_lane_rate             0.589   0.217             0.257  0.095
+         survival_aft               0.686   0.255             0.290  0.062
+B        ensemble_lgb_survival      0.726   0.359             0.395    NaN
+         lightgbm                   0.678   0.302             0.333  0.035
+         lightgbm_reg_1000          0.649   0.275             0.322  0.068
+         lightgbm_reg_500           0.659   0.286             0.338  0.044
+         lightgbm_v01_params_300    0.629   0.264             0.288  0.078
+         logistic_regression        0.644   0.237             0.277  0.746
+         random_forest              0.641   0.265             0.304  0.356
+         rule_lane_rate             0.589   0.217             0.257  0.095
+         survival_aft               0.722   0.344             0.386  0.057
+
+=== 3월 테스트 ===
+                                         wk_roc_auc  wk_pr_auc  wk_precision@top10%  wk_lift@top10%  roc_auc    ece  mean_pred
+scenario model                 protocol                                                                                       
+A        logistic_regression   oracle         0.714      0.378                0.475           2.486    0.717  0.298      0.488
+         random_forest         oracle         0.732      0.410                0.472           2.457    0.735  0.159      0.349
+         lightgbm              oracle         0.732      0.400                0.471           2.430    0.735  0.077      0.114
+         logistic_regression   static         0.633      0.296                0.363           1.873    0.630  0.227      0.406
+         random_forest         static         0.658      0.320                0.392           2.069    0.653  0.068      0.258
+         lightgbm              static         0.687      0.344                0.424           2.181    0.683  0.130      0.060
+         survival_aft          static         0.680      0.331                0.395           2.087    0.676  0.037      0.157
+         rule_lane_rate        weekly         0.643      0.286                0.348           1.859    0.581  0.111      0.079
+         logistic_regression   weekly         0.677      0.337                0.424           2.261    0.644  0.257      0.447
+         random_forest         weekly         0.690      0.357                0.416           2.191    0.643  0.121      0.311
+         lightgbm              weekly         0.705      0.363                0.434           2.224    0.632  0.105      0.084
+         survival_aft          weekly         0.715      0.366                0.422           2.236    0.674  0.019      0.193
+         ensemble_lgb_survival weekly         0.723      0.378                0.453           2.350    0.711    NaN        NaN
+B        logistic_regression   oracle         0.703      0.391                0.506           2.615    0.666  0.508      0.698
+         random_forest         oracle         0.746      0.431                0.514           2.742    0.704  0.348      0.538
+         lightgbm              oracle         0.758      0.453                0.536           2.854    0.724  0.049      0.236
+         logistic_regression   static         0.560      0.244                0.260           1.253    0.607  0.281      0.445
+         random_forest         static         0.704      0.368                0.413           2.236    0.692  0.221      0.411
+         lightgbm              static         0.708      0.384                0.432           2.290    0.697  0.061      0.128
+         survival_aft          static         0.717      0.416                0.467           2.493    0.710  0.043      0.147
+         rule_lane_rate        weekly         0.643      0.286                0.348           1.859    0.581  0.111      0.079
+         logistic_regression   weekly         0.620      0.279                0.318           1.776    0.554  0.324      0.478
+         random_forest         weekly         0.725      0.395                0.474           2.531    0.647  0.301      0.491
+         lightgbm              weekly         0.737      0.416                0.494           2.643    0.660  0.062      0.180
+         survival_aft          weekly         0.747      0.442                0.506           2.732    0.712  0.025      0.177
+         ensemble_lgb_survival weekly         0.753      0.444                0.515           2.798    0.740    NaN        NaN
+
+=== 피처 구성 비교 (LightGBM, 주간 재학습) ===
+                      wk_roc_auc  wk_pr_auc  wk_precision@top10%    ece  mean_pred
+scenario feature_set                                                              
+A        기본                0.706      0.357                0.435  0.108      0.082
+         기본−주문량            0.705      0.363                0.434  0.105      0.084
+         기본+실시간            0.697      0.353                0.407  0.087      0.125
+         기본+실시간−주문량        0.698      0.353                0.396  0.088      0.129
+B        기본                0.733      0.421                0.484  0.101      0.089
+         기본−주문량            0.730      0.416                0.474  0.098      0.091
+         기본+실시간            0.735      0.417                0.485  0.056      0.173
+         기본+실시간−주문량        0.737      0.416                0.494  0.062      0.180
+
+=== 주별 예상 지연 건수 vs 실제 (B) ===
+                                            actual_late  expected_LightGBM 기본  expected_LightGBM + 실시간 피처  expected_생존분석 (채택)
+week                                                                                                                         
+[2018-03-01 00:00:00, 2018-03-08 00:00:00)          473                 116.0                       228.0               267.0
+[2018-03-08 00:00:00, 2018-03-15 00:00:00)          345                 102.0                       191.0               226.0
+[2018-03-15 00:00:00, 2018-03-22 00:00:00)          286                 158.0                       267.0               336.0
+[2018-03-22 00:00:00, 2018-04-01 00:00:00)          224                 264.0                       575.0               413.0
+
+Top features: {"top_features_A": ["customer_state", "distance_km", "promised_days", "holidays_in_window", "promised_busdays", "freight_value_total", "same_state", "seller_state_main", "category_main", "dim_sum_max"], "top_features_B": ["kn_cs_late_rate", "slack_remaining_vs_recent_transit", "kn_all_late_rate", "kn_cs_total_mean", "promised_busdays", "distance_km", "customer_state", "freight_value_total", "seller_state_main", "category_main"]}

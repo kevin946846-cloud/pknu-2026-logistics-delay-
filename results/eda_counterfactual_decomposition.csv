@@ -1,0 +1,4 @@
+month,late_rate,if_jan_promise,if_jan_speed,if_both_jan,promise_shortening_pp,transit_slowdown_pp,other_pp,promised_mean,actual_mean
+1,0.057,0.0685,0.057,0.0685,-1.1458,0.0,1.1458,26.9402,14.0058
+2,0.1413,0.1252,0.1114,0.0982,1.4569,2.8452,4.1236,25.1641,16.8734
+3,0.1896,0.1328,0.1579,0.1004,5.719,3.2058,4.3376,22.6653,16.2376

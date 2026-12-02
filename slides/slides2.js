@@ -88,11 +88,11 @@ function s14(pres) {
   });
   const [r1, r2] = rows([3.55, 1.18]);
   const [c1, c2] = cols([5.6, 6.49]);
-  const a = card(pres, s, box(c1, r1), { title: "약속 변경 효과: 배송은 그대로, 날짜만 +7일" });
+  const a = card(pres, s, box(c1, r1), { title: "약속 변경 효과: 배송은 그대로, 날짜만 +7일", note: "3월 시뮬레이션" });
   s.addChart(pres.charts.BAR, [{ name: "안내 100건당", labels: ["B 앙상블", "경로 규칙", "무작위"], values: [22.6, 11.6, 9.4] }],
     chartOpts({ x: a.x, y: a.y, w: a.w, h: a.h - 0.62, barDir: "bar", chartColors: [COL.navy, COL.faint, COL.frame], showLegend: false, showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0\"건\"", dataLabelFontSize: 12, valAxisHidden: true, valGridLine: { style: "none" }, valAxisMaxVal: 28, barGapWidthPct: 40, catAxisLabelFontSize: 12 }));
   t(s, "상위 10% 안내 100건당 약속을 지킨 것으로 바뀌는 건수. 안내 700건 중 344건은 원래 정시였던 고객입니다.", { x: a.x, y: a.y + a.h - 0.58, w: a.w, h: 0.58, fontSize: 11.5, color: COL.sub });
-  const b = card(pres, s, box(c2, r1), { title: "운영 효과: 기록된 지연만큼 당긴다면", note: "상위 10% 점검 700건, 3월, 상한" });
+  const b = card(pres, s, box(c2, r1), { title: "운영 효과: 기록된 지연만큼 당긴다면", note: "700건 점검, 상한, 현장 미검증" });
   const lv = ["목록 안 실제 지연", "B 운송을\n평소 속도로", "A 인계 1일 +\n운송 평소 속도"];
   s.addChart(pres.charts.BAR, [
     { name: "모델이 고른 목록", labels: lv, values: [356, 111, 132] },
@@ -215,7 +215,7 @@ function s18(pres) {
     ["λ*, β 0.73%/일 (Cui 외 2024, 표시 약속만 변경)", "0.27", "0.35", "0.44", "0.67"],
     ["λ*, β 1.0%/일 (Fisher 외 2019)", "0.35", "0.46", "0.58", "0.89"],
   ], { x: a.x, y: a.y, w: a.w, colR: [4.2, 1.2, 1.2, 1.2, 1.2], rowH: 0.36, size: 12, hl: [3] });
-  t(s, "β는 약속 1일당 수요 감소율입니다. Cui 외는 실제 속도는 그대로 두고 표시 약속만 바꾼 실험이라 우리 상황과 가장 가깝습니다.", { x: a.x, y: ty + 0.12, w: a.w, h: 0.34, fontSize: 11.5, color: COL.sub });
+  t(s, "β(약속 1일당 수요 감소율)는 우리 데이터로 관측한 값이 아니라 문헌에서 빌린 가정입니다. Cui 외는 표시 약속만 바꾼 실험이라 우리 상황과 가장 가깝습니다.", { x: a.x, y: ty + 0.12, w: a.w, h: 0.34, fontSize: 11.5, color: COL.sub });
   navyBox(pres, s, box(FULLW, r2), { label: "결론", body: ["기본 시나리오(가중 λ 0.56)에서 목표 0.90은 +1.6%에서 −0.2%로 손익분기 근처입니다. 3월만 보면 0.85가 두 탄력성 모두 흑자(+1.9%, +0.9%)지만, 2월에는 같은 목표가 적자(−0.1%, −0.6%)였습니다. 흑자 구간이 달마다 움직이므로 엔진은 ", { b: "목표 정시율을 지연 비용과 수요 반응에 맞춰 매달 다시 정하는 도구" }, "입니다."], size: 12 });
 }
 
@@ -229,7 +229,7 @@ function s19(pres) {
   const top = [
     ["예측 정확도", "B 주별 ROC-AUC", "0.753", "같은 앙상블 상한 0.760의 99%. 단순 모델 0.690"],
     ["점검 효율", "상위 10% 점검 시 찾은 지연", "356건", "무작위의 2.8배, 경로 규칙의 1.5배 (3월 700건 점검)"],
-    ["약속 신뢰도", "같은 정시율에서 최악 권역", "89.7%", "Olist +7일 74.2%. 평균 약속은 2.0일 짧음"],
+    ["약속 신뢰도", "같은 정시율에서 최악 권역", "89.7%", "Olist +7일 74.2%. 약속 2.0일 짧음 (3월 백테스트)"],
   ];
   cols([1, 1, 1]).forEach((c, i) => {
     const inner = card(pres, s, box(c, r1));
@@ -243,7 +243,7 @@ function s19(pres) {
     ["한계", "도입 전에 더할 것"],
     ["배송 완료 주문만 있음", "취소·분실을 포함해 재학습, 성능 재검증"],
     ["판매자·운송사 ID 없음", "이력 피처 추가 (SP·같은 주 지연 보완)"],
-    ["3개월, 정체 국면 1회", "1년 이상 재검증, 예측/실제 비율 경보 유지"],
+    ["적용 범위: 2018년 1~3월, 정체 1회", "1년 이상 재검증, 예측/실제 비율 경보 유지"],
     ["조치 효과 미검증", "점검 대상 A/B 테스트로 먼저 측정"],
   ], { x: a.x, y: a.y, w: a.w, colR: [2.4, 4.1], rowH: 0.31, size: 11.5, left: [1], hl: [] });
   navyBox(pres, s, box(c2, r2), { label: "다음 단계", body: "점검 대상 A/B 테스트(그룹당 약 1,500건, 약 2개월)로 조치 효과를 재고, 고객센터 문의 기록으로 지연 비용을 측정합니다. 그동안 대시보드로 일일 점검과 주간 모니터링을 시범 운영합니다.", size: 12 });
