@@ -33,7 +33,7 @@ Two things make this harder than standard classification:
 
 **Key March results.**
 - Weekly ROC-AUC: A 0.723, B 0.753. The future-label upper bound, not achievable in operation, is 0.758.
-- Top-10% precision at B: 51%, which is 2.8× random.
+- Top-10% precision at B: 51.5% (weekly average), which is 2.8× random.
 - PromiseEngine: 93.0% on-time with a 30.1-day mean promise, and the worst region at 92.3%. The original Olist estimate was 81.0% / 22.7 days / 63.3%.
 
 ## 3. Core files (read in this order)

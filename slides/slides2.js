@@ -142,8 +142,8 @@ function s16(pres) {
   });
   const [c1, c2] = cols([7.55, 4.54]);
   const a = card(pres, s, box(c1, FULLH), { title: "일일 점검 리스트 화면", note: "2018-03-12, B 물류 인계 직후" });
-  const ih = a.h, iw = ih * 1643 / 998;
-  s.addImage({ path: path.join(__dirname, "app_shot.png"), x: a.x + (a.w - Math.min(iw, a.w)) / 2, y: a.y, w: Math.min(iw, a.w), h: Math.min(iw, a.w) * 998 / 1643, altText: "Streamlit 대시보드의 일일 점검 리스트 화면" });
+  const ih = a.h, iw = ih * 2346 / 1201;
+  s.addImage({ path: path.join(__dirname, "app_shot.png"), x: a.x + (a.w - Math.min(iw, a.w)) / 2, y: a.y, w: Math.min(iw, a.w), h: Math.min(iw, a.w) * 1201 / 2346, altText: "Streamlit 대시보드의 일일 점검 리스트 화면" });
   const b = card(pres, s, box(c2, FULLH), { title: "대시보드 화면 4개" });
   const items = [
     ["일일 점검 리스트", "위험 순위, 안전 예정일, 권장 조치, 위험 사유. 내려받기"],
@@ -227,7 +227,7 @@ function s19(pres) {
   });
   const [r1, r2] = rows([2.25, 2.48]);
   const top = [
-    ["예측 정확도", "B 주별 ROC-AUC", "0.753", "판단 시점 정보만 사용. 단순 모델 0.689"],
+    ["예측 정확도", "B 주별 ROC-AUC", "0.753", "미래 정보 상한 0.758의 99%. 단순 모델 0.689"],
     ["점검 효율", "상위 10% 점검 시 찾은 지연", "356건", "3월 700건 점검. 무작위 129건, 경로 규칙 236건"],
     ["약속 신뢰도", "같은 정시율에서 최악 권역", "89.7%", "Olist +7일 74.2%. 평균 약속은 2.0일 짧음"],
   ];
