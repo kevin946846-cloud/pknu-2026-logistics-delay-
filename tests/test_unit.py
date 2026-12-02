@@ -52,7 +52,7 @@ def test_own_delivery_never_used_as_feature(labeled, scenario):
     base = build_features(labeled, scenario, realtime=True)
     i = labeled.index[len(labeled) // 2]
     mod = labeled.copy()
-    mod.loc[i, "order_delivered_customer_date"] += pd.Timedelta(days=30)
+    mod.loc[i, "order_delivered_customer_date"] += pd.Timedelta(30, unit="D")
     mod = add_label(mod)
     changed = build_features(mod, scenario, realtime=True)
     pd.testing.assert_series_equal(base.loc[i], changed.loc[i], check_names=False)
@@ -64,7 +64,7 @@ def test_future_invariance_of_model(orders):
     m_trunc = DelayRiskModel("A").fit(mask_future(orders, AS_OF), AS_OF)
     ids = m_full.orders_decided_on(orders, "2018-03-05")
     a = m_full.predict(orders, ids, reasons=False).set_index("order_id")
-    b = m_trunc.predict(mask_future(orders, AS_OF + pd.Timedelta(days=1)), ids, reasons=False).set_index("order_id")
+    b = m_trunc.predict(mask_future(orders, AS_OF + pd.Timedelta(1, unit="D")), ids, reasons=False).set_index("order_id")
     np.testing.assert_allclose(a.loc[ids, "late_prob"], b.loc[ids, "late_prob"], rtol=1e-6)
 
 
@@ -101,7 +101,7 @@ def test_predict_outputs_are_sane(orders):
 
 def test_in_transit_rescoring(orders):
     m = DelayRiskModel("B").fit(orders, AS_OF)
-    t = m.predict_in_transit(orders, AS_OF + pd.Timedelta(days=4))
+    t = m.predict_in_transit(orders, AS_OF + pd.Timedelta(4, unit="D"))
     assert len(t) > 0
     assert t["late_prob_now"].between(0, 1).all()
     assert (t.loc[t["already_overdue"], "late_prob_now"] == 1).all()
@@ -156,10 +156,10 @@ def test_aci_uses_only_revealed_outcomes(labeled):
     _, q1, _ = aci_promises(labeled, mu, 0.6, 0.9, 0.05)
     d = pd.Timestamp("2018-02-20")
     mod = labeled.copy()
-    late_after = mod["order_purchase_timestamp"] >= d - pd.Timedelta(days=3)  # 이후 결과를 크게 바꿈
-    mod.loc[late_after, "order_delivered_customer_date"] += pd.Timedelta(days=40)
+    late_after = mod["order_purchase_timestamp"] >= d - pd.Timedelta(3, unit="D")  # 이후 결과를 크게 바꿈
+    mod.loc[late_after, "order_delivered_customer_date"] += pd.Timedelta(40, unit="D")
     _, q2, _ = aci_promises(mod, mu, 0.6, 0.9, 0.05)
-    early = labeled["order_purchase_timestamp"] < d - pd.Timedelta(days=3)
+    early = labeled["order_purchase_timestamp"] < d - pd.Timedelta(3, unit="D")
     pd.testing.assert_series_equal(q1[early], q2[early])
 
 
@@ -179,7 +179,7 @@ def test_landmark_state_ignores_future(labeled):
     s1 = state_at(labeled, pd.Series(at, index=qi))
     mod = labeled.copy()
     fut = mod["order_delivered_customer_date"] >= at
-    mod.loc[fut, "order_delivered_customer_date"] += pd.Timedelta(days=20)
+    mod.loc[fut, "order_delivered_customer_date"] += pd.Timedelta(20, unit="D")
     s2 = state_at(mod, pd.Series(at, index=qi))
     pd.testing.assert_frame_equal(s1, s2)
 

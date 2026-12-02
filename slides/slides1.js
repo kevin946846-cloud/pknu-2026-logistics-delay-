@@ -21,12 +21,12 @@ function summary(pres) {
   const s = frame(pres, {
     num: "요약", section: "한 장짜리 답", title: "과제의 세 질문에 대한 답", page: 2,
     msg: msg([{ b: "아직 도착하지 않은 주문까지 학습" }, "해서, 늦을 주문을 미리 찾고 원인을 나누고 약속일을 다시 정했습니다"]),
-    notes: "과제의 세 질문에 대한 답을 한 장에 모았습니다. 첫째, 어떤 주문이 늦을지입니다. 물류 인계 직후 주별 ROC-AUC 0.753이고, 매주 상위 10%를 점검하면 그 안의 51.5%가 실제 지연입니다. 무작위로 고르면 19%입니다. 0.753이 다른 팀보다 낮아 보일 수 있지만, 시간 순서를 지켜 그날 알 수 있는 정보만 쓴 값입니다. 미래 정보를 쓰는 운영 불가능한 상한이 0.758이라, 상한의 99% 수준입니다. 둘째, 왜 늦어졌는지입니다. 3월 지연 상승분 13.3%p 가운데 약속 기간 단축이 5.7%p, 운송 정체가 3.2%p, 설명되지 않는 나머지가 4.3%p였습니다. 셋째, 무엇을 바꿀지입니다. 같은 정시율에서 우리 약속 엔진은 Olist 예정일에 7일을 일괄로 더한 것보다 약속이 평균 2일 짧고, 가장 나쁜 권역의 정시율은 74%에서 90%가 됩니다. 이 모든 것의 바탕은 하나의 아이디어입니다. 아직 배송 중인 주문도 '지금까지 도착하지 않았다'는 정보로 학습하는 것입니다. 학습 표본만 이렇게 바꿔도 AUC가 0.670에서 0.715로 올랐고, 같은 배송시간 분포 하나에서 위험 점수, 배송 중 재평가, 약속일이 모두 나옵니다.",
+    notes: "과제의 세 질문에 대한 답을 한 장에 모았습니다. 첫째, 어떤 주문이 늦을지입니다. 물류 인계 직후 주별 ROC-AUC 0.753이고, 매주 상위 10%를 점검하면 그 안의 51.5%가 실제 지연입니다. 무작위로 고르면 19%입니다. 0.753이 다른 팀보다 낮아 보일 수 있지만, 시간 순서를 지켜 그날 알 수 있는 정보만 쓴 값입니다. 같은 앙상블을 미래 정보로 학습한 운영 불가능한 상한이 0.760이라, 상한의 99% 수준입니다. 판단을 돕기 위해 한 문장으로 정리하면, 상위 10%를 점검하면 무작위보다 지연을 2.8배, 경로 규칙보다 1.5배 더 찾고, 그 주문을 평소 운송 속도로 당기면 지연의 약 3분의 1을 막을 수 있습니다. 이 마지막 숫자는 A/B 테스트 전의 상한입니다. 둘째, 왜 늦어졌는지입니다. 3월 지연 상승분 13.3%p 가운데 약속 기간 단축이 5.7%p, 운송 정체가 3.2%p, 설명되지 않는 나머지가 4.3%p였습니다. 셋째, 무엇을 바꿀지입니다. 같은 정시율에서 우리 약속 엔진은 Olist 예정일에 7일을 일괄로 더한 것보다 약속이 평균 2일 짧고, 가장 나쁜 권역의 정시율은 74%에서 90%가 됩니다. 이 모든 것의 바탕은 하나의 아이디어입니다. 아직 배송 중인 주문도 '지금까지 도착하지 않았다'는 정보로 학습하는 것입니다. 학습 표본만 이렇게 바꿔도 AUC가 0.670에서 0.715로 올랐고, 같은 배송시간 분포 하나에서 위험 점수, 배송 중 재평가, 약속일이 모두 나옵니다.",
   });
-  const [r1, r2] = rows([3.25, 1.48]);
+  const [r1, rh, r2] = rows([2.85, 0.62, 1.06]);
   const items = [
-    ["예측", "어떤 주문이 늦을까", "0.753", "물류 인계 직후 주별 ROC-AUC\n미래 정보를 쓴 상한 0.758의 99%\n상위 10% 점검 시 51.5%가 실제 지연", "근거 6~9, 12쪽"],
-    ["설명", "왜 늦어졌나", "+5.7%p", "3월 지연 상승분 중 약속 기간 단축의 몫\n운송 정체 3.2%p, 설명 안 되는 나머지 4.3%p", "근거 3, 10, 11쪽"],
+    ["예측", "어떤 주문이 늦을까", "0.753", "물류 인계 직후 주별 ROC-AUC\n같은 앙상블의 미래 정보 상한 0.760의 99%\n상위 10% 점검 시 51.5%가 실제 지연", "근거 6~9, 12쪽"],
+    ["설명", "왜 늦어졌나", "+5.7%p", "1월 대비 3월 상승 13.3%p 중 약속 단축의 몫\n운송 정체 3.2%p, 설명 안 되는 나머지 4.3%p", "근거 3, 10, 11쪽"],
     ["실행", "무엇을 바꾸나", "2.0일 짧게", "같은 정시율에서 Olist +7일보다 짧은 약속\n가장 나쁜 권역 정시율 74.2%에서 89.7%로\nOlist 실제 예정일보다는 5.0일 김 (18쪽 손익)", "근거 13~18쪽"],
   ];
   cols([1, 1, 1]).forEach((c, i) => {
@@ -34,10 +34,14 @@ function summary(pres) {
     const inner = card(pres, s, box(c, r1));
     tag(pres, s, inner.x, inner.y, 0.75, k, "ok");
     t(s, q, { x: inner.x + 0.9, y: inner.y - 0.02, w: inner.w - 0.9, h: 0.32, fontSize: 14, bold: true, color: COL.navy, valign: "middle" });
-    t(s, big, { x: c.x, y: inner.y + 0.5, w: c.w, h: 0.85, fontSize: 32, bold: true, color: COL.navy, align: "center", valign: "middle" });
-    t(s, small, { x: inner.x, y: inner.y + 1.4, w: inner.w, h: 1.0, fontSize: 12, color: COL.sub, align: "center", lineSpacingMultiple: 1.15 });
-    t(s, ref, { x: inner.x, y: inner.y + inner.h - 0.28, w: inner.w, h: 0.28, fontSize: 11, color: COL.mute, align: "center" });
+    t(s, big, { x: c.x, y: inner.y + 0.4, w: c.w, h: 0.75, fontSize: 32, bold: true, color: COL.navy, align: "center", valign: "middle" });
+    t(s, small, { x: inner.x, y: inner.y + 1.18, w: inner.w, h: 0.95, fontSize: 12, color: COL.sub, align: "center", lineSpacingMultiple: 1.15 });
+    t(s, ref, { x: inner.x, y: inner.y + inner.h - 0.26, w: inner.w, h: 0.26, fontSize: 11, color: COL.mute, align: "center" });
   });
+  const hb = box(FULLW, rh);
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: hb.x, y: hb.y, w: hb.w, h: hb.h, fill: { color: COL.fillB }, line: { color: COL.fillB, width: 0 }, rectRadius: 0.05 });
+  t(s, [{ text: "한 문장으로   ", options: { bold: true, color: COL.navy } }, { text: "상위 10%를 점검하면 무작위보다 지연을 2.8배, 경로 규칙보다 1.5배 더 찾고, 그 주문을 평소 운송 속도로 당기면 지연의 약 3분의 1을 막습니다(무작위의 1.4배, 검증 전 상한).", options: { color: COL.ink } }],
+    { x: hb.x + 0.2, y: hb.y, w: hb.w - 0.4, h: hb.h, fontSize: 12, valign: "middle" });
   navyBox(pres, s, box(FULLW, r2), {
     label: "핵심 아이디어   아직 도착하지 않은 주문에서 배우기",
     body: ["같은 모델과 피처에서 학습 표본만 바꿔도 AUC가 0.670, 0.683에서 0.715로 오릅니다(7쪽). ", { b: "하나의 배송시간 분포에서 판단 시점 위험 점수, 배송 중 매일 재평가, 약속일이 모두 나옵니다." }],
@@ -63,12 +67,12 @@ function s3(pres) {
 
   const b = card(pres, s, box(c2, r1), { title: "단순 평균 이동 분해에 따른 기여", note: "기술적 분해, %p" });
   s.addChart(pres.charts.BAR, [
-    { name: "1월 지연율", labels: ["2월", "3월"], values: [5.7, 5.7] },
+    { name: "1월 기준 5.7%", labels: ["2월", "3월"], values: [5.7, 5.7] },
     { name: "약속 단축", labels: ["2월", "3월"], values: [1.5, 5.7] },
     { name: "운송 정체", labels: ["2월", "3월"], values: [2.8, 3.2] },
     { name: "설명 안 되는 나머지", labels: ["2월", "3월"], values: [4.1, 4.3] },
   ], chartOpts({ x: b.x, y: b.y, w: b.w, h: b.h - 0.36, barDir: "col", barGrouping: "stacked", dataLabelFormatCode: "0.0", chartColors: ["DDE1E6", COL.blue, COL.gray, "F1F3F6"], showValue: true, dataLabelPosition: "ctr", dataLabelColor: COL.ink, dataLabelFontSize: 11, dataLabelFontBold: true, valAxisMaxVal: 20, valAxisMajorUnit: 5, barGapWidthPct: 60, legendFontSize: 10.5 }));
-  t(s, [{ text: "실제 지연율   ", options: { color: COL.mute } }, { text: "2월 14.1%,  3월 19.0%", options: { color: COL.navy, bold: true } }], { x: b.x, y: b.y + b.h - 0.3, w: b.w, h: 0.3, fontSize: 12, align: "center" });
+  t(s, [{ text: "실제 지연율   ", options: { color: COL.mute } }, { text: "2월 14.1%,  3월 19.0%", options: { color: COL.navy, bold: true } }, { text: "  (1월 대비 +8.4, +13.3%p)", options: { color: COL.mute } }], { x: b.x, y: b.y + b.h - 0.3, w: b.w, h: 0.3, fontSize: 11.5, align: "center" });
 
   navyBox(pres, s, box(FULLW, r2), { label: "해석", body: ["나머지 약 4%p는 늦는 주문의 꼬리가 길어진 효과로, 그 자체가 정체의 증상입니다. 판매자 인계 시간은 3.5일에서 3.1일로 거의 그대로였으므로 ", { b: "대응의 중심은 예정일 산정 기준과 고객 안내입니다." }] });
 }
@@ -121,7 +125,7 @@ function s5(pres) {
   const s = frame(pres, {
     num: "1-3", section: "문제 이해", title: "라벨 확정 지연", page: 5,
     msg: msg(["배송 결과는 주문 후 2~4주가 지나야 확정되므로, ", { b: "학습 데이터를 고르는 방식" }, "에 따라 결과가 크게 달라집니다"]),
-    notes: "이 과제에서 가장 조심해야 할 부분입니다. 배송 결과는 2~4주 뒤에야 확정됩니다. 3월 1일에 모델을 만든다고 할 때, 2월 말까지의 모든 결과를 쓰면 그날은 알 수 없는 미래 정보를 쓰게 됩니다. 반대로 3월 1일까지 수령이 끝난 주문만 쓰면 빨리 도착한 주문만 남아서 지연율이 3.8%로, 실제 9.8%의 절반도 안 됩니다. 그래서 분류 모델은 예정일이 이미 지난 주문만 학습합니다. 결과가 모두 확정돼 있고, 고르는 기준인 예정일이 판단 시점에 알 수 있는 값이라 편향이 없습니다. 생존 모델은 아직 배송 중인 주문도 지금까지 도착하지 않았다는 정보로 함께 학습해서, 학습 표본이 2.2배가 됩니다. 표본 수는 모두 첫 주 워밍업을 뺀 값입니다. 오른쪽 위 숫자는 미래 라벨을 쓴 상한이 0.758, 실제로 배포할 수 있는 최종 모델이 0.753이라는 뜻입니다.",
+    notes: "이 과제에서 가장 조심해야 할 부분입니다. 배송 결과는 2~4주 뒤에야 확정됩니다. 3월 1일에 모델을 만든다고 할 때, 2월 말까지의 모든 결과를 쓰면 그날은 알 수 없는 미래 정보를 쓰게 됩니다. 반대로 3월 1일까지 수령이 끝난 주문만 쓰면 빨리 도착한 주문만 남아서 지연율이 3.8%로, 실제 9.8%의 절반도 안 됩니다. 그래서 분류 모델은 예정일이 이미 지난 주문만 학습합니다. 결과가 모두 확정돼 있고, 고르는 기준인 예정일이 판단 시점에 알 수 있는 값이라 편향이 없습니다. 생존 모델은 아직 배송 중인 주문도 지금까지 도착하지 않았다는 정보로 함께 학습해서, 학습 표본이 2.2배가 됩니다. 표본 수는 모두 첫 주 워밍업을 뺀 값입니다. 오른쪽 위 숫자는 같은 앙상블을 미래 라벨로 학습한 상한이 0.760, 실제로 배포할 수 있는 최종 모델이 0.753이라는 뜻입니다.",
   });
   const [c1, c2] = cols([7.6, 4.49]);
   const a = card(pres, s, box(c1, FULLH), { title: "3월 1일에 학습할 수 있는 데이터", note: "같은 날, 같은 정보에서 고르는 네 방식" });
@@ -143,7 +147,7 @@ function s5(pres) {
   });
   t(s, "표본 수는 3월 1일 기준이며, 첫 주(1/1~1/7) 워밍업을 뺀 값입니다.", { x: a.x, y: a.y + a.h - 0.28, w: a.w, h: 0.28, fontSize: 11, color: COL.mute });
   const [s1, s2, s3b] = rows([1.2, 1.2, 1.13]);
-  stat(pres, s, box(c2, s1), { big: "0.758 / 0.753", small: "상한 (미래 라벨, 운영 불가) / 실제 배포 가능한 최종 모델, B 주별 ROC-AUC" });
+  stat(pres, s, box(c2, s1), { big: "0.760 / 0.753", small: "같은 앙상블: 미래 라벨 상한 (운영 불가) / 실제 배포 모델, B 주별 ROC-AUC" });
   stat(pres, s, box(c2, s2), { big: "2.2배", small: "생존 모델의 학습 표본\n5,619건에서 12,129건으로" });
   navyBox(pres, s, box(c2, s3b), { label: "원칙", body: "시점 T의 모델은 T에 알 수 있는 정보만 씁니다. 누수 검증 테스트로 확인합니다.", size: 12 });
 }
@@ -152,7 +156,7 @@ function s6(pres) {
   const s = frame(pres, {
     num: "2-1", section: "방법론", title: "검증 설계", page: 6,
     msg: msg(["설정은 ", { b: "2월 롤링 CV로만" }, " 고르고, 3월 데이터는 최종 보고에만 썼습니다"]),
-    notes: "검증 설계입니다. 1월은 실시간 피처를 쌓는 준비 기간이자 학습 기간이고, 2월을 주 단위 세 구간으로 나눠 모델과 하이퍼파라미터를 골랐습니다. 3월은 보고에만 썼고 선택에는 쓰지 않았습니다. 3월 안에서도 매주 월요일 그날까지 확정된 정보로 다시 학습합니다. 아래 그래프는 학습 방식에 따른 차이를 한 줄로 이은 것입니다. LightGBM을 3월 1일에 한 번만 학습하면 B 0.708, 매주 재학습하면 0.737, 여기에 생존 모델 앙상블을 더하면 0.753입니다. 미래 라벨을 쓰는 운영 불가능한 상한이 0.758이므로, 운영 조건에서도 상한과의 차이가 0.005입니다. 설정을 바꿀 때는 3개 폴드 모두에서 좋아질 때만 교체했습니다. 같은 2월 폴드에서 여러 설정을 시험했으니 CV 수치는 다소 낙관적일 수 있고, 그래서 성능은 3월 수치로 보고합니다.",
+    notes: "검증 설계입니다. 1월은 실시간 피처를 쌓는 준비 기간이자 학습 기간이고, 2월을 주 단위 세 구간으로 나눠 모델과 하이퍼파라미터를 골랐습니다. 3월은 보고에만 썼고 선택에는 쓰지 않았습니다. 3월 안에서도 매주 월요일 그날까지 확정된 정보로 다시 학습합니다. 아래 그래프는 학습 방식에 따른 차이를 한 줄로 이은 것입니다. LightGBM을 3월 1일에 한 번만 학습하면 B 0.708, 매주 재학습하면 0.737, 여기에 생존 모델 앙상블을 더하면 0.753입니다. 상한은 같은 모델끼리 비교합니다. LightGBM은 매주 재학습 0.737 대 미래 라벨 0.758이고, 앙상블은 0.753 대 0.760입니다. 운영 조건의 앙상블이 같은 앙상블 상한의 99%입니다. 설정을 바꿀 때는 3개 폴드 모두에서 좋아질 때만 교체했습니다. 같은 2월 폴드에서 여러 설정을 시험했으니 CV 수치는 다소 낙관적일 수 있고, 그래서 성능은 3월 수치로 보고합니다.",
   });
   const [r1, r2] = rows([1.55, 3.18]);
   const a = card(pres, s, box(FULLW, r1), { title: "기간 설계", note: "2018년 구매일 기준" });
@@ -167,11 +171,11 @@ function s6(pres) {
 
   const [c1, c2] = cols([7.4, 4.69]);
   const b = card(pres, s, box(c1, r2), { title: "학습 방식별 3월 주별 ROC-AUC", note: "같은 데이터, 같은 평가" });
-  const labs = ["LightGBM\n3/1 한 번 학습", "LightGBM\n매주 재학습", "앙상블 (최종)\n매주 재학습", "LightGBM\n미래 라벨 (상한)"];
+  const labs = ["LightGBM\n3/1 한 번", "LightGBM\n매주 재학습", "LightGBM\n미래 라벨 상한", "앙상블 (최종)\n매주 재학습", "앙상블\n미래 라벨 상한"];
   s.addChart(pres.charts.BAR, [
-    { name: "A 결제 승인 직후", labels: labs, values: [0.687, 0.705, 0.723, 0.732] },
-    { name: "B 물류 인계 직후", labels: labs, values: [0.708, 0.737, 0.753, 0.758] },
-  ], chartOpts({ x: b.x, y: b.y, w: b.w, h: b.h, barDir: "col", chartColors: [COL.blue, COL.navy], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.000", dataLabelFontSize: 10.5, valAxisMinVal: 0.6, valAxisMaxVal: 0.8, valAxisMajorUnit: 0.05, valAxisLabelFormatCode: "0.00", barGapWidthPct: 60, catAxisLabelFontSize: 10.5 }));
+    { name: "A 결제 승인 직후", labels: labs, values: [0.687, 0.705, 0.732, 0.723, 0.730] },
+    { name: "B 물류 인계 직후", labels: labs, values: [0.708, 0.737, 0.758, 0.753, 0.760] },
+  ], chartOpts({ x: b.x, y: b.y, w: b.w, h: b.h, barDir: "col", chartColors: [COL.blue, COL.navy], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: ".000", dataLabelFontSize: 10, valAxisMinVal: 0.6, valAxisMaxVal: 0.8, valAxisMajorUnit: 0.05, valAxisLabelFormatCode: "0.00", barGapWidthPct: 60, catAxisLabelFontSize: 10.5 }));
   const c = card(pres, s, box(c2, r2), { title: "평가와 선택 기준" });
   [["주별 지표", "주마다 따로 계산해 평균합니다. 운영 판단이 주 단위라서입니다."],
    ["확률 보정", "예상 지연 건수와 안내일에 쓰려고 ECE를 함께 봅니다."],
@@ -234,17 +238,17 @@ function s8(pres) {
   const s = frame(pres, {
     num: "2-3", section: "방법론", title: "모델 비교", page: 8,
     msg: msg(["피처 4개짜리 단순 모델보다도 ", { b: "LightGBM과 생존 모델의 앙상블이 두 시점 모두 높았습니다" }]),
-    notes: "비교 모델은 일곱 개입니다. 경로별 과거 지연율 규칙, 피처 4개만 쓰는 단순 모델, 로지스틱 회귀, 랜덤 포레스트, LightGBM, 생존 모델, 그리고 LightGBM과 생존 모델의 순위 가중 평균 앙상블입니다. 모든 모델은 같은 입력과 같은 분할, 같은 지표를 씁니다. 단순 모델은 약속 일수, 거리, 같은 주 여부, 고객 주의 최근 지연율 네 개만 씁니다. 경로 규칙은 약한 기준이라 이 모델을 더 넣었습니다. 단순 모델은 B 0.689로 경로 규칙보다 꽤 높고, 앙상블은 여기서 0.064를 더 올립니다. 상위 10% 정밀도로는 43.4%에서 51.5%가 됩니다. 순위에는 앙상블을, 확률이 필요한 곳에는 보정이 가장 좋은 생존 모델 확률을 씁니다. 세부 표는 부록 A1에 있습니다.",
+    notes: "비교 모델은 일곱 개입니다. 경로별 과거 지연율 규칙, 피처 4개만 쓰는 단순 모델, 로지스틱 회귀, 랜덤 포레스트, LightGBM, 생존 모델, 그리고 LightGBM과 생존 모델의 순위 가중 평균 앙상블입니다. 모든 모델은 같은 입력과 같은 분할, 같은 지표를 씁니다. 단순 모델은 약속 일수, 거리, 같은 주 여부, 고객 주의 최근 지연율 네 개만 씁니다. 경로 규칙은 약한 기준이라 이 모델을 더 넣었습니다. 단순 모델은 B 0.690으로 경로 규칙보다 꽤 높고, 앙상블은 여기서 0.063을 더 올립니다. 상위 10% 정밀도로는 43.6%에서 51.5%가 됩니다. 순위에는 앙상블을, 확률이 필요한 곳에는 보정이 가장 좋은 생존 모델 확률을 씁니다. 세부 표는 부록 A1에 있습니다.",
   });
   const [r1, r2] = rows([3.55, 1.18]);
   const a = card(pres, s, box(FULLW, r1), { title: "3월 주별 ROC-AUC", note: "매주 재학습, 모든 모델이 같은 입력·분할·지표" });
   const labels = ["경로 규칙", "단순 4-피처", "로지스틱", "랜덤포레스트", "LightGBM", "생존(AFT)", "앙상블 (최종)"];
   s.addChart(pres.charts.BAR, [
     { name: "A 결제 승인 직후", labels, values: [0.643, 0.681, 0.677, 0.690, 0.705, 0.715, 0.723] },
-    { name: "B 물류 인계 직후", labels, values: [0.643, 0.689, 0.620, 0.725, 0.737, 0.747, 0.753] },
+    { name: "B 물류 인계 직후", labels, values: [0.643, 0.690, 0.620, 0.725, 0.737, 0.747, 0.753] },
   ], chartOpts({ x: a.x, y: a.y, w: a.w, h: a.h, barDir: "col", chartColors: [COL.blue, COL.navy], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: ".000", dataLabelFontSize: 11, valAxisMinVal: 0.55, valAxisMaxVal: 0.8, valAxisMajorUnit: 0.05, valAxisLabelFormatCode: "0.00", barGapWidthPct: 45, catAxisLabelFontSize: 11.5 }));
   const why = [
-    ["단순 모델 대비", "피처 4개 모델은 B 0.689. 나머지 피처와 앙상블이 +0.064, 상위 10% 정밀도 43.4%에서 51.5%로"],
+    ["단순 모델 대비", "피처 4개 모델은 B 0.690. 나머지 피처와 앙상블이 +0.063, 상위 10% 정밀도 43.6%에서 51.5%로"],
     ["순위와 확률의 분담", "순위는 앙상블, 확률은 생존 모델. 앙상블 상위 5%는 모두 생존 확률 상위 20% 안이라 엇갈리지 않음"],
     ["선택하지 않은 모델", "랜덤 포레스트는 확률이 부풀고 (ECE 0.30), 로지스틱은 정체기에 무너짐. 상세는 부록 A1"],
   ];
@@ -300,7 +304,7 @@ function s10(pres) {
     { name: "위험 구간", labels: labs, values: [21.7, 20.9, 25.6, 15.5] },
     { name: "비교 구간", labels: labs, values: [6.1, 6.1, 10.1, 4.3] },
   ], chartOpts({ x: b.x, y: b.y, w: b.w, h: b.h, barDir: "col", chartColors: [COL.red, COL.gray], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0", valAxisMaxVal: 30, valAxisMajorUnit: 10, barGapWidthPct: 55, catAxisLabelFontSize: 10.5 }));
-  navyBox(pres, s, box(FULLW, r2), { label: "대응과의 연결", body: ["거리와 지역은 약속일 산정에(Ⅴ), 정체는 실시간 피처와 배송 중 재평가에(4-4), 판매자 인계 지연은 승인 후 5일 경보에(4-2) 반영합니다."] });
+  navyBox(pres, s, box(FULLW, r2), { label: "대응과의 연결", body: ["거리와 지역은 약속일 산정에(17쪽), 정체는 실시간 피처와 배송 중 재평가에(15쪽), 판매자 인계 지연은 승인 후 5일 경보에(13쪽) 반영합니다."] });
 }
 
 module.exports = { cover, summary, s3, s4, s5, s6, s7, s8, s9, s10 };

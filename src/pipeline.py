@@ -32,7 +32,7 @@ DRIFT = ("orders_prev_7d", "orders_prev_7d_to_customer_state")
 LGB_SETS = {"A": dict(realtime=False, drop=DRIFT), "B": dict(realtime=True, drop=DRIFT)}
 SURV_SET = dict(realtime=False, drop=DRIFT)
 NOT_YET = pd.Timestamp("2100-01-01")  # 아직 일어나지 않은 사건의 자리표시
-MODEL_VERSION = "0.7"
+MODEL_VERSION = "0.8"
 
 
 def prepare_orders(orders: pd.DataFrame) -> pd.DataFrame:
@@ -84,26 +84,35 @@ class DelayRiskModel:
         self.lgb_ = lgb_for(self.scenario)(XL[tr], df.loc[tr, "is_late"])
         self.surv_ = SurvivalDelayModel(self.decision_col, **config.SURVIVAL_SETTINGS[self.scenario]).fit(
             df, XS, self.as_of)
-        # 학습 주문의 점수 분포를 저장해 두면, 채점할 주문이 한 건이어도 같은 기준의 백분위 순위를 낼 수 있다
-        self.ref_lgb_ = np.sort(self.lgb_.predict_proba(XL[tr])[:, 1])
-        self.ref_surv_ = np.sort(self.surv_.predict_late_proba(df, XS[tr]))
+        # 백분위 순위의 기준 분포: 학습 시점 직전 14일 동안 판단 시점이 온 주문(라벨 확정 여부 무관)을 현재 모델로 채점.
+        # 학습 주문 점수를 기준으로 쓰면 점수가 극단적이고, 정체기에 새 주문이 한꺼번에 위로 몰린다
+        # (3월 B: 백분위 0.9 이상 비율이 하루 평균 22.9% → 최근 주문 기준 7.7%, outputs/review_percentile_rank.csv).
+        t = df[self.decision_col]
+        ref = ((t >= self.as_of - pd.Timedelta(config.RANK_REF_DAYS, unit="D")) & (t < self.as_of)
+               & (df["order_purchase_timestamp"] >= config.WARMUP_END))
+        self.ref_source_ = "최근 판단 주문"
+        if ref.sum() < 200:   # 데이터가 적을 때(합성 데이터 등)는 학습 주문으로 대신
+            ref, self.ref_source_ = tr, "학습 주문"
+        self.ref_lgb_ = np.sort(self.lgb_.predict_proba(XL[ref])[:, 1])
+        self.ref_surv_ = np.sort(self.surv_.predict_late_proba(df, XS[ref]))
         self.train_info_ = {"settled_labels": int(tr.sum()), "survival_rows": self.surv_.n_train_,
                             "in_transit_censored": self.surv_.n_censored_,
-                            "base_rate_settled": float(df.loc[tr, "is_late"].mean())}
+                            "base_rate_settled": float(df.loc[tr, "is_late"].mean()),
+                            "rank_reference": f"{self.ref_source_} {int(ref.sum())}건"}
         return self
 
     # ------------------------------------------------------------------ 예측
     def orders_decided_on(self, orders, day=None):
         day = pd.Timestamp(day or self.as_of).normalize()
         t = pd.to_datetime(orders[self.decision_col])
-        return orders.loc[(t >= day) & (t < day + pd.Timedelta(days=1)), "order_id"]
+        return orders.loc[(t >= day) & (t < day + pd.Timedelta(1, unit="D")), "order_id"]
 
     def predict(self, orders: pd.DataFrame, order_ids, reasons: bool = True) -> pd.DataFrame:
         """판단 시점(A 승인 / B 인계)에 있는 주문들을 채점.
 
-        risk_rank_pct 는 두 모델 점수를 각각 '학습 주문 점수 분포 대비 백분위'로 바꾼 뒤 가중 평균한 값이다.
+        risk_rank_pct 는 두 모델 점수를 각각 '최근 14일 판단 주문 점수 분포 대비 백분위'로 바꾼 뒤 가중 평균한 값이다.
         같은 묶음의 다른 주문과 무관하므로 주문 한 건만 채점해도 순위가 나온다
-        (3월 주별 평가: 묶음 내 순위와 AUC 차이 0.001 이하, outputs/review_percentile_rank.csv)."""
+        (3월 주별 평가: 묶음 내 순위와 AUC 동일, outputs/review_percentile_rank.csv)."""
         df = prepare_orders(mask_future(orders, self._query_cutoff(orders, order_ids),
                                         keep_ids=order_ids, keep_col=self.decision_col))
         q = df.index[df["order_id"].isin(set(order_ids))]
@@ -212,4 +221,4 @@ def mask_future(orders: pd.DataFrame, cutoff, keep_ids=(), keep_col=None) -> pd.
         if c == keep_col:
             masked = masked.where(~keep, v)
         df[c] = masked
-    return df[pd.to_datetime(df["order_purchase_timestamp"]) < cutoff + pd.Timedelta(days=1)]
+    return df[pd.to_datetime(df["order_purchase_timestamp"]) < cutoff + pd.Timedelta(1, unit="D")]

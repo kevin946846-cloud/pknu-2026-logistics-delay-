@@ -32,7 +32,7 @@ Two things make this harder than standard classification:
 - Adoption rules declared in advance: "better on all 3 folds + better mean log loss".
 
 **Key March results.**
-- Weekly ROC-AUC: A 0.723, B 0.753. The future-label upper bound, not achievable in operation, is 0.758.
+- Weekly ROC-AUC: A 0.723, B 0.753. The future-label upper bound for the same ensemble, not achievable in operation, is 0.760 (LightGBM alone: 0.737 weekly vs 0.758 with future labels).
 - Top-10% precision at B: 51.5% (weekly average), which is 2.8× random.
 - PromiseEngine: 93.0% on-time with a 30.1-day mean promise, and the worst region at 92.3%. The original Olist estimate was 81.0% / 22.7 days / 63.3%.
 

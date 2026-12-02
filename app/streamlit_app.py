@@ -107,14 +107,14 @@ with tabs[0]:
         "action": "권장 조치", "top_reasons": "위험 사유"})
     show["위험 사유"] = show["위험 사유"].str.replace("판매자–고객 거리", "거리(km)", regex=False)
     show["주문 ID"] = show["주문 ID"].str[:8] + "…"   # 화면에서는 줄여 보이고, 전체 ID·판매자 주는 CSV 내려받기에 있음
-    st.dataframe(show.style.format({"위험 백분위": "{:.3f}", "지연 확률": "{:.2f}"}), use_container_width=True, height=380, hide_index=True)
+    st.dataframe(show.style.format({"위험 백분위": "{:.3f}", "지연 확률": "{:.2f}"}), width="stretch", height=380, hide_index=True)
     st.download_button("CSV 내려받기", wl.to_csv(index=False).encode("utf-8-sig"),
                        file_name=f"watchlist_{scenario}_{as_of.date()}.csv", mime="text/csv")
     if scenario == "A":
         from src.pipeline import mask_future, prepare_orders
         alerts = stalled_handover_alerts(prepare_orders(mask_future(orders, as_of)), as_of)
         st.markdown(f"**인계 지연 경보** (승인 후 5일 넘게 미인계): {len(alerts):,}건")
-        st.dataframe(alerts.head(20), use_container_width=True, height=220)
+        st.dataframe(alerts.head(20), width="stretch", height=220)
     st.caption(f"처리 시간 {time.time() - t0:.1f}초. 위험 백분위는 학습 주문 점수 분포 대비 값이라 주문 한 건도 채점됩니다.")
 
 # ------------------------------------------------------------------ 2. 배송 중 재평가
@@ -136,7 +136,7 @@ with tabs[1]:
         st.dataframe(sel.drop(columns="already_overdue").head(200).rename(columns={
             "order_id": "주문 ID", "days_in_stage": "경과 일수", "days_to_eta": "예정일까지", "late_prob_at_decision":
             "판단 시점 확률", "late_prob_now": "재평가 확률"}),
-            use_container_width=True, height=380, hide_index=True)
+            width="stretch", height=380, hide_index=True)
 
 # ------------------------------------------------------------------ 3. 약속일 계산기
 with tabs[2]:
@@ -146,7 +146,7 @@ with tabs[2]:
     target = st.select_slider("목표 정시율", options=[0.80, 0.85, 0.87, 0.90, 0.93, 0.95], value=0.90)
     eng = promise_engine(target, as_of)
     t = pd.to_datetime(orders["order_purchase_timestamp"])
-    ids = orders.loc[(t >= as_of) & (t < as_of + pd.Timedelta(days=7)), "order_id"]
+    ids = orders.loc[(t >= as_of) & (t < as_of + pd.Timedelta(7, unit="D")), "order_id"]
     if not len(ids):
         st.info("기준일 이후 1주일 동안 구매된 주문이 없습니다.")
     else:
@@ -165,7 +165,7 @@ with tabs[2]:
                             "엔진 정시": 1 - eng_late, "Olist 정시": 1 - late}).groupby("권역").mean()
         reg.insert(0, "주문 수", pr.groupby("region").size())
         st.dataframe(reg.style.format({"엔진 약속(일)": "{:.1f}", "Olist 약속(일)": "{:.1f}",
-                                       "엔진 정시": "{:.0%}", "Olist 정시": "{:.0%}"}), use_container_width=True)
+                                       "엔진 정시": "{:.0%}", "Olist 정시": "{:.0%}"}), width="stretch")
         st.bar_chart(reg[["엔진 약속(일)", "Olist 약속(일)"]], stack=False)
         st.caption("주중에는 ACI 피드백을 갱신하지 않은 단순화된 계산입니다. 매일 갱신하는 백테스트는 scripts/08_literature_experiments.py.")
 
@@ -177,7 +177,7 @@ with tabs[3]:
     m = risk_model(scenario, as_of)
     dcol = config.DECISION_COL[scenario]
     td = pd.to_datetime(orders[dcol])
-    ids = orders.loc[(td >= as_of) & (td < as_of + pd.Timedelta(days=7)), "order_id"]
+    ids = orders.loc[(td >= as_of) & (td < as_of + pd.Timedelta(7, unit="D")), "order_id"]
     if not len(ids):
         st.info("해당 주에 판단 대상 주문이 없습니다.")
     else:

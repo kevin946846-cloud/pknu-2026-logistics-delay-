@@ -99,7 +99,7 @@ def aci_promises(df, mu, sigma, target_on_time=0.90, gamma=0.01, start=None, end
             q_used[today] = q
             for i in today:
                 late = int(delivered[i] > pr[i])
-                reveal_day = delivered[i] if not late else pr[i] + pd.Timedelta(days=1)
+                reveal_day = delivered[i] if not late else pr[i] + pd.Timedelta(1, unit="D")
                 pending.append((reveal_day, late))
         log.append({"day": day, "q": q, "alpha": alpha, "revealed": len(revealed)})
     return promise, q_used, pd.DataFrame(log)
@@ -210,8 +210,8 @@ class PromiseEngine:
         코호트: 구매일이 as_of − 75일 ~ as_of − 30일 (대부분 수령 완료). 아직 미수령이면 '미적중'으로 보수 처리.
         주문이 적은 권역은 전체 분위 쪽으로 수축: w = n / (n + PROMISE_GROUP_SHRINK).
         """
-        lo = self.as_of - pd.Timedelta(days=config.PROMISE_GROUP_COHORT_DAYS[1])
-        hi = self.as_of - pd.Timedelta(days=config.PROMISE_GROUP_COHORT_DAYS[0])
+        lo = self.as_of - pd.Timedelta(config.PROMISE_GROUP_COHORT_DAYS[1], unit="D")
+        hi = self.as_of - pd.Timedelta(config.PROMISE_GROUP_COHORT_DAYS[0], unit="D")
         coh = df.index[(df[PURCHASE] >= lo) & (df[PURCHASE] < hi)]
         if len(coh) < 200:
             return
@@ -231,7 +231,7 @@ class PromiseEngine:
 
     def _warm_start_aci(self, df, X):
         """과거 주문에 같은 규칙을 적용해, as_of 이전에 확정된 결과만으로 α 를 갱신."""
-        start = self.as_of - pd.Timedelta(days=config.PROMISE_ACI_LOOKBACK_DAYS)
+        start = self.as_of - pd.Timedelta(config.PROMISE_ACI_LOOKBACK_DAYS, unit="D")
         hist = df[(df[PURCHASE] >= start) & (df[PURCHASE] < self.as_of.normalize())]
         if not len(hist):
             return
@@ -249,8 +249,8 @@ class PromiseEngine:
         pr = promise_dates(hist[PURCHASE], mu, self.sigma_ if sig is None else sig, q0)
         delivered = hist["order_delivered_customer_date"].dt.normalize()
         late = (delivered > pr).astype(int)
-        reveal = delivered.where(late == 0, pr + pd.Timedelta(days=1))
-        for day in pd.date_range(last + pd.Timedelta(days=1), self.as_of.normalize() - pd.Timedelta(days=1)):
+        reveal = delivered.where(late == 0, pr + pd.Timedelta(1, unit="D"))
+        for day in pd.date_range(last + pd.Timedelta(1, unit="D"), self.as_of.normalize() - pd.Timedelta(1, unit="D")):
             r = late[reveal == day]
             if len(r):
                 self.update(r.values)
@@ -265,7 +265,7 @@ class PromiseEngine:
     def orders_purchased_on(self, orders, day=None):
         day = pd.Timestamp(day or self.as_of).normalize()
         t = pd.to_datetime(orders[PURCHASE])
-        return orders.loc[(t >= day) & (t < day + pd.Timedelta(days=1)), "order_id"]
+        return orders.loc[(t >= day) & (t < day + pd.Timedelta(1, unit="D")), "order_id"]
 
     def promise(self, orders, order_ids):
         from .pipeline import mask_future, prepare_orders
@@ -351,7 +351,7 @@ def soft_miss_estimate(issued, deliv, day, sigma, window_days=14):
     for rec in issued:
         o, p, purchase, mu = rec[:4]
         sig = rec[4] if len(rec) > 4 else sigma
-        if purchase < day - pd.Timedelta(days=window_days) or purchase >= day:
+        if purchase < day - pd.Timedelta(window_days, unit="D") or purchase >= day:
             continue
         d = deliv[o]
         if d < day:                       # 오늘 이전에 수령 → 결과 확정
@@ -359,7 +359,7 @@ def soft_miss_estimate(issued, deliv, day, sigma, window_days=14):
         elif p < day:                     # 약속일이 지났는데 미수령 → 지연 확정
             vals.append(1.0)
         else:                             # 아직 진행 중 → 조건부 지연 확률
-            tau = (p + pd.Timedelta(days=1) - purchase).total_seconds() / 86400
+            tau = (p + pd.Timedelta(1, unit="D") - purchase).total_seconds() / 86400
             e = max((day - purchase).total_seconds() / 86400, 0.05)
             s_tau = 1 - norm.cdf((np.log(tau) - mu) / sig)
             s_e = 1 - norm.cdf((np.log(e) - mu) / sig)
@@ -378,12 +378,12 @@ def backtest_engine(orders, start, end, refit_weekday=0, soft_feedback_gamma="co
     df = add_label(orders.copy())
     deliv = df.set_index("order_id")["order_delivered_customer_date"].dt.normalize()
     issued, eng = [], None
-    for day in pd.date_range(start, pd.Timestamp(end) - pd.Timedelta(days=1), freq="D"):
+    for day in pd.date_range(start, pd.Timestamp(end) - pd.Timedelta(1, unit="D"), freq="D"):
         if eng is None or day.dayofweek == refit_weekday:
             eng = PromiseEngine(**engine_kwargs).fit(orders, day)
         elif soft_feedback_gamma is None:
             eng.update([int(deliv[r[0]] > r[1]) for r in issued
-                        if (deliv[r[0]] if deliv[r[0]] <= r[1] else r[1] + pd.Timedelta(days=1)) == day])
+                        if (deliv[r[0]] if deliv[r[0]] <= r[1] else r[1] + pd.Timedelta(1, unit="D")) == day])
         if soft_feedback_gamma is not None:
             est = soft_miss_estimate(issued, deliv, day, eng.sigma_, config.PROMISE_SOFT_WINDOW_DAYS)
             if est is not None:

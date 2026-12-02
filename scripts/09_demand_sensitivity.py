@@ -9,7 +9,9 @@
   - 수요 유지율 w_i = exp(-β·(d1_i - d0_i))          β = 약속 1일당 수요 감소율
   - 지연 1건의 미래 손실 = λ 주문분 (재구매·리뷰 경로)
   - 순효과(주문 단위, Olist 대비) ΔV = Σw - N - λ·(Σ w·late1 - Σ late0)
-  - 손익분기 λ* = (N - Σw) / (Σ late0 - Σ w·late1)
+  - 손익분기 λ* = (N - Σw) / (Σ late0 - Σ w·late1)   (주문 단위: 모든 주문의 가치가 같다고 봄)
+  - 금액 가중 λ*_w = Σ(1-w)·p / Σ p·(late0 - w·late1)  (p = 주문 금액). 지연 비용 시나리오의 순효과(value_money)는
+    금액 가중이므로, 시나리오와 비교할 때는 λ*_w 와 시나리오의 가중 λ̄_w 를 쓴다 (발표 자료·보고서 기준)
 
 β 범위 (문헌):
   - Fisher, Gallino & Xu (2019, JMR): 영업일 1일 단축당 온라인 매출 +1.45% (기준 7영업일)
@@ -77,6 +79,24 @@ def value(per, beta, lam):
     return dv / n, lost / n, avoided / n, lam_star
 
 
+def break_even_weighted(per, beta):
+    """금액 가중 손익분기 λ*_w. 지연 1건 비용을 '그 주문 공헌이익의 λ배'로 둘 때 순효과가 0이 되는 λ.
+    value_money 와 같은 가중(주문 금액)이라, 아래 lambda_weighted 와 바로 비교할 수 있다
+    (λ̄_w > λ*_w ⇔ value_money > 0, 지연을 줄이는 경우). 공헌이익률은 분자·분모에서 약분된다."""
+    w = np.exp(-beta * (per["promise_days"] - per["olist_days"]))
+    p = per["price_total"]
+    avoided = (p * (per["olist_late"] - w * per["late"])).sum()
+    return ((1 - w) * p).sum() / avoided if abs(avoided) > 1e-9 else np.nan
+
+
+def lambda_weighted(per, beta, fixed_brl, future_orders, cm_rate):
+    """시나리오의 지연 비용을 같은 금액 가중 λ로 환산: Σ c_i Δ_i / Σ cm_i Δ_i (Δ_i = 줄어든 지연)."""
+    w = np.exp(-beta * (per["promise_days"] - per["olist_days"]))
+    cm = per["price_total"] * cm_rate
+    d = per["olist_late"] - w * per["late"]
+    return ((fixed_brl + future_orders * cm) * d).sum() / (cm * d).sum()
+
+
 def wins_if(lost, avoided):
     """엔진이 Olist 약속보다 나은 λ 범위."""
     if avoided > 0:
@@ -116,6 +136,7 @@ def main():
             _, lost, avoided, lam_star = value(per, b, 0.0)
             rows.append({**base, "beta": bname, "lost_orders_pct": lost * 100,
                          "avoided_late_pct": avoided * 100, "break_even_lambda": lam_star,
+                         "break_even_lambda_weighted": break_even_weighted(per, b),
                          "wins_if": wins_if(lost, avoided)})
     be = pd.DataFrame(rows)
     be.to_csv(OUT / "demand_break_even.csv", index=False)
@@ -191,6 +212,8 @@ def main():
                 best = max(feb, key=feb.get)
                 best = best if feb[best] > 0 else None
                 lam_rows.append({"scenario": sname, "cm_rate": cmr, "beta": bname, "lambda_at_mean_order": lam_eff,
+                                 "lambda_weighted": lambda_weighted(mar90, b, sc["fixed_brl"], sc["future_orders"], cmr),
+                                 "break_even_weighted_0.90": break_even_weighted(mar90, b),
                                  "mar_value_at_0.90_pct": value_money(mar90, b, sc["fixed_brl"], sc["future_orders"], cmr),
                                  "best_target_feb": best,
                                  "mar_value_best_pct": value_money(pers[("3월 (평가)", best)], b, sc["fixed_brl"],

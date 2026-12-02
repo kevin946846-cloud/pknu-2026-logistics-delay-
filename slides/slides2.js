@@ -70,7 +70,7 @@ function s13(pres) {
     ["승인 후 5일 미인계", "판매자 관리", "인계 지연 경보", "판매자 독촉 또는 재배정", "매일"],
     ["물류 인계 직후 (B)", "운송사 담당", "위험 순위, 위험 사유 3개", "상위 5~10%: 우선 처리와 추적", "매일"],
     ["배송 중", "고객 응대", "재평가한 지연 확률", "예정일 2~5일 전에 재안내", "매일"],
-    ["구매 시점", "가격·약속 담당", "목표 정시율에 맞춘 약속일", "권역별 약속일 설정 (Ⅴ)", "주간 점검"],
+    ["구매 시점", "가격·약속 담당", "목표 정시율에 맞춘 약속일", "권역별 약속일 설정 (17쪽)", "주간 점검"],
   ], { x: a.x, y: a.y, w: a.w, colR: [1.75, 1.3, 2.35, 4.6, 0.9], rowH: 0.55, size: 12, left: [2, 3], hl: [] });
   const [k1, k2, k3] = cols([1, 1, 1]);
   [[k1, "20.1%", "5일 미인계 경보 대상의 지연율 (그 외 11.5%)"], [k2, "59%", "인계 직후 상위 5%의 실제 지연 비율"], [k3, "0.826", "배송 중 재평가 AUC (판단 시점 0.715)"]].forEach(([c, big, sm]) => {
@@ -138,29 +138,29 @@ function s16(pres) {
   const s = frame(pres, {
     num: "4-5", section: "사전 대응", title: "운영 도구", page: 16,
     msg: msg(["기준일과 판단 시점을 고르면 ", { b: "그날까지의 정보로 학습해 점검 리스트를 만드는 대시보드" }, "를 구현했습니다"]),
-    notes: "현장에서 바로 쓸 수 있게 Streamlit 대시보드로 만들었습니다. 왼쪽은 3월 12일 물류 인계 직후 점검 리스트 화면입니다. 기준일을 고르면 그날 0시까지 알 수 있는 정보만으로 모델을 학습하고, 그날 인계된 339건 중 상위 20%인 67건을 위험 순위, 지연 확률, 80% 안전 예정일, 권장 조치, 위험 사유와 함께 보여 줍니다. 사후 확인으로는 목록의 실제 지연율이 61%로, 당일 전체 29%의 두 배였습니다. 다른 화면에서는 배송 중 주문 재평가, 목표 정시율에 따른 약속일 계산, 주당 점검 가능 건수에 따른 포착 건수를 바로 볼 수 있습니다. 화면마다 4초 안팎이 걸립니다. 앱은 모델 출력을 보여 주는 도구이고, 사업 효과를 증명한 것은 아닙니다.",
+    notes: "현장에서 바로 쓸 수 있게 Streamlit 대시보드로 만들었습니다. 왼쪽은 3월 12일 물류 인계 직후 점검 리스트 화면입니다. 기준일을 고르면 그날 0시까지 알 수 있는 정보만으로 모델을 학습하고, 그날 인계된 339건 중 상위 20%인 67건을 위험 순위, 지연 확률, 80% 안전 예정일, 권장 조치, 위험 사유와 함께 보여 줍니다. 사후 확인으로는 목록의 실제 지연율이 60%로, 당일 전체 29%의 두 배였습니다. 다른 화면에서는 배송 중 주문 재평가, 목표 정시율에 따른 약속일 계산, 주당 점검 가능 건수에 따른 포착 건수를 바로 볼 수 있습니다. 화면마다 4초 안팎이 걸리고, 대시보드가 오류 없이 뜨는지도 자동 테스트로 확인합니다. 앱은 모델 출력을 보여 주는 도구이고, 사업 효과를 증명한 것은 아닙니다.",
   });
-  const [c1, c2] = cols([8.4, 3.69]);
-  const a = card(pres, s, box(c1, FULLH), { title: "일일 점검 리스트 화면", note: "2018-03-12, B 물류 인계 직후" });
-  const ih = a.h, iw = ih * 2623 / 1201;
-  s.addImage({ path: path.join(__dirname, "app_shot.png"), x: a.x + (a.w - Math.min(iw, a.w)) / 2, y: a.y, w: Math.min(iw, a.w), h: Math.min(iw, a.w) * 1201 / 2623, altText: "Streamlit 대시보드의 일일 점검 리스트 화면" });
-  const b = card(pres, s, box(c2, FULLH), { title: "대시보드 화면 4개" });
-  const items = [
-    ["일일 점검 리스트", "위험 순위, 안전 예정일, 권장 조치, 위험 사유. 내려받기"],
-    ["배송 중 재평가", "아직 안 온 주문의 지연 확률을 매일 갱신"],
-    ["약속일 계산기", "목표 정시율에 따른 약속일과 Olist 대비 차이"],
-    ["점검 인력 what-if", "주당 점검 가능 건수로 잡는 지연과 낭비 점검"],
-  ];
-  const ih2 = (b.h - 1.0) / 4;
-  items.forEach(([h, d], i) => {
-    const y = b.y + i * ih2;
-    circle(pres, s, b.x, y, i + 1, 0.32);
-    t(s, h, { x: b.x + 0.48, y: y - 0.01, w: b.w - 0.48, h: 0.32, fontSize: 12.5, bold: true, color: COL.navy, valign: "middle" });
-    t(s, d, { x: b.x + 0.48, y: y + 0.33, w: b.w - 0.48, h: 0.42, fontSize: 11.5, color: COL.ink });
+  const a = card(pres, s, box(FULLW, FULLH), { title: "일일 점검 리스트 화면", note: "2018-03-12, B 물류 인계 직후" });
+  const stats = [["339건", "당일 인계 주문"], ["67건", "점검 목록 (상위 20%)"], ["78건", "예상 지연 (당일)"], ["60%", "사후 확인: 목록의 실제 지연율 (당일 전체 29%)"]];
+  cols([1, 1, 1, 1.7], a.x, a.x + a.w, 0.2).forEach((c, k) => {
+    t(s, stats[k][0], { x: c.x, y: a.y - 0.05, w: c.w, h: 0.45, fontSize: 20, bold: true, color: COL.navy });
+    t(s, stats[k][1], { x: c.x, y: a.y + 0.4, w: c.w, h: 0.3, fontSize: 11, color: COL.sub });
   });
-  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: b.x, y: b.y + b.h - 0.9, w: b.w, h: 0.5, fill: { color: COL.fillL }, line: { color: COL.lineL, width: 0.75 }, rectRadius: 0.04 });
-  t(s, "streamlit run app/streamlit_app.py", { x: b.x + 0.12, y: b.y + b.h - 0.9, w: b.w - 0.24, h: 0.5, fontFace: "Courier New", fontSize: 11.5, bold: true, color: COL.navy, valign: "middle" });
-  t(s, "테스트 25개 (누수 검증 포함), 자동 테스트 CI", { x: b.x, y: b.y + b.h - 0.32, w: b.w, h: 0.32, fontSize: 11, color: COL.mute });
+  const iw = 9.55, ih = iw * 472 / 1759, ix = a.x;
+  s.addImage({ path: path.join(__dirname, "app_table.png"), x: ix, y: a.y + 0.82, w: iw, h: ih, altText: "대시보드 점검 리스트 표: 주문별 위험 백분위, 지연 확률, 현재 예정일, 80% 안전 예정일, 권장 조치" });
+  s.addShape(pres.shapes.RECTANGLE, { x: ix, y: a.y + 0.82, w: iw, h: ih, fill: { type: "none" }, line: { color: COL.lineL, width: 0.75 } });
+  const rx = ix + iw + 0.25, rw = a.x + a.w - rx;
+  const scr = ["점검 리스트", "배송 중 재평가", "약속일 계산기", "점검 인력"];
+  t(s, "화면 4개", { x: rx, y: a.y + 0.82, w: rw, h: 0.3, fontSize: 12.5, bold: true, color: COL.navy });
+  scr.forEach((n, k) => {
+    circle(pres, s, rx, a.y + 1.25 + k * 0.5, k + 1, 0.28);
+    t(s, n, { x: rx + 0.36, y: a.y + 1.24 + k * 0.5, w: rw - 0.36, h: 0.3, fontSize: 11.5, color: COL.ink, valign: "middle" });
+  });
+  const by = a.y + 0.92 + ih;
+  t(s, [{ text: "표 오른쪽에 위험 사유 3개 열이 이어지고, 목록은 CSV로 내려받습니다.   실행  ", options: { color: COL.mute } },
+        { text: "streamlit run app/streamlit_app.py", options: { fontFace: "Courier New", bold: true, color: COL.navy } },
+],
+    { x: a.x, y: by, w: a.w, h: 0.32, fontSize: 11 });
 }
 
 function s17(pres) {
@@ -204,19 +204,19 @@ function s18(pres) {
   const s = frame(pres, {
     num: "5-2", section: "약속일 재설계", title: "약속 연장의 손익", page: 18,
     msg: msg(["약속이 길어지면 구매가 줄 수 있어, ", { b: "문헌의 수요 탄력성으로 손익분기" }, "를 계산했습니다"]),
-    notes: "약속이 길어지면 구매를 포기하는 고객이 생길 수 있습니다. 이 데이터에는 배송된 주문만 있어 그 반응을 직접 잴 수 없어서, 약속 하루당 수요 감소율을 문헌에서 빌렸습니다. 표시 약속만 바꾼 자연실험인 Cui 외 2024의 0.73%, 그리고 Fisher 외 2019의 1%입니다. 표의 숫자 λ별은 엔진이 이득이 되려면 지연 1건이 주문 몇 건분의 손실을 내야 하는지입니다. 목표 0.90에서는 지연 1건의 비용이 주문 0.41건분, 또는 0.55건분 이상이면 이득입니다. 지연 비용을 고객 문의, 보상, 재구매 감소로 나눈 기본 시나리오에서는 손익분기 근처였습니다. 결론은 지연 비용을 회사 데이터로 재야 목표를 정할 수 있다는 것입니다. 전체 표와 시나리오는 부록 A6에 있습니다.",
+    notes: "약속이 길어지면 구매를 포기하는 고객이 생길 수 있습니다. 이 데이터에는 배송된 주문만 있어 그 반응을 직접 잴 수 없어서, 약속 하루당 수요 감소율 β를 문헌에서 빌렸습니다. 표시 약속만 바꾼 자연실험인 Cui 외 2024의 0.73%, 그리고 Fisher 외 2019의 1%입니다. 표의 λ*는 엔진이 이득이 되려면 지연 1건의 비용이 그 주문 공헌이익의 몇 배여야 하는지입니다. 주문마다 금액이 달라서, 지연 비용 시나리오와 같은 기준이 되도록 주문 금액으로 가중했습니다. 목표 0.90에서는 0.44배, 또는 0.58배 이상이면 이득입니다. 기본 시나리오의 지연 비용은 같은 가중으로 0.56배라서, Cui 외 β로는 0.44보다 커서 플러스 1.6%, Fisher 외 β로는 0.58보다 조금 작아서 마이너스 0.2%, 즉 손익분기 근처입니다. 그래서 이 엔진은 약속을 늘리자는 제안이 아니라, 목표 정시율을 지연 비용과 수요 반응에 맞춰 조절하는 도구입니다. 전체 표는 부록 A6에 있습니다.",
   });
   const [r1, r2] = rows([3.15, 1.58]);
-  const a = card(pres, s, box(FULLW, r1), { title: "손익분기 λ*", note: "지연 1건 비용이 주문 λ*건분 이상이면 엔진이 이득, 3월" });
+  const a = card(pres, s, box(FULLW, r1), { title: "손익분기 λ* (주문 금액 가중)", note: "지연 1건 비용이 그 주문 공헌이익의 λ*배 이상이면 엔진이 이득, 3월" });
   const ty = table(s, [
     ["엔진 목표", "0.80", "0.85", "0.90", "0.95"],
     ["실제 정시율 (Olist 81.0%)", "85.5%", "89.6%", "93.0%", "97.4%"],
     ["평균 약속 (Olist 22.7일)", "24.4일", "26.9일", "30.1일", "38.4일"],
-    ["λ*, β 0.73%/일 (Cui 외 2024, 표시 약속만 변경)", "0.24", "0.33", "0.41", "0.63"],
-    ["λ*, β 1.0%/일 (Fisher 외 2019)", "0.31", "0.43", "0.55", "0.84"],
+    ["λ*, β 0.73%/일 (Cui 외 2024, 표시 약속만 변경)", "0.27", "0.35", "0.44", "0.67"],
+    ["λ*, β 1.0%/일 (Fisher 외 2019)", "0.35", "0.46", "0.58", "0.89"],
   ], { x: a.x, y: a.y, w: a.w, colR: [4.2, 1.2, 1.2, 1.2, 1.2], rowH: 0.36, size: 12, hl: [3] });
   t(s, "β는 약속 1일당 수요 감소율입니다. Cui 외는 실제 속도는 그대로 두고 표시 약속만 바꾼 실험이라 우리 상황과 가장 가깝습니다.", { x: a.x, y: ty + 0.12, w: a.w, h: 0.34, fontSize: 11.5, color: COL.sub });
-  navyBox(pres, s, box(FULLW, r2), { label: "결론", body: ["기본 시나리오에서 목표 0.90은 +1.6%에서 −0.2%로 손익분기 근처입니다. 그래서 엔진은 약속을 늘리자는 제안이 아니라 ", { b: "목표 정시율을 지연 비용과 수요 반응에 맞춰 조절하는 도구" }, "입니다. 비용이 작으면 고객에게는 기존 예정일을 보여 주고 엔진은 내부 점검에만 씁니다."], size: 12 });
+  navyBox(pres, s, box(FULLW, r2), { label: "결론", body: ["기본 시나리오의 지연 비용은 같은 가중으로 0.56배라, 목표 0.90은 λ* 0.44보다 커서 +1.6%, λ* 0.58보다 조금 작아 −0.2%로 손익분기 근처입니다. 그래서 엔진은 약속을 늘리자는 제안이 아니라 ", { b: "목표 정시율을 지연 비용과 수요 반응에 맞춰 조절하는 도구" }, "입니다. 비용이 작으면 고객에게는 기존 예정일을 보여 주고 엔진은 내부 점검에만 씁니다."], size: 12 });
 }
 
 function s19(pres) {
@@ -227,7 +227,7 @@ function s19(pres) {
   });
   const [r1, r2] = rows([2.25, 2.48]);
   const top = [
-    ["예측 정확도", "B 주별 ROC-AUC", "0.753", "미래 정보 상한 0.758의 99%. 단순 모델 0.689"],
+    ["예측 정확도", "B 주별 ROC-AUC", "0.753", "같은 앙상블 상한 0.760의 99%. 단순 모델 0.690"],
     ["점검 효율", "상위 10% 점검 시 찾은 지연", "356건", "3월 700건 점검. 무작위 129건, 경로 규칙 236건"],
     ["약속 신뢰도", "같은 정시율에서 최악 권역", "89.7%", "Olist +7일 74.2%. 평균 약속은 2.0일 짧음"],
   ];
@@ -259,7 +259,7 @@ function closing(pres) {
   s.addImage({ path: path.join(__dirname, "qr.png"), x: qx, y: qy, w: qs, h: qs, altText: "GitHub 저장소 QR 코드" });
   const tx = qx + qs + 0.35, tw = 10.6 - tx;
   t(s, "코드, 분석 보고서, 모델 카드, 대시보드", { x: tx, y: qy, w: tw, h: 0.34, fontSize: 14, bold: true, color: COL.ink });
-  t(s, [{ text: "github.com/kevin946846-cloud/pknu-2026-logistics-delay-", options: { hyperlink: { url: REPO }, color: COL.link } }], { x: tx, y: qy + 0.42, w: tw, h: 0.34, fontSize: 12.5, bold: true });
+  t(s, [{ text: "github.com/kevin946846-cloud/pknu-2026-logistics-delay-", options: { hyperlink: { url: REPO }, color: COL.link } }], { x: tx, y: qy + 0.42, w: 12.6 - tx, h: 0.34, fontSize: 12 });
   t(s, [{ text: "대시보드   ", options: { color: COL.sub } }, { text: "streamlit run app/streamlit_app.py", options: { fontFace: "Courier New", color: COL.navy, bold: true } }], { x: tx, y: qy + 0.95, w: tw, h: 0.32, fontSize: 12 });
   t(s, [{ text: "전체 재현   ", options: { color: COL.sub } }, { text: "make all", options: { fontFace: "Courier New", color: COL.navy, bold: true } }], { x: tx, y: qy + 1.33, w: tw, h: 0.32, fontSize: 12 });
   t(s, "질의응답용 부록 A1~A8이 이어집니다", { x: 0, y: 6.4, w: 13.333, h: 0.32, fontSize: 11, color: COL.mute, align: "center" });

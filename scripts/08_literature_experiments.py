@@ -61,7 +61,7 @@ def main():
     # ------------------------------------------------------------ [1] 약속 프런티어
     rows = []
     for k in range(-6, 15):
-        late, days = evaluate_promises(df, df["order_estimated_delivery_date"] + pd.Timedelta(days=k))
+        late, days = evaluate_promises(df, df["order_estimated_delivery_date"] + pd.Timedelta(k, unit="D"))
         rows.append({"policy": "Olist 예정일 + k일", "param": k, "late": late[mar].mean(), "days": days[mar].mean()})
     mus = {}
     for name, cols in [("모델 (독립형)", cols_ind), ("모델 (Olist 예정일 보정형)", cols_adj)]:
@@ -103,8 +103,8 @@ def main():
     res.append(summarize("Olist 실제 예정일", np.nan, late, days))
     # Olist + k일: 2월 정시율이 목표에 가장 가까운 k (2월 결과를 사후에 아는 유리한 비교 대상)
     kbest = min(range(15), key=lambda k: abs(1 - evaluate_promises(
-        df, df["order_estimated_delivery_date"] + pd.Timedelta(days=k))[0][feb].mean() - TARGET))
-    late, days = evaluate_promises(df, df["order_estimated_delivery_date"] + pd.Timedelta(days=kbest))
+        df, df["order_estimated_delivery_date"] + pd.Timedelta(k, unit="D"))[0][feb].mean() - TARGET))
+    late, days = evaluate_promises(df, df["order_estimated_delivery_date"] + pd.Timedelta(kbest, unit="D"))
     res.append(summarize(f"Olist +{kbest}일 (2월 사후 보정)", np.nan, late, days))
     qgrid = np.arange(0.80, 0.97, 0.0025)
     qbest = min(qgrid, key=lambda q: abs(1 - evaluate_promises(df, promise_dates(P, mu, sig, q))[0][feb].mean()

@@ -67,7 +67,7 @@ def survival_targets(df, decision_col, T, sample="censored"):
 
 
 def late_threshold_days(df, decision_col):
-    tau = (df["order_estimated_delivery_date"] + pd.Timedelta(days=1) - df[decision_col]).dt.total_seconds() / 86400
+    tau = (df["order_estimated_delivery_date"] + pd.Timedelta(1, unit="D") - df[decision_col]).dt.total_seconds() / 86400
     return tau.clip(lower=MIN_DAYS).values
 
 

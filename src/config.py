@@ -88,6 +88,8 @@ SURVIVAL_SETTINGS = {
                                     "learning_rate": 0.03, "min_child_weight": 50}),
 }
 # 순위 앙상블에서 LightGBM 가중치 (나머지는 생존 모델). 7개 후보 중 B 0.4 만 채택 규칙 충족
+# 위험 백분위의 기준 분포: 학습 시점 직전 이 일수 동안 판단 시점이 온 주문을 현재 모델로 채점한 점수
+RANK_REF_DAYS = 14
 ENSEMBLE_LGB_WEIGHT = {"A": 0.5, "B": 0.4}
 
 LGB_SETTINGS = {

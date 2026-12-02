@@ -79,7 +79,7 @@ def fit_landmark_model(df, XS, surv, decision_col, T, n_landmarks=6, step_days=7
     T = pd.Timestamp(T)
     frames = []
     for k in range(1, n_landmarks + 1):
-        F = snapshot(df, XS, surv, decision_col, T - pd.Timedelta(days=step_days * k))
+        F = snapshot(df, XS, surv, decision_col, T - pd.Timedelta(step_days * k, unit="D"))
         if len(F):
             settled = df.loc[F.index, "order_estimated_delivery_date"] < T.normalize()
             frames.append(F[settled.values])

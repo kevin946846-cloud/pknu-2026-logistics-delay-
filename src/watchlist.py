@@ -56,7 +56,7 @@ def build_watchlist(orders, scenario, as_of, top_rate=0.20):
     D = pd.Timestamp(as_of).normalize()
     dcol = config.DECISION_COL[scenario]
     t = pd.to_datetime(orders[dcol])
-    today = (t >= D) & (t < D + pd.Timedelta(days=1))
+    today = (t >= D) & (t < D + pd.Timedelta(1, unit="D"))
     if today.sum() == 0:
         raise ValueError(f"{as_of} 에 판단 대상 주문이 없습니다")
     cutoff = t[today].min()  # 그날 첫 판단 시각 이전 정보만 사용
@@ -81,7 +81,7 @@ def build_watchlist(orders, scenario, as_of, top_rate=0.20):
 def stalled_handover_alerts(df, as_of, days=5):
     """기준일에 '승인 후 days 일이 지났는데 아직 인계되지 않은' 주문 (판매자 독촉 대상)."""
     D = pd.Timestamp(as_of).normalize()
-    m = (df["order_approved_at"] < D - pd.Timedelta(days=days)) & (df["order_delivered_carrier_date"] >= D)
+    m = (df["order_approved_at"] < D - pd.Timedelta(days, unit="D")) & (df["order_delivered_carrier_date"] >= D)
     out = df.loc[m, ["order_id", "customer_state", "seller_states", "order_approved_at",
                      "order_estimated_delivery_date"]].copy()
     out["days_since_approval"] = ((D - out["order_approved_at"]).dt.total_seconds() / 86400).round(1)

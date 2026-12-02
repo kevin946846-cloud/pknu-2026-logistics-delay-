@@ -121,5 +121,5 @@ def recent_matured_late_rate(df: pd.DataFrame, T, days: int = 7) -> float:
     """T 직전 days 일 동안 예정일이 도래한(=라벨 확정된) 주문의 지연율 — 현재 지연 수준의 최신 추정치."""
     T = pd.Timestamp(T).normalize()
     est = df["order_estimated_delivery_date"]
-    m = (est < T) & (est >= T - pd.Timedelta(days=days))
+    m = (est < T) & (est >= T - pd.Timedelta(days, unit="D"))
     return float(df.loc[m, "is_late"].mean())

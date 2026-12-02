@@ -4,6 +4,8 @@
     python scripts/11_review_checks.py --rerun
 
 1) 단순 기준 모델: 피처 4개(약속 일수, 거리, 같은 주 여부, 고객 주 최근 지연율)만 쓰는 작은 모델.
+   로지스틱은 클래스 가중 없이 학습한다. 그래도 3월 '고객 주 최근 지연율'이 학습 범위의 5배까지 올라가
+   선형 외삽으로 확률이 커진다(순위 비교용).
    로지스틱 회귀와 얕은 LightGBM 중 '2월 롤링 CV 평균 PR-AUC'가 높은 쪽을 고른 뒤 3월에 보고한다.
 2) 백분위 순위: 앙상블 순위를 '그 주 주문 안의 순위' 대신 '학습 주문 점수 분포 대비 백분위'로 계산.
    운영에서 주문 한 건만 채점해도 순위가 나오는 방식이다. 주별 지표를 두 방식으로 모두 보고한다.
@@ -18,6 +20,8 @@
 7) 순위와 확률이 엇갈리는 정도: 앙상블 상위 5% 중 생존 모델 확률이 그 주 중앙값보다 낮은 주문 비율
 8) 구제 가능 확률 순위: 같은 배송시간 분포에서 P(τ ≤ D < τ + d) (= d일 당기면 정시가 될 확률)로
    고른 목록과 지연 확률로 고른 목록을 비교. 운송 개입 대상과 재안내 대상을 나누는 근거.
+9) 미래 라벨 상한을 같은 모델끼리: LightGBM 상한(0.758)과 비교 대상을 맞추려고, 생존 모델도 3/1 이전 구매 주문의
+   실제 소요시간을 모두 알고 학습(중도절단 없음)한 뒤 LightGBM 상한과 같은 가중으로 앙상블한 상한을 계산.
 5) 수치 정의: 월별·주별 지연율, 3/1 확정 학습 행 수(워밍업 포함/제외).
 
 출력: outputs/review_*.csv, outputs/review_log.txt
@@ -36,7 +40,7 @@ from src import config  # noqa: E402
 from src.data import add_label, load_raw  # noqa: E402
 from src.evaluate import evaluate, evaluate_within_periods  # noqa: E402
 from src.features import build_features, feature_lists  # noqa: E402
-from src.models import lgb_fitter, lgb_for, make_logreg, sk_fitter  # noqa: E402
+from src.models import lgb_fitter, lgb_for, make_logreg  # noqa: E402
 from src.promise import backtest_engine  # noqa: E402
 from src.survival import SurvivalDelayModel, late_threshold_days  # noqa: E402
 from src.validation import period_mask, rolling_cv, test_predictions, train_mask_at  # noqa: E402
@@ -63,10 +67,16 @@ def weeks_of(df, te):
 # ---------------------------------------------------------------------------- 1) 단순 기준 모델
 def simple_baseline(df, feats, y, te, week):
     simple_lgb = lgb_fitter(100, {"num_leaves": 7, "min_child_samples": 50})
+
+    def simple_logistic(X, y_):
+        # 클래스 가중 없이 학습 (balanced 가중은 학습 지연율 6% 에서 지연 주문에 약 8배 가중 → 확률이 부풀어 ECE 0.68)
+        m = make_logreg(SIMPLE, [])
+        m.set_params(clf__class_weight=None)
+        return m.fit(X, y_)
     rows, cv_rows = [], []
     for sc in "AB":
         X = feats[sc][SIMPLE]
-        zoo = {"simple_logistic": sk_fitter(make_logreg, SIMPLE, []), "simple_lgb": simple_lgb}
+        zoo = {"simple_logistic": simple_logistic, "simple_lgb": simple_lgb}
         cv, _ = rolling_cv(df, X, y, zoo)
         cv["scenario"] = sc
         cv_rows.append(cv)
@@ -96,14 +106,21 @@ def pct_of(ref_sorted, x):
 
 
 def percentile_rank_check(df, feats, y, te, week):
-    rows = []
+    """앙상블 순위 계산 방식 3가지 비교 + 고정 기준(백분위 0.9 이상)으로 뽑으면 날마다 몇 %가 걸리는지.
+
+    기준 분포 (a) 학습 주문 점수: 학습에 쓴 주문이라 점수가 극단적이고, 정체가 오면 새 주문이 한꺼번에 위로 몰린다.
+    기준 분포 (b) 최근 14일 판단 주문 점수 (운영 채택): 라벨 확정 여부와 무관하게 '최근 들어온 주문'을 현재 모델로 채점.
+    """
+    rows, daily = [], []
+    REF_DAYS = pd.Timedelta(config.RANK_REF_DAYS, unit="D")
     for sc in "AB":
         n, c = feature_lists(sc, **SETS[sc])
         ns, cs = feature_lists(sc, **SURV_SET)
         XL, XS = feats[sc][n + c], feats[sc][ns + cs]
+        dcol = config.DECISION_COL[sc]
         w = config.ENSEMBLE_LGB_WEIGHT[sc]
         p_within = pd.read_csv(OUT / f"predictions_{sc}.csv")["p_ensemble"].values
-        p_pct = np.full(te.sum(), np.nan)
+        p_tr, p_rc = np.full(te.sum(), np.nan), np.full(te.sum(), np.nan)
         idx_te = np.where(te)[0]
         starts = config.WEEKLY_RETRAIN_STARTS + [config.TEST_END]
         for s, e in zip(starts[:-1], starts[1:]):
@@ -112,23 +129,34 @@ def percentile_rank_check(df, feats, y, te, week):
                 continue
             tr = train_mask_at(df, s)
             lgbm = lgb_for(sc)(XL[tr], y[tr])
-            surv = SurvivalDelayModel(config.DECISION_COL[sc], **config.SURVIVAL_SETTINGS[sc]).fit(df, XS, s)
-            ref_l = np.sort(lgbm.predict_proba(XL[tr])[:, 1])
-            ref_s = np.sort(surv.predict_late_proba(df, XS[tr]))
+            surv = SurvivalDelayModel(dcol, **config.SURVIVAL_SETTINGS[sc]).fit(df, XS, s)
+            recent = ((df[dcol] >= pd.Timestamp(s) - REF_DAYS) & (df[dcol] < pd.Timestamp(s))
+                      & (df["order_purchase_timestamp"] >= config.WARMUP_END)).values
             pl = lgbm.predict_proba(XL[wk])[:, 1]
             ps = surv.predict_late_proba(df, XS[wk])
             pos = np.searchsorted(idx_te, np.where(wk)[0])
-            p_pct[pos] = w * pct_of(ref_l, pl) + (1 - w) * pct_of(ref_s, ps)
-        for label, p in [("주 안 순위 (기존)", p_within), ("학습 분포 대비 백분위 (한 건 채점 가능)", p_pct)]:
+            for ref, out in [(tr, p_tr), (recent, p_rc)]:
+                ref_l = np.sort(lgbm.predict_proba(XL[ref])[:, 1])
+                ref_s = np.sort(surv.predict_late_proba(df, XS[ref]))
+                out[pos] = w * pct_of(ref_l, pl) + (1 - w) * pct_of(ref_s, ps)
+        day = df.loc[te, dcol].dt.normalize().values
+        for label, p in [("주 안 순위 (평가용)", p_within), ("학습 주문 분포 대비 백분위", p_tr),
+                         ("최근 14일 주문 분포 대비 백분위 (운영)", p_rc)]:
             r = {"scenario": sc, "ranking": label}
             r.update(evaluate_within_periods(y[te], p, week))
             r["pooled_roc_auc"] = evaluate(y[te], p, 0.5)["roc_auc"]
+            if label != "주 안 순위 (평가용)":
+                share = pd.Series(p >= 0.9).groupby(day).mean()
+                share = share[pd.Series(day).value_counts().reindex(share.index) >= 30]   # 30건 이상인 날만
+                r.update(daily_share_mean=share.mean(), daily_share_min=share.min(), daily_share_max=share.max())
+                daily.append(share.rename(f"{sc} {label}"))
             rows.append(r)
     res = pd.DataFrame(rows)
     res.to_csv(OUT / "review_percentile_rank.csv", index=False)
-    log("[2] 앙상블 순위 방식 비교 (3월)")
-    log(res[["scenario", "ranking", "wk_roc_auc", "wk_pr_auc", "wk_precision@top10%", "pooled_roc_auc"]]
-        .round(3).to_string(index=False))
+    pd.concat(daily, axis=1).to_csv(OUT / "review_percentile_daily_share.csv")
+    log("[2] 앙상블 순위 방식 비교 (3월) + 백분위 0.9 이상 주문의 일별 비율 (이상적이면 약 10%)")
+    log(res[["scenario", "ranking", "wk_roc_auc", "wk_precision@top10%", "daily_share_mean", "daily_share_min",
+             "daily_share_max"]].round(3).to_string(index=False))
     return res
 
 
@@ -283,6 +311,36 @@ def critique_checks(df, feats, te):
     log(res.to_string(index=False))
 
 
+# ---------------------------------------------------------------------------- 9) 미래 라벨 상한 (같은 모델끼리)
+def oracle_upper_bound(df, feats, y, te, week):
+    from src.validation import rank_average_within
+    rows = []
+    past = (df["order_purchase_timestamp"] < config.TEST_START) & (df["order_purchase_timestamp"] >= config.WARMUP_END)
+    for sc in "AB":
+        ns, cs = feature_lists(sc, **SURV_SET)
+        XS = feats[sc][ns + cs]
+        pr = pd.read_csv(OUT / f"predictions_{sc}.csv")
+        # 3/1 이전 구매 주문의 '최종' 소요시간을 모두 사용 (미래 정보, 운영 불가)
+        m = SurvivalDelayModel(config.DECISION_COL[sc], **config.SURVIVAL_SETTINGS[sc]).fit(
+            df[past], XS[past], "2099-01-01")
+        p_surv = m.predict_late_proba(df, XS[te])
+        w = config.ENSEMBLE_LGB_WEIGHT[sc]
+        p_ens = rank_average_within(week, pr["p_lightgbm_oracle"].values, p_surv, weights=[w, 1 - w])
+        for name, pp in [("LightGBM, 매주 재학습 (운영)", pr["p_lightgbm"].values),
+                         ("LightGBM, 미래 라벨 (상한)", pr["p_lightgbm_oracle"].values),
+                         ("생존 모델, 미래 라벨 (상한)", p_surv),
+                         ("앙상블, 매주 재학습 (운영·최종)", pr["p_ensemble"].values),
+                         ("앙상블, 미래 라벨 (상한)", p_ens)]:
+            r = {"scenario": sc, "model": name}
+            r.update(evaluate_within_periods(y[te], pp, week))
+            rows.append(r)
+    res = pd.DataFrame(rows)
+    res.to_csv(OUT / "review_oracle.csv", index=False)
+    log("[9] 미래 라벨 상한 (3/1 한 번 학습, 3월 주별)")
+    log(res[["scenario", "model", "wk_roc_auc", "wk_pr_auc", "wk_precision@top10%"]].round(3).to_string(index=False))
+    return res
+
+
 # ---------------------------------------------------------------------------- 4) 같은 정시율 비교
 def matched_promise(orders, rerun):
     cache = OUT / "review_promise_matched.csv"
@@ -341,6 +399,7 @@ def main():
     rescue_table(df, te)
     lever_scenarios(df, te)
     critique_checks(df, feats, te)
+    oracle_upper_bound(df, feats, y, te, week)
     overshoot_by_week(df)
     matched_promise(orders, rerun)
     (OUT / "review_log.txt").write_text("\n".join(LOG), encoding="utf-8")

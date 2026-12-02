@@ -30,7 +30,7 @@ def test_realtime_features_use_only_past_outcomes():
         t = df.at[i, "order_approved_at"]
         same = df["customer_state"] == df.at[i, "customer_state"]
         done = same & (df["order_delivered_customer_date"] < t) & (
-            df["order_delivered_customer_date"] >= t - pd.Timedelta(days=14))
+            df["order_delivered_customer_date"] >= t - pd.Timedelta(14, unit="D"))
         assert i not in df.index[done]  # 자기 자신 제외
         assert rt.at[i, "kn_cs_n"] == done.sum()
         if done.sum():

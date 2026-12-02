@@ -31,8 +31,8 @@ def psi(expected, actual, bins=10):
 
 def feature_drift(X: pd.DataFrame, time: pd.Series, week_start, ref_weeks=4, top=10):
     week_start = pd.Timestamp(week_start)
-    cur = (time >= week_start) & (time < week_start + pd.Timedelta(days=7))
-    ref = (time >= week_start - pd.Timedelta(weeks=ref_weeks)) & (time < week_start)
+    cur = (time >= week_start) & (time < week_start + pd.Timedelta(7, unit="D"))
+    ref = (time >= week_start - pd.Timedelta(ref_weeks, unit="W")) & (time < week_start)
     rows = [{"feature": c, "psi": psi(X.loc[ref, c], X.loc[cur, c])} for c in X.columns]
     out = pd.DataFrame(rows).sort_values("psi", ascending=False)
     out["status"] = np.select([out["psi"] > PSI_ALERT, out["psi"] > PSI_WARN], ["경보", "주의"], "안정")

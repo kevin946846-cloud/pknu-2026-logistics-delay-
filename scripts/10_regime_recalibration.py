@@ -54,7 +54,7 @@ def soft_threshold(b, se, k=KAPPA):
 def nowcast_offset(df, y, mu, sig, tau, dcol, T):
     """최근 WINDOW일 판단 주문의 현재 추정 지연율 vs 판단 시점 예측 평균의 로짓 차이와 표준오차."""
     t = df[dcol]
-    rec = ((t >= T - pd.Timedelta(days=WINDOW)) & (t < T)).values
+    rec = ((t >= T - pd.Timedelta(WINDOW, unit="D")) & (t < T)).values
     m, s_, ta = mu[rec], sig, tau[rec]
     p_dec = 1 - norm.cdf((np.log(ta) - m) / s_)
     e = ((T - t[rec]).dt.total_seconds() / 86400).clip(lower=0.05).values
@@ -74,7 +74,7 @@ def nowcast_offset(df, y, mu, sig, tau, dcol, T):
 def time_shift(df, mu, sig, dcol, T):
     """μ(x)·σ 고정, 최근 WINDOW일 판단 주문에서 시간 절편 δ 의 중도절단 MLE 와 표준오차."""
     use, lo, hi, done = survival_targets(df, dcol, T)
-    rec = use & (df[dcol] >= T - pd.Timedelta(days=WINDOW)).values
+    rec = use & (df[dcol] >= T - pd.Timedelta(WINDOW, unit="D")).values
     z0 = (np.log(lo[rec]) - mu[rec]) / sig
     d = done[rec]
 
