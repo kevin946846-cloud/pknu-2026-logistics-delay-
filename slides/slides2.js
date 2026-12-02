@@ -30,7 +30,7 @@ function s11(pres) {
     { name: "포착", labels: ["3일 이하 경미", "SP 고객", "같은 주 배송"], values: [20, 7, 5] },
     { name: "놓침", labels: ["3일 이하 경미", "SP 고객", "같은 주 배송"], values: [27, 32, 26] },
   ], chartOpts({ x: b.x, y: b.y + 0.38, w: b.w, h: b.h - 0.38, barDir: "col", chartColors: [COL.navy, COL.gray], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0\"%\"", valAxisHidden: true, valGridLine: { style: "none" }, valAxisMaxVal: 40, barGapWidthPct: 60 }));
-  navyBox(pres, s, box(FULLW, r2), { label: "보완 방향", body: ["판매자 ID나 운송사 추적 데이터가 있으면 이력 피처로 이런 지연을 잡을 수 있습니다. 지금은 승인 후 5일 미인계 경보로 일부를 보완합니다."] });
+  navyBox(pres, s, box(FULLW, r2), { label: "보완 방향", body: ["지금은 승인 후 5일 미인계 경보로 일부를 보완합니다. ", { b: "다음에 수집할 데이터는 판매자 ID와 운송사 추적 기록" }, "입니다. 이력 피처로 지금 놓치는 지연을 잡을 수 있어, 도입과 함께 수집을 시작하는 것을 권합니다."] });
 }
 
 function s12(pres) {
@@ -53,7 +53,7 @@ function s12(pres) {
   t(s, "10% 점검 시\n356 vs 236 vs 129건", { x: cx, y: a.y + 0.6, w: 2.35, h: 0.62, fontSize: 12, bold: true, color: COL.navy, align: "center", valign: "middle" });
   const [r1, r2] = rows([1, 1]);
   stat(pres, s, box(c2, r1), { big: "주당 약 89건", small: "상위 10% (주당 약 175건) 점검으로 찾는 지연, 무작위의 2.8배" });
-  stat(pres, s, box(c2, r2), { big: "344건", small: "같은 3월 목록의 정시 주문 (낭비된 점검). 적정 비율은 편익 ÷ 비용으로 정함" });
+  stat(pres, s, box(c2, r2), { big: "344건", small: "같은 목록의 정시 주문 (낭비된 점검). 지연 1건 방어 편익이 점검 1건 비용의 2배면 5%, 5배면 40% 점검이 최적 (A4)" });
 }
 
 function s13(pres) {
