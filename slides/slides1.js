@@ -94,7 +94,7 @@ function s4(pres) {
   circle(pres, s, xs[1] - 0.17, ly + 0.25, "A", 0.34);
   circle(pres, s, xs[2] - 0.17, ly + 0.25, "B", 0.34);
   const items = [
-    ["A  결제 승인 직후", "주문과 상품 정보, 판매자와 고객 지역, 예정일, 운임, 공휴일", COL.navy],
+    ["A  결제 승인 직후", "주문과 상품 정보, 판매자와 고객 지역, 예정일, 운임, 공휴일 (외부 데이터)", COL.navy],
     ["B  물류 인계 직후", "A의 정보에 인계 시각과 최근 14일 동안 확정된 같은 경로 주문의 실적을 더함", COL.navy],
     ["수령 시각", "라벨을 만들 때만 쓰고, 어떤 경우에도 피처로 쓰지 않음", COL.red],
   ];
@@ -119,6 +119,10 @@ function s4(pres) {
   s.addChart(pres.charts.BAR, [{ name: "비율", labels: ["1일", "2~3일", "4~7일", "8~14일", "15~30일", "30일+"], values: [9.9, 13.8, 26.6, 24.1, 19.7, 5.9] }],
     chartOpts({ x: hb.x, y: hb.y, w: hb.w, h: hb.h - 0.36, barDir: "col", chartColors: [COL.navy], showLegend: false, showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0", valAxisHidden: true, valGridLine: { style: "none" }, valAxisMaxVal: 34, barGapWidthPct: 45 }));
   t(s, "지연 중앙값 7일, 4일 이상 늦은 주문 76%. 날짜 기준 판정.", { x: hb.x, y: hb.y + hb.h - 0.3, w: hb.w, h: 0.3, fontSize: 11, color: COL.mute });
+  // 외부 공개 데이터 고지 (대회 규정: 출처와 활용 방법 명시)
+  t(s, [{ text: "외부 공개 데이터  ", options: { bold: true, color: COL.sub } },
+        { text: "① 브라질 2018년 공휴일·임시 휴무일(연방 고시 Portaria MP nº 468/2017)로 영업일·공휴일 수 계산   ② 27개 주도 위경도로 판매자–고객 거리 계산.  모든 비교 모델에 같은 입력", options: { color: COL.mute } }],
+    { x: G.x0, y: 7.04, w: 10.3, h: 0.36, fontSize: 10, valign: "top" });
 }
 
 function s5(pres) {
