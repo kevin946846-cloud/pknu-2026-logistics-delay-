@@ -14,9 +14,9 @@ Olist 주문·배송 데이터(2018-01 ~ 2018-03, 20,627건)로 **배송 예정�
 >
 > **지연의 비용 (v1.3)**: 같은 원본 데이터의 리뷰를 붙이면 지연 주문의 1~2점 리뷰 비율 **70%** (정시 11%), 같은 주·같은 달끼리 비교해도 +58%p. 90일 재구매 차이는 검출되지 않음 — [보고서 §1.6](docs/report.md)
 >
-> **추가 검증 (v1.3)**: 인과 그래프(DAG) 반사실로도 3월 상승분은 약속 단축 +6.8%p, 운송 정체 +6.4%p로 비슷한 크기 ([§1.1b](docs/report.md)). 최신 딥러닝 FT-Transformer는 같은 조건에서 B 0.695로 앙상블(0.753)보다 낮음 ([§2.3b](docs/report.md)). 운영 절차는 [decision_policy.md](docs/decision_policy.md)
+> **추가 검증 (v1.3)**: 인과 그래프(DAG) 기반 반사실(주 블록 교차적합, 가정 기반 추정)로도 3월 상승분은 약속 단축 +6.7%p, 운송 정체 +5.2%p로 비슷한 크기 ([§1.1b](docs/report.md)). 최신 딥러닝 FT-Transformer는 같은 조건에서 B 0.695로 앙상블(0.753)보다 낮음 ([§2.3b](docs/report.md)). 운영 절차는 [decision_policy.md](docs/decision_policy.md)
 >
-> 재현: 실제 대회 데이터로 새 환경에서 `make all` 약 13분, 테스트 32개 모두 통과(건너뜀 없음), 발표 자료 주요 숫자 15개가 결과 파일과 일치 — [재현 기록](docs/reproducibility.md), [숫자 대조표](results/MANIFEST.md)
+> 재현: 실제 대회 데이터로 새 환경에서 `make all` 약 13분, 테스트 33개 모두 통과(건너뜀 없음), 발표 자료 주요 숫자 15개가 결과 파일과 일치 — [재현 기록](docs/reproducibility.md), [숫자 대조표](results/MANIFEST.md)
 
 | | A 결제 승인 직후 | B 물류 인계 직후 |
 |---|---|---|
@@ -53,7 +53,7 @@ Olist 주문·배송 데이터(2018-01 ~ 2018-03, 20,627건)로 **배송 예정�
   - `DelayRiskModel`로 학습·채점·저장을 한곳에서 처리합니다. 배송 중 주문은 매일 재평가합니다.
   - 일일 점검 리스트를 만들고, 분포 변화(PSI)를 감시합니다. 약속 기간 단축을 지연 급증 2주 전에 경보했습니다.
   - 위험 순위는 최근 14일 주문의 점수 분포 대비 백분위라 주문 한 건만 채점해도 나옵니다.
-  - 테스트 32개(대시보드 실행 포함)와 자동 테스트(CI)를 갖췄습니다. 자세한 내용은 [모델 카드](docs/model_card.md)에 있습니다.
+  - 테스트 33개(대시보드 실행 포함)와 자동 테스트(CI)를 갖췄습니다. 자세한 내용은 [모델 카드](docs/model_card.md)에 있습니다.
 
 ## 외부 공개 데이터
 
@@ -83,7 +83,7 @@ python scripts/08_literature_experiments.py   # 문헌 차용 실험: 약속일 
 python scripts/09_demand_sensitivity.py       # 약속 연장의 수요 반응 민감도·손익분기·권역별 차등 목표 (~4분, 이후 캐시)
 python scripts/10_regime_recalibration.py     # 국면 전환기 수준 보정 재실험 (축소·게이트·시간 절편, ~10초)
 python scripts/11_review_checks.py            # 검토 대응: 단순 기준 모델, 백분위 순위, 운영 효과 시나리오, 같은 정시율 비교 (~1분)
-python -m pytest -q                   # 테스트 32개 (대회 데이터 없으면 누수 테스트는 자동 건너뜀, 대시보드는 합성 데이터로 실행)
+python -m pytest -q                   # 테스트 33개 (대회 데이터 없으면 누수 테스트는 자동 건너뜀, 대시보드는 합성 데이터로 실행)
 # 또는 한 번에: make all   (약 13분. 실제 데이터 실행 기록과 발표 숫자 대조표: docs/reproducibility.md, results/MANIFEST.md)
 
 # 운영용 CLI

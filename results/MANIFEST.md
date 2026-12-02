@@ -23,7 +23,7 @@
 | 18쪽·A6     | 기본 시나리오 가중 λ 0.56, 순효과 +1.6% / −0.2%        | demand_lambda_scenarios.csv          | 기본, CM 25%                  | 0.56, +1.6% / -0.2%     |
 | 13·15쪽     | 배송 중 재평가 AUC 0.715 → 0.826                  | monitor_in_transit.csv               | B, 3/19 → 3/26              | 0.715 → 0.826           |
 | 9쪽         | 앙상블 − LightGBM B AUC +0.015 [0.008, 0.023]  | robust_bootstrap_pairs.csv           | B, auc                      | +0.015 [0.008, 0.023]   |
-| A11        | DAG 반사실 3월 약속 +6.8 / 정체 +6.4%p              | dag_counterfactual.csv               | 3월                          | +6.8 / +6.4             |
+| A11        | DAG 반사실 (교차적합) 3월 약속 +6.7 / 정체 +5.2%p       | dag_crossfit.csv                     | 3월, crossfit_pp             | +6.7 / +5.2             |
 | A12        | FT-Transformer 주별 ROC-AUC (시드 3개 평균) A / B  | deep_baseline.csv                    | 3월 매주 재학습                   | 0.682 / 0.695           |
 | 2·9·19쪽·A9 | 4~8월 미래 기간 검증 B 앙상블 0.810 / 경로 규칙 0.600     | ext_validation.csv                   | 2018-04~08, B               | 0.810 / 0.600           |
 | A9         | 4~8월 A 생존 0.703 / 앙상블 0.691                 | ext_validation.csv                   | 2018-04~08, A               | 0.703 / 0.691           |
@@ -39,6 +39,7 @@
 | condition_tables.xlsx                |       | 86669e99e5b7201e |
 | cv_results.csv                       |    54 | d36e45cb3f6f613f |
 | dag_counterfactual.csv               |    16 | 09a6bb8f2b2c0cbf |
+| dag_crossfit.csv                     |    16 | f31790a7c2b25f23 |
 | dag_policy_fit.json                  |       | 8881d140b1f74caf |
 | deep_baseline.csv                    |     6 | 0906c5a6a630fb0e |
 | deep_baseline_cv.csv                 |    18 | a205037f70d54f25 |

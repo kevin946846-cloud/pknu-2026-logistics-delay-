@@ -15,7 +15,7 @@
 
 ## 결과
 
-- **테스트**: 실제 데이터로 `32 passed, 0 skipped`. 데이터가 없을 때 건너뛰는 미래 정보 누수 테스트도 모두 실행되어 통과했습니다. (CI는 데이터 없이 합성 데이터로 돌기 때문에 누수 테스트 일부를 건너뜁니다.)
+- **테스트**: 실제 데이터로 `33 passed, 0 skipped`. 데이터가 없을 때 건너뛰는 미래 정보 누수 테스트도 모두 실행되어 통과했습니다. (CI는 데이터 없이 합성 데이터로 돌기 때문에 누수 테스트 일부를 건너뜁니다.)
 - **같은 결과가 나오는지**: 저장소를 새로 클론해 위 명령으로 다시 실행한 결과 CSV 53개를 기존 결과와 비교했고, 값이 모두 같았습니다(허용 오차 1e-6).
 - **결과 공개**: 집계 결과 61개 파일(외부 데이터 분석 포함 시 68개)을 [`results/`](../results/)에 올렸습니다. 주문 단위 파일(예측값, 주문별 약속일)과 점검 리스트는 대회 데이터의 행을 담고 있어 제외했습니다.
 - **발표 숫자 대조**: [`results/MANIFEST.md`](../results/MANIFEST.md)에 발표 자료의 주요 숫자 15개(외부 검증을 돌리면 20개)가 어느 파일·조건에서 나왔는지, 그리고 CSV에서 다시 계산한 값을 적었습니다. 모두 일치합니다. 파일별 SHA-256도 함께 있습니다.
@@ -37,12 +37,19 @@
 
 | 실험 | 명령 | 데이터 | 소요 | 결과 파일 |
 |---|---|---|---|---|
-| 인과 그래프(DAG) 반사실 | `make dag` (`make all`에 포함) | 대회 데이터 | 약 10초 | `dag_counterfactual.csv`, `dag_policy_fit.json` |
+| 인과 그래프(DAG) 반사실 + 주 블록 교차적합 | `make dag` | 대회 데이터 | 약 30분 (CPU 2코어, 재학습 부트스트랩 100회) | `dag_counterfactual.csv`(표본 내), `dag_crossfit.csv`(교차적합, 최종), `dag_policy_fit.json` |
 | FT-Transformer 비교 | `pip install "jax[cpu]" optax` → `make deep` | 대회 데이터 | 약 40분 (CPU 2코어) | `deep_baseline.csv`, `deep_baseline_cv.csv` |
 
-FT-Transformer는 선택 의존성(jax)이 필요해 `make all`에서 뺐습니다. 시드 3개 결과를 그대로 `results/`에 올렸습니다.
+DAG(시간)와 FT-Transformer(선택 의존성 jax)는 `make all`에서 뺐습니다. 시드 3개 결과를 그대로 `results/`에 올렸습니다.
 
 ## 실제 데이터 테스트와 CI 테스트의 구분
+
+| 검증 | 커밋 | 환경 | 결과 | 기록 |
+|---|---|---|---|---|
+| 실제 데이터 전체 테스트 | `8e470c8` | Python 3.13.18, 대회 CSV 있음 | 33 passed, 0 skipped | 로컬 실행 `python -m pytest -q -rs` |
+| CI (GitHub Actions) | `8e470c8` | 합성 데이터, 대회 CSV 없음 | 30 passed, 3 skipped (실제 데이터 누수 테스트) | 실행 번호 46932835365, 성공 |
+
+새 커밋마다 CI가 자동으로 돌고, 결과는 저장소의 Actions 탭에서 확인할 수 있습니다.
 
 - **실제 데이터**(이 기록): 대회 CSV가 있는 환경에서 전체 테스트를 돌리면 건너뛰는 테스트 없이 모두 통과합니다.
 - **CI**(GitHub Actions): 대회 데이터를 올릴 수 없어 합성 데이터로 돕니다. 실제 데이터가 필요한 누수 테스트(`test_no_leakage.py`)는 CI에서 **건너뜀(skip)으로 표시**되며, 통과로 세지 않습니다. 같은 성질의 경계 테스트(`test_boundaries.py`)는 합성 데이터로 CI에서도 실행됩니다.
@@ -52,9 +59,9 @@ FT-Transformer는 선택 의존성(jax)이 필요해 `make all`에서 뺐습니�
 ```bash
 pip install -r requirements-lock.txt
 # data/raw/PKNU_2026_logistics.csv 를 둔 뒤
-make all                      # 01~12, 15 스크립트 + 테스트, 약 14분
+make all                      # 01~12 스크립트 + 테스트, 약 13분
 cat results/MANIFEST.md       # 발표 숫자 대조표
-python -m pytest -q -rs       # 32 passed, 건너뛴 테스트 없음
+python -m pytest -q -rs       # 33 passed, 건너뛴 테스트 없음
 ```
 
 ## 핵심 규칙 요약 (학습 시점 T)

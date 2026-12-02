@@ -3,7 +3,7 @@ PY ?= python
 
 .PHONY: all eda train policy robust monitor lit demand regime review dag results external deep watchlist app test lint clean
 
-all: eda train policy robust monitor lit demand regime review dag results test
+all: eda train policy robust monitor lit demand regime review results test
 
 eda:
 	$(PY) scripts/01_eda.py
@@ -23,9 +23,11 @@ regime:
 	$(PY) scripts/10_regime_recalibration.py
 review: train demand
 	$(PY) scripts/11_review_checks.py --rerun
+# DAG 반사실 (교차적합 재학습 부트스트랩 포함, 약 30분)
 dag:
 	$(PY) scripts/15_counterfactual_dag.py
-results: review dag
+	$(PY) scripts/12_export_results.py
+results: review
 	$(PY) scripts/12_export_results.py
 # 외부 검증 (선택): 원본 Olist 공개 데이터 필요 → bash scripts/00_fetch_olist.sh
 external:

@@ -89,9 +89,9 @@ def checks():
          f"{bp['diff']:+.3f} [{bp['ci_low']:.3f}, {bp['ci_high']:.3f}]"),
     ]
     if (SRC / "dag_counterfactual.csv").exists():
-        dg = r("dag_counterfactual.csv").set_index(["month", "quantity"])
-        rows.append(("A11", "DAG 반사실 3월 약속 +6.8 / 정체 +6.4%p", "dag_counterfactual.csv", "3월",
-                     f"{dg.loc[('3월', 'promise_effect'), 'value_pp']:+.1f} / {dg.loc[('3월', 'congestion_effect'), 'value_pp']:+.1f}"))
+        dg = r("dag_crossfit.csv").set_index(["month", "quantity"])
+        rows.append(("A11", "DAG 반사실 (교차적합) 3월 약속 +6.7 / 정체 +5.2%p", "dag_crossfit.csv", "3월, crossfit_pp",
+                     f"{dg.loc[('3월', 'promise_effect'), 'crossfit_pp']:+.1f} / {dg.loc[('3월', 'congestion_effect'), 'crossfit_pp']:+.1f}"))
     if (SRC / "deep_baseline.csv").exists():
         dp = r("deep_baseline.csv").groupby("scenario")["wk_roc_auc"].mean()
         rows.append(("A12", "FT-Transformer 주별 ROC-AUC (시드 3개 평균) A / B", "deep_baseline.csv", "3월 매주 재학습",

@@ -1,6 +1,6 @@
 """DAG 기반 반사실: "약속 기간을 1월 정책대로 두었다면 / 운송이 1월 속도였다면 2~3월 지연율은?"
 
-    python scripts/15_counterfactual_dag.py      # 약 10초
+    python scripts/15_counterfactual_dag.py      # 약 30분 (교차적합 재학습 부트스트랩 포함, CPU 2코어)
 
 가정한 인과 그래프 (docs/report.md §1.1b)
     주문 특성 X (경로·거리·상품·요일 등) ─→ 약속 기간 P ←─ 시기별 약속 정책
@@ -19,7 +19,10 @@
   4. 신뢰구간: 해당 월 주문을 날짜 단위로 복원 추출(1,000회), 모델은 고정.
   위약 검정: 1월 전반을 기준, 후반을 '다른 기간'으로 같은 절차를 적용하면 효과가 0 근처여야 한다.
 
-출력: outputs/dag_counterfactual.csv, dag_policy_fit.json
+  신뢰구간 두 종류: dag_counterfactual.csv 는 모델 고정·날짜 재표집(조건부 구간, 모델 추정 불확실성 제외),
+  dag_crossfit.csv 는 주 블록 교차적합 추정량을 날짜 재표집마다 다시 학습한 구간(모델 불확실성 포함, 100회).
+
+출력: outputs/dag_counterfactual.csv, dag_crossfit.csv, dag_policy_fit.json
 """
 import json
 import sys
@@ -45,6 +48,62 @@ X_COLS = ["customer_state", "customer_region", "seller_state_main", "seller_regi
 PARAMS = dict(n_estimators=400, learning_rate=0.05, num_leaves=31, min_child_samples=30,
               subsample=0.8, subsample_freq=1, colsample_bytree=0.8, random_state=config.SEED, verbose=-1)
 N_BOOT = 1000
+N_BOOT_REFIT = 100  # 재학습 포함 부트스트랩 (교차적합 추정량)
+
+
+def crossfit_effects(X, P, D, logD, late, month, week, base_idx, other_idx, jan_rate):
+    """주 블록 교차적합: other 주문의 기간 효과는 그 주문이 속한 주를 뺀 데이터로 학습한 모델에서만 예측한다.
+    base_idx/other_idx 는 위치 배열(부트스트랩 중복 허용)."""
+    dP = np.empty(len(other_idx))
+    dL = np.empty(len(other_idx))
+    wk_o = week[other_idx]
+    for b in np.unique(wk_o):
+        hold = wk_o == b
+        trn = np.concatenate([base_idx, other_idx[~hold]])
+        flag = np.r_[np.zeros(len(base_idx)), np.ones((~hold).sum())]
+        Xt = X.iloc[trn].assign(period_other=flag)
+        Xh = X.iloc[other_idx[hold]].assign(period_other=1.0)
+        for tgt, out in ((P.astype(float), dP), (logD, dL)):
+            m = lgb.LGBMRegressor(**PARAMS).fit(Xt, tgt[trn])
+            out[hold] = m.predict(Xh.assign(period_other=0.0)) - m.predict(Xh)
+    o = other_idx
+    p_t = np.round(P[o] + dP)
+    d_t = np.round(np.expm1(logD[o] + dL))
+    a = late[o].mean()
+    lp, ld, lpd = (D[o] > p_t).mean(), (d_t > P[o]).mean(), (d_t > p_t).mean()
+    return {"actual": a, "cf_promise_jan": lp, "cf_transit_jan": ld, "cf_both_jan": lpd,
+            "promise_effect": a - lp, "congestion_effect": a - ld, "composition_effect": lpd - jan_rate,
+            "interaction": (a - jan_rate) - (a - lp) - (a - ld) - (lpd - jan_rate)}
+
+
+def run_crossfit(df, X, P, D, month, day, rng, in_sample):
+    """교차적합 점추정 + 날짜 재표집·재학습 부트스트랩. 기존(in-sample) 추정과 나란히 저장."""
+    logD = np.log1p(D.astype(float))
+    late = (D > P).astype(float)
+    week = df["order_purchase_timestamp"].dt.isocalendar().week.values.astype(int)
+    jan_idx = np.where(month == 1)[0]
+    rows = []
+    for m, name in [(2, "2월"), (3, "3월")]:
+        o_idx = np.where(month == m)[0]
+        est = crossfit_effects(X, P, D, logD, late, month, week, jan_idx, o_idx, late[jan_idx].mean())
+        jd, od = np.unique(day[jan_idx]), np.unique(day[o_idx])
+        jby = {d: jan_idx[day[jan_idx] == d] for d in jd}
+        oby = {d: o_idx[day[o_idx] == d] for d in od}
+        boot = []
+        for _ in range(N_BOOT_REFIT):
+            bj = np.concatenate([jby[d] for d in rng.choice(jd, len(jd))])
+            bo = np.concatenate([oby[d] for d in rng.choice(od, len(od))])
+            boot.append(crossfit_effects(X, P, D, logD, late, month, week, bj, bo, late[bj].mean()))
+        boot = pd.DataFrame(boot)
+        for k, v in est.items():
+            lo, hi = np.percentile(boot[k], [2.5, 97.5])
+            ins = in_sample[(in_sample["month"] == name) & (in_sample["quantity"] == k)].iloc[0]
+            rows.append({"month": name, "quantity": k,
+                         "in_sample_pp": ins["value_pp"], "in_sample_ci": f"[{ins['ci_low_pp']}, {ins['ci_high_pp']}]",
+                         "crossfit_pp": round(100 * v, 2), "crossfit_ci_low_pp": round(100 * lo, 2),
+                         "crossfit_ci_high_pp": round(100 * hi, 2)})
+        print(name, "교차적합 완료", flush=True)
+    return pd.DataFrame(rows)
 
 
 def main():
@@ -127,6 +186,10 @@ def main():
                          "ci_low_pp": round(100 * lo, 2), "ci_high_pp": round(100 * hi, 2)})
     out = pd.DataFrame(rows)
     out.to_csv(OUT / "dag_counterfactual.csv", index=False)
+    # 교차적합 검증: 각 주문의 기간 효과를 그 주문의 주(週)를 뺀 모델로만 예측, 신뢰구간은 재학습 포함
+    cf = run_crossfit(df, X, P, D, month, day, np.random.default_rng(config.SEED + 1), out)
+    cf.to_csv(OUT / "dag_crossfit.csv", index=False)
+    print(cf.to_string(index=False))
     (OUT / "dag_policy_fit.json").write_text(json.dumps(fit, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(fit, ensure_ascii=False, indent=2))
     print(out.to_string(index=False))
