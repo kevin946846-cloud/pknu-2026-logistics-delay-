@@ -106,7 +106,7 @@ function s15(pres) {
   const s = frame(pres, {
     num: "4-4", section: "사전 대응", title: "배송 중 재평가와 모니터링", page: 15,
     msg: msg(["배송 중인 주문은 ", { b: "매일 위험도를 다시 계산" }, "하고, 예측이 실제와 어긋나는 시기는 모니터링으로 감지합니다"]),
-    notes: "생존 모델의 장점을 운영에 하나 더 씁니다. 판단 시점 이후 며칠이 지나도 도착하지 않았다면, 지연 확률을 조건부 생존확률로 갱신할 수 있습니다. 재학습이 필요 없습니다. 이미 예정일이 지나 지연이 확정된 주문은 빼고 평가했는데도 8개 비교 모두에서 순위가 좋아졌고, B의 3월 19일 모델을 26일에 재평가하면 0.715에서 0.826이 됩니다. 오른쪽은 운영 모니터링입니다. 주문 속성 분포 변화를 PSI로 보면 약속 기간 PSI가 2월 19일 주에 0.25로 경보 수준이었습니다. 3월 지연 급증의 주원인을 약 2주 먼저 감지한 셈입니다. 또 예측 대비 실제 지연 건수 비율이 3월 초 0.5에서 말 1.35로 움직였습니다. 이 비율이 0.8에서 1.25를 벗어나면 확률을 다시 보정하고, 순위 기반 점검은 그대로 유지합니다.",
+    notes: "생존 모델의 장점을 운영에 하나 더 씁니다. 판단 시점 이후 며칠이 지나도 도착하지 않았다면, 지연 확률을 조건부 생존확률로 갱신할 수 있습니다. 재학습이 필요 없습니다. 이미 예정일이 지나 지연이 확정된 주문은 빼고 평가했는데도 8개 비교 모두에서 순위가 좋아졌고, B의 3월 19일 모델을 26일에 재평가하면 0.715에서 0.826이 됩니다. 오른쪽은 운영 모니터링입니다. 주문 속성 분포 변화를 PSI로 보면 약속 기간 PSI가 2월 19일 주에 0.25로 경보 수준이었습니다. 3월 지연 급증의 주원인을 약 2주 먼저 감지한 셈입니다. 또 예상 지연 건수를 실제 지연 건수로 나눈 비율이 3월 초 0.5에서 말 1.35로 움직였습니다. 정체 정점에는 실제의 절반만 예상했고, 회복기에는 과하게 예상했다는 뜻입니다. 3월 전체로는 ECE가 좋아 보이지만 주별로는 이렇게 흔들립니다. 80% 안전 예정일도 정체 정점 주에는 65%만 맞았습니다. 이 비율이 0.8에서 1.25를 벗어나면 확률을 다시 보정하고, 순위 기반 점검은 그대로 유지합니다.",
   });
   const [c1, c2] = cols([6.4, 5.69]);
   const a = card(pres, s, box(c1, FULLH), { title: "배송 중 재평가  P(지연 | 미수령) = S(τ) / S(e)", note: "B, 예정일 전 주문" });
@@ -123,7 +123,7 @@ function s15(pres) {
   t(s, "주문 속성 분포 변화 (PSI)", { x: b.x + 0.48, y: b.y - 0.01, w: b.w - 0.48, h: 0.32, fontSize: 12.5, bold: true, color: COL.navy, valign: "middle" });
   t(s, [{ text: "약속 기간 PSI가 2/19 주에 0.25. ", options: { bold: true, color: COL.navy } }, { text: "3월 급증의 주원인을 약 2주 먼저 포착했습니다.", options: { color: COL.ink } }], { x: b.x + 0.48, y: b.y + 0.36, w: b.w - 0.48, h: 0.6, fontSize: 12 });
   circle(pres, s, b.x, b.y + 1.08, 2, 0.32);
-  t(s, "예측 대비 실제 지연 건수 비율", { x: b.x + 0.48, y: b.y + 1.07, w: b.w - 0.48, h: 0.32, fontSize: 12.5, bold: true, color: COL.navy, valign: "middle" });
+  t(s, "예상 지연 건수 ÷ 실제 지연 건수", { x: b.x + 0.48, y: b.y + 1.07, w: b.w - 0.48, h: 0.32, fontSize: 12.5, bold: true, color: COL.navy, valign: "middle" });
   const rr = [["3/5 주", 0.51], ["3/12 주", 0.64], ["3/19 주", 1.11], ["3/26 주", 1.35]];
   cols([1, 1, 1, 1], b.x + 0.48, b.x + b.w, 0.12).forEach((c, i) => {
     const [w, v] = rr[i], bad = v < 0.8 || v > 1.25, y = b.y + 1.5;
@@ -131,7 +131,7 @@ function s15(pres) {
     t(s, v.toFixed(2), { x: c.x, y: y + 0.05, w: c.w, h: 0.45, fontSize: 17, bold: true, color: COL.navy, align: "center", valign: "middle" });
     t(s, w, { x: c.x, y: y + 0.52, w: c.w, h: 0.28, fontSize: 11, color: COL.sub, align: "center" });
   });
-  navyBox(pres, s, box(c2, r2), { label: "운영 규칙", body: "비율이 0.8~1.25를 벗어나면 확률을 다시 보정하고, 순위 기반 점검은 그대로 유지합니다.", size: 12 });
+  navyBox(pres, s, box(c2, r2), { label: "운영 규칙", body: "비율이 0.8~1.25를 벗어나면 확률을 다시 보정하고 순위 기반 점검은 유지합니다. 정체기엔 80% 안전 예정일 적중률이 65%까지 떨어져, 고객 약속은 PromiseEngine으로 정합니다 (부록 A8).", size: 11.5 });
 }
 
 function s16(pres) {
@@ -216,13 +216,13 @@ function s18(pres) {
     ["λ*, β 1.0%/일 (Fisher 외 2019)", "0.31", "0.43", "0.55", "0.84"],
   ], { x: a.x, y: a.y, w: a.w, colR: [4.2, 1.2, 1.2, 1.2, 1.2], rowH: 0.36, size: 12, hl: [3] });
   t(s, "β는 약속 1일당 수요 감소율입니다. Cui 외는 실제 속도는 그대로 두고 표시 약속만 바꾼 실험이라 우리 상황과 가장 가깝습니다.", { x: a.x, y: ty + 0.12, w: a.w, h: 0.34, fontSize: 11.5, color: COL.sub });
-  navyBox(pres, s, box(FULLW, r2), { label: "결론", body: ["지연 비용을 문의, 보상, 재구매 감소로 나눈 기본 시나리오(주문 0.58건분)에서 목표 0.90은 Cui 외 β로 +1.6%, Fisher 외 β로 −0.2%로 손익분기 근처입니다. ", { b: "고객센터 문의를 주문 ID와 연결해 실제 지연 비용을 잰 뒤 목표 정시율을 정해야 합니다." }], size: 12 });
+  navyBox(pres, s, box(FULLW, r2), { label: "결론", body: ["기본 시나리오에서 목표 0.90은 +1.6%에서 −0.2%로 손익분기 근처입니다. 그래서 엔진은 약속을 늘리자는 제안이 아니라 ", { b: "목표 정시율을 지연 비용과 수요 반응에 맞춰 조절하는 도구" }, "입니다. 비용이 작으면 고객에게는 기존 예정일을 보여 주고 엔진은 내부 점검에만 씁니다."], size: 12 });
 }
 
 function s19(pres) {
   const s = frame(pres, {
     num: "6-1", section: "결론", title: "결론과 도입 조건", page: 19,
-    msg: msg(["지연 위험은 사전에 상당 부분 찾을 수 있고, ", { b: "약속일 산정 방식을 바꾸는 것" }, "이 가장 큰 개선 여지입니다"]),
+    msg: msg(["지연 위험은 사전에 상당 부분 찾을 수 있고, 약속일은 ", { b: "목표 정시율과 손익에 맞춰 조절" }, "할 수 있게 됐습니다"]),
     notes: "정리하겠습니다. 숫자 세 개는 서로 다른 것을 잽니다. 첫째, 예측 정확도입니다. 판단 시점에 알 수 있는 정보만으로 물류 인계 직후 주별 AUC 0.753입니다. 둘째, 점검 효율입니다. 상위 10%를 점검하면 3월에 지연 356건을 찾았고, 무작위는 129건입니다. 셋째, 약속 신뢰도입니다. 같은 정시율에서 가장 나쁜 권역의 정시율을 74%에서 90%로 올렸습니다. 한계는 도입 조건으로 바꿔 말씀드리겠습니다. 배송 완료 주문만 있으니 취소와 미배송을 포함해 다시 학습해야 하고, 판매자와 운송사 ID를 붙이면 SP와 같은 주 지연을 보완할 수 있습니다. 정체 국면이 한 번뿐이라 더 긴 기간으로 재검증하는 동안 예측 대비 실제 비율 경보를 유지합니다. 조치 효과는 A/B 테스트로 먼저 재겠습니다.",
   });
   const [r1, r2] = rows([2.25, 2.48]);
@@ -241,7 +241,7 @@ function s19(pres) {
   const a = card(pres, s, box(c1, r2), { title: "한계를 도입 조건으로" });
   table(s, [
     ["한계", "도입 전에 더할 것"],
-    ["배송 완료 주문만 있음", "취소·미배송을 포함해 재학습"],
+    ["배송 완료 주문만 있음", "취소·분실을 포함해 재학습, 성능 재검증"],
     ["판매자·운송사 ID 없음", "이력 피처 추가 (SP·같은 주 지연 보완)"],
     ["3개월, 정체 국면 1회", "1년 이상 재검증, 예측/실제 비율 경보 유지"],
     ["조치 효과 미검증", "점검 대상 A/B 테스트로 먼저 측정"],
@@ -262,7 +262,7 @@ function closing(pres) {
   t(s, [{ text: "github.com/kevin946846-cloud/pknu-2026-logistics-delay-", options: { hyperlink: { url: REPO }, color: COL.link } }], { x: tx, y: qy + 0.42, w: tw, h: 0.34, fontSize: 12.5, bold: true });
   t(s, [{ text: "대시보드   ", options: { color: COL.sub } }, { text: "streamlit run app/streamlit_app.py", options: { fontFace: "Courier New", color: COL.navy, bold: true } }], { x: tx, y: qy + 0.95, w: tw, h: 0.32, fontSize: 12 });
   t(s, [{ text: "전체 재현   ", options: { color: COL.sub } }, { text: "make all", options: { fontFace: "Courier New", color: COL.navy, bold: true } }], { x: tx, y: qy + 1.33, w: tw, h: 0.32, fontSize: 12 });
-  t(s, "질의응답용 부록 A1~A7이 이어집니다", { x: 0, y: 6.4, w: 13.333, h: 0.32, fontSize: 11, color: COL.mute, align: "center" });
+  t(s, "질의응답용 부록 A1~A8이 이어집니다", { x: 0, y: 6.4, w: 13.333, h: 0.32, fontSize: 11, color: COL.mute, align: "center" });
 }
 
 module.exports = { s11, s12, s13, s14, s15, s16, s17, s18, s19, closing };

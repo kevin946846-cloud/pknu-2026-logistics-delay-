@@ -27,7 +27,7 @@ function summary(pres) {
   const items = [
     ["예측", "어떤 주문이 늦을까", "0.753", "물류 인계 직후 주별 ROC-AUC\n미래 정보를 쓴 상한 0.758의 99%\n상위 10% 점검 시 51.5%가 실제 지연", "근거 6~9, 12쪽"],
     ["설명", "왜 늦어졌나", "+5.7%p", "3월 지연 상승분 중 약속 기간 단축의 몫\n운송 정체 3.2%p, 설명 안 되는 나머지 4.3%p", "근거 3, 10, 11쪽"],
-    ["실행", "무엇을 바꾸나", "2.0일 짧게", "같은 정시율에서 Olist +7일보다 짧은 약속\n가장 나쁜 권역 정시율 74.2%에서 89.7%로", "근거 13~18쪽"],
+    ["실행", "무엇을 바꾸나", "2.0일 짧게", "같은 정시율에서 Olist +7일보다 짧은 약속\n가장 나쁜 권역 정시율 74.2%에서 89.7%로\nOlist 실제 예정일보다는 5.0일 김 (18쪽 손익)", "근거 13~18쪽"],
   ];
   cols([1, 1, 1]).forEach((c, i) => {
     const [k, q, big, small, ref] = items[i];
@@ -245,7 +245,7 @@ function s8(pres) {
   ], chartOpts({ x: a.x, y: a.y, w: a.w, h: a.h, barDir: "col", chartColors: [COL.blue, COL.navy], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: ".000", dataLabelFontSize: 11, valAxisMinVal: 0.55, valAxisMaxVal: 0.8, valAxisMajorUnit: 0.05, valAxisLabelFormatCode: "0.00", barGapWidthPct: 45, catAxisLabelFontSize: 11.5 }));
   const why = [
     ["단순 모델 대비", "피처 4개 모델은 B 0.689. 나머지 피처와 앙상블이 +0.064, 상위 10% 정밀도 43.4%에서 51.5%로"],
-    ["순위와 확률의 분담", "점검 순위는 앙상블, 예상 건수와 안내일은 보정이 가장 좋은 생존 모델 (ECE 0.019~0.025)"],
+    ["순위와 확률의 분담", "순위는 앙상블, 확률은 생존 모델. 앙상블 상위 5%는 모두 생존 확률 상위 20% 안이라 엇갈리지 않음"],
     ["선택하지 않은 모델", "랜덤 포레스트는 확률이 부풀고 (ECE 0.30), 로지스틱은 정체기에 무너짐. 상세는 부록 A1"],
   ];
   cols([1, 1, 1]).forEach((c, i) => {

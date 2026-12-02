@@ -14,6 +14,10 @@
     지연 일수가 줄일 수 있는 일수 이하이면 '구제'. 조치 효과의 상한이며 인과 추정이 아니다.
     함께: A 상위 10% 주문의 판매자 인계 속도별 지연율 (관찰 비교)
 4) 같은 정시율 비교: Olist 예정일 + 7일과 같은 3월 정시율이 되는 엔진 목표를 찾아 평균 약속과 최악 권역 비교.
+6) 확률의 주별 안정성: B 생존 모델의 주별 예상/실제 지연 건수와 80% 안전 예정일의 실제 적중률
+7) 순위와 확률이 엇갈리는 정도: 앙상블 상위 5% 중 생존 모델 확률이 그 주 중앙값보다 낮은 주문 비율
+8) 구제 가능 확률 순위: 같은 배송시간 분포에서 P(τ ≤ D < τ + d) (= d일 당기면 정시가 될 확률)로
+   고른 목록과 지연 확률로 고른 목록을 비교. 운송 개입 대상과 재안내 대상을 나누는 근거.
 5) 수치 정의: 월별·주별 지연율, 3/1 확정 학습 행 수(워밍업 포함/제외).
 
 출력: outputs/review_*.csv, outputs/review_log.txt
@@ -34,7 +38,7 @@ from src.evaluate import evaluate, evaluate_within_periods  # noqa: E402
 from src.features import build_features, feature_lists  # noqa: E402
 from src.models import lgb_fitter, lgb_for, make_logreg, sk_fitter  # noqa: E402
 from src.promise import backtest_engine  # noqa: E402
-from src.survival import SurvivalDelayModel  # noqa: E402
+from src.survival import SurvivalDelayModel, late_threshold_days  # noqa: E402
 from src.validation import period_mask, rolling_cv, test_predictions, train_mask_at  # noqa: E402
 
 OUT = config.OUTPUT_DIR
@@ -202,6 +206,80 @@ def lever_scenarios(df, te):
     return res
 
 
+# ---------------------------------------------------------------------------- 6~8) 확률 안정성, 순위·확률, 구제 가능 확률
+def survival_weekly(df, feats, te, sc="B"):
+    """3월 매주 재학습한 생존 모델로 주문별 μ, τ 를 구한다."""
+    from scipy.stats import norm
+    ns, cs = feature_lists(sc, **SURV_SET)
+    XS = feats[sc][ns + cs]
+    dcol = config.DECISION_COL[sc]
+    out = []
+    starts = config.WEEKLY_RETRAIN_STARTS + [config.TEST_END]
+    for s0, e0 in zip(starts[:-1], starts[1:]):
+        wk = period_mask(df, s0, e0)
+        if not wk.sum():
+            continue
+        m = SurvivalDelayModel(dcol, **config.SURVIVAL_SETTINGS[sc]).fit(df, XS, s0)
+        idx = XS.index[wk]
+        sig = m.params["aft_loss_distribution_scale"]
+        mu = m.predict_mu(XS.loc[idx])
+        tau = late_threshold_days(df.loc[idx], dcol)
+        cdf = lambda days: norm.cdf((np.log(days) - mu) / sig)  # noqa: E731
+        t0 = df.loc[idx, dcol]
+        safe = (t0 + pd.to_timedelta(np.exp(mu + norm.ppf(0.8) * sig), unit="D")).dt.normalize()
+        r = pd.DataFrame({"p_late": 1 - cdf(tau), "safe_eta": safe.values}, index=idx)
+        for d in [1, 3, 5]:
+            r[f"p_rescue_{d}"] = cdf(tau + d) - cdf(tau)
+        out.append(r)
+    return pd.concat(out).loc[df.index[te]]
+
+
+def critique_checks(df, feats, te):
+    d = df.loc[te]
+    sv = survival_weekly(df, feats, te).reset_index(drop=True)
+    pr = pd.read_csv(OUT / "predictions_B.csv")
+    delay = (d["order_delivered_customer_date"].dt.normalize()
+             - d["order_estimated_delivery_date"].dt.normalize()).dt.days.values
+    late = delay >= 1
+    # 6) 주별 확률 안정성
+    covered = d["order_delivered_customer_date"].dt.normalize().values <= sv["safe_eta"].values
+    wk = pr["week"]
+    stab = pd.DataFrame({"week": wk, "pred": sv["p_late"], "actual": late, "covered": covered}).groupby("week").agg(
+        orders=("actual", "size"), expected_late=("pred", "sum"), actual_late=("actual", "sum"), safe_eta_hit=("covered", "mean"))
+    stab["actual_over_expected"] = stab["actual_late"] / stab["expected_late"]
+    stab.loc["3월 전체"] = [len(pr), sv["p_late"].sum(), late.sum(), covered.mean(), late.sum() / sv["p_late"].sum()]
+    stab.to_csv(OUT / "review_weekly_calibration.csv")
+    log("[6] B 생존 모델 주별 확률 안정성 (80% 안전 예정일 적중률 목표 0.80)")
+    log(stab.round(3).to_string())
+    # 7) 순위와 확률이 엇갈리는 정도
+    top5 = flag_top(pr, "p_ensemble", 0.05)
+    med = sv["p_late"].groupby(wk).transform("median")
+    log(f"[7] 앙상블 상위 5% {top5.sum()}건 중 생존 확률이 그 주 중앙값 미만: {(sv['p_late'][top5] < med[top5]).mean():.1%}, "
+        f"생존 확률 상위 20% 밖: {(~flag_top(pr.assign(ps=sv['p_late']), 'ps', 0.20))[top5].mean():.1%}")
+    # 8) 구제 가능 확률 순위
+    transit = (d["order_delivered_customer_date"] - d["order_delivered_carrier_date"]).dt.total_seconds() / 86400
+    lane = d["seller_states"].astype(str).str.split(r"[,|; ]").str[0] + "->" + d["customer_state"]
+    cut = np.floor(np.clip(transit - transit.groupby([lane.values, d["order_purchase_timestamp"].dt.to_period("W").values]
+                                                     ).transform("median"), 0, None)).values
+    rows = []
+    cand = {"지연 확률 순 (앙상블)": pr["p_ensemble"], "구제 가능 확률 순 (d=3)": sv["p_rescue_3"],
+            "구제 가능 확률 순 (d=1)": sv["p_rescue_1"], "구제 가능 확률 순 (d=5)": sv["p_rescue_5"],
+            "무작위": pr["p_random"]}
+    for name, score in cand.items():
+        f = flag_top(pr.assign(sc_=score.values), "sc_", 0.10)
+        lt = f & late
+        r = {"ranking": name, "flagged": int(f.sum()), "late_in_list": int(lt.sum()),
+             "late_delay_median": float(np.median(delay[lt])) if lt.any() else np.nan}
+        for dd in [1, 3, 5]:
+            r[f"rescued_d{dd}"] = int((lt & (delay <= dd)).sum())
+        r["rescued_transit_typical"] = int((lt & (delay <= cut)).sum())
+        rows.append(r)
+    res = pd.DataFrame(rows)
+    res.to_csv(OUT / "review_rescue_ranking.csv", index=False)
+    log("[8] 매주 상위 10% (B): 지연 확률 순 vs 구제 가능 확률 순")
+    log(res.to_string(index=False))
+
+
 # ---------------------------------------------------------------------------- 4) 같은 정시율 비교
 def matched_promise(orders, rerun):
     cache = OUT / "review_promise_matched.csv"
@@ -259,6 +337,7 @@ def main():
     percentile_rank_check(df, feats, y, te, week)
     rescue_table(df, te)
     lever_scenarios(df, te)
+    critique_checks(df, feats, te)
     overshoot_by_week(df)
     matched_promise(orders, rerun)
     (OUT / "review_log.txt").write_text("\n".join(LOG), encoding="utf-8")
