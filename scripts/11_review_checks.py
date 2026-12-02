@@ -14,7 +14,7 @@
     지연 일수가 줄일 수 있는 일수 이하이면 '구제'. 조치 효과의 상한이며 인과 추정이 아니다.
     함께: A 상위 10% 주문의 판매자 인계 속도별 지연율 (관찰 비교)
 4) 같은 정시율 비교: Olist 예정일 + 7일과 같은 3월 정시율이 되는 엔진 목표를 찾아 평균 약속과 최악 권역 비교.
-6) 확률의 주별 안정성: B 생존 모델의 주별 예상/실제 지연 건수와 80% 안전 예정일의 실제 적중률
+6) 확률의 주별 안정성: B 생존 모델의 물류 인계 주별 예상÷실제 지연 건수(15쪽과 같은 방향·주 구분)와 80% 안전 예정일의 실제 적중률
 7) 순위와 확률이 엇갈리는 정도: 앙상블 상위 5% 중 생존 모델 확률이 그 주 중앙값보다 낮은 주문 비율
 8) 구제 가능 확률 순위: 같은 배송시간 분포에서 P(τ ≤ D < τ + d) (= d일 당기면 정시가 될 확률)로
    고른 목록과 지연 확률로 고른 목록을 비교. 운송 개입 대상과 재안내 대상을 나누는 근거.
@@ -244,12 +244,15 @@ def critique_checks(df, feats, te):
     # 6) 주별 확률 안정성
     covered = d["order_delivered_customer_date"].dt.normalize().values <= sv["safe_eta"].values
     wk = pr["week"]
-    stab = pd.DataFrame({"week": wk, "pred": sv["p_late"], "actual": late, "covered": covered}).groupby("week").agg(
-        orders=("actual", "size"), expected_late=("pred", "sum"), actual_late=("actual", "sum"), safe_eta_hit=("covered", "mean"))
-    stab["actual_over_expected"] = stab["actual_late"] / stab["expected_late"]
-    stab.loc["3월 전체"] = [len(pr), sv["p_late"].sum(), late.sum(), covered.mean(), late.sum() / sv["p_late"].sum()]
+    # 15쪽 모니터링(src/monitoring.py)과 같은 주 구분: 물류 인계 주(월요일 시작), 비율 = 예상 ÷ 실제
+    hwk = d["order_delivered_carrier_date"].dt.to_period("W").dt.start_time.dt.date.astype(str).values
+    stab = pd.DataFrame({"handover_week": hwk, "pred": sv["p_late"], "actual": late, "covered": covered}).groupby(
+        "handover_week").agg(orders=("actual", "size"), expected_late=("pred", "sum"), actual_late=("actual", "sum"),
+                             safe_eta_hit=("covered", "mean"))
+    stab["expected_over_actual"] = stab["expected_late"] / stab["actual_late"]
+    stab.loc["3월 구매 전체"] = [len(pr), sv["p_late"].sum(), late.sum(), covered.mean(), sv["p_late"].sum() / late.sum()]
     stab.to_csv(OUT / "review_weekly_calibration.csv")
-    log("[6] B 생존 모델 주별 확률 안정성 (80% 안전 예정일 적중률 목표 0.80)")
+    log("[6] B 생존 모델 주별 확률 안정성: 물류 인계 주별 예상÷실제, 80% 안전 예정일 적중률 (3월 구매, 최종 결과)")
     log(stab.round(3).to_string())
     # 7) 순위와 확률이 엇갈리는 정도
     top5 = flag_top(pr, "p_ensemble", 0.05)

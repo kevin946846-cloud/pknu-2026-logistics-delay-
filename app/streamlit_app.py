@@ -100,11 +100,13 @@ with tabs[0]:
         ids_today = DelayRiskModel(scenario).orders_decided_on(orders, as_of)
         base = outcome(orders, ids_today).mean()
         c[3].metric("사후 확인: 목록의 실제 지연율", f"{y.mean():.0%}", f"당일 전체 {base:.0%}", delta_color="off")
-    show = wl[["order_id", "customer_state", "seller_states", "risk_rank_pct", "late_prob", "estimated_delivery",
+    show = wl[["order_id", "customer_state", "risk_rank_pct", "late_prob", "estimated_delivery",
                "safe_eta_80pct", "action", "top_reasons"]].rename(columns={
         "order_id": "주문 ID", "customer_state": "고객 주", "seller_states": "판매자 주", "risk_rank_pct": "위험 백분위",
         "late_prob": "지연 확률", "estimated_delivery": "현재 예정일", "safe_eta_80pct": "80% 안전 예정일",
         "action": "권장 조치", "top_reasons": "위험 사유"})
+    show["위험 사유"] = show["위험 사유"].str.replace("판매자–고객 거리", "거리(km)", regex=False)
+    show["주문 ID"] = show["주문 ID"].str[:8] + "…"   # 화면에서는 줄여 보이고, 전체 ID·판매자 주는 CSV 내려받기에 있음
     st.dataframe(show.style.format({"위험 백분위": "{:.3f}", "지연 확률": "{:.2f}"}), use_container_width=True, height=380, hide_index=True)
     st.download_button("CSV 내려받기", wl.to_csv(index=False).encode("utf-8-sig"),
                        file_name=f"watchlist_{scenario}_{as_of.date()}.csv", mime="text/csv")
