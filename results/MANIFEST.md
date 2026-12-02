@@ -23,7 +23,9 @@
 | 18쪽·A6     | 기본 시나리오 가중 λ 0.56, 순효과 +1.6% / −0.2%        | demand_lambda_scenarios.csv          | 기본, CM 25%                  | 0.56, +1.6% / -0.2%     |
 | 13·15쪽     | 배송 중 재평가 AUC 0.715 → 0.826                  | monitor_in_transit.csv               | B, 3/19 → 3/26              | 0.715 → 0.826           |
 | 9쪽         | 앙상블 − LightGBM B AUC +0.015 [0.008, 0.023]  | robust_bootstrap_pairs.csv           | B, auc                      | +0.015 [0.008, 0.023]   |
-| 2·9·19쪽·A9 | 4~8월 외부 검증 B 앙상블 0.810 / 경로 규칙 0.600        | ext_validation.csv                   | 2018-04~08, B               | 0.810 / 0.600           |
+| A11        | DAG 반사실 3월 약속 +6.8 / 정체 +6.4%p              | dag_counterfactual.csv               | 3월                          | +6.8 / +6.4             |
+| A12        | FT-Transformer 주별 ROC-AUC (시드 3개 평균) A / B  | deep_baseline.csv                    | 3월 매주 재학습                   | 0.682 / 0.695           |
+| 2·9·19쪽·A9 | 4~8월 미래 기간 검증 B 앙상블 0.810 / 경로 규칙 0.600     | ext_validation.csv                   | 2018-04~08, B               | 0.810 / 0.600           |
 | A9         | 4~8월 A 생존 0.703 / 앙상블 0.691                 | ext_validation.csv                   | 2018-04~08, A               | 0.703 / 0.691           |
 | A9         | 상위 10% 점검 포착 692 / 182 / 134건               | ext_validation_capture.csv           | B, ensemble / rule / random | 692 / 182 / 134         |
 | 3쪽·A10     | 1~2점 리뷰 70% vs 11%, 층 안 차이 +58%p            | impact_summary.json                  | 2018-01~03                  | 70.3% vs 10.8%, +58.5%p |
@@ -36,6 +38,10 @@
 | ablation.csv                         |     8 | f99deb00ca28c1e1 |
 | condition_tables.xlsx                |       | 86669e99e5b7201e |
 | cv_results.csv                       |    54 | d36e45cb3f6f613f |
+| dag_counterfactual.csv               |    16 | 09a6bb8f2b2c0cbf |
+| dag_policy_fit.json                  |       | 8881d140b1f74caf |
+| deep_baseline.csv                    |     6 | 0906c5a6a630fb0e |
+| deep_baseline_cv.csv                 |    18 | a205037f70d54f25 |
 | demand_break_even.csv                |    70 | d0d5a6d3ee5da518 |
 | demand_lambda_scenarios.csv          |    48 | 5ae456359bbcd92e |
 | demand_log.txt                       |       | ebe2a428cc4ced4d |
@@ -47,8 +53,8 @@
 | eda_log.txt                          |       | 3abe3abd2ff9b14a |
 | eda_weekly.csv                       |    13 | 95ab6e0806689d36 |
 | ext_summary.json                     |       | f50a2ff6d5572819 |
-| ext_validation.csv                   |    20 | 726d8995642d9130 |
-| ext_validation_capture.csv           |    12 | 9f6d14a2bb5ae09f |
+| ext_validation.csv                   |    20 | fc912ea8955fb075 |
+| ext_validation_capture.csv           |    12 | 1d6224e5c473ce23 |
 | ext_validation_weekly.csv            |    42 | ba044cc7b2a46c3d |
 | impact_pilot.csv                     |     2 | 2f51f469b00ca507 |
 | impact_review_by_delay.csv           |     6 | 4a1665831fe8dd23 |

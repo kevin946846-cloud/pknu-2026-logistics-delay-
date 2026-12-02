@@ -4,8 +4,9 @@
   (Kaggle: olistbr/brazilian-ecommerce, CC BY-NC-SA 4.0). 대회 데이터의 원천과 같은 데이터셋이다.
 배치 위치: data/external/olist/*.csv  (저장소에 포함하지 않음, scripts/00_fetch_olist.sh 참고)
 
-용도는 외부 검증 하나뿐이다(scripts/13_external_validation.py): 대회 기간(2018-01~03) 이후의 처음 보는 기간에
-최종 모델·설정을 그대로 적용한다. 모델 선택·튜닝과 01~12 의 모든 수치는 대회 데이터만 쓴다.
+용도는 두 가지다: (1) 미래 기간 검증(scripts/13_external_validation.py) — 대회 기간(2018-01~03) 이후의 처음 보는 기간에
+최종 모델·설정을 그대로 적용한다. 같은 원천의 미래 기간이므로 다른 회사·환경의 독립 검증은 아니다.
+(2) 리뷰·재구매 영향 추정(scripts/14_business_impact.py). 모델 선택·튜닝과 01~12 의 모든 수치는 대회 데이터만 쓴다.
 """
 import numpy as np
 import pandas as pd

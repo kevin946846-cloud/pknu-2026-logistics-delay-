@@ -75,3 +75,5 @@
 20. Nosko, C., & Tadelis, S. (2015). The limits of reputation in platform markets: An empirical analysis and field experiment. NBER Working Paper 20830. https://doi.org/10.3386/w20830 (published in *Quantitative Marketing and Economics*, 24(1), 2026)
 21. Tapia, J., Fariña, P., Urbina, I., & Dujovne, D. (2024). Examining the retail delivery choice behavior in a technology-aware market. *JTAER*, 19(2), 1392–1410. https://doi.org/10.3390/jtaer19020070
 22. Gartner (2024). Benchmarks to Assess Your Customer Service Costs. https://www.gartner.com/en/documents/5164231
+23. Gorishniy, Y., Rubachev, I., Khrulkov, V., & Babenko, A. (2021). Revisiting deep learning models for tabular data. *NeurIPS 2021*. https://arxiv.org/abs/2106.11959 (FT-Transformer 비교, 보고서 §2.3b)
+24. Grinsztajn, L., Oyallon, E., & Varoquaux, G. (2022). Why do tree-based models still outperform deep learning on typical tabular data? *NeurIPS 2022 Datasets and Benchmarks Track*. https://arxiv.org/abs/2207.08815 (보고서 §2.3b)

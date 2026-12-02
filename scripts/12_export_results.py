@@ -88,13 +88,21 @@ def checks():
         ("9쪽", "앙상블 − LightGBM B AUC +0.015 [0.008, 0.023]", "robust_bootstrap_pairs.csv", "B, auc",
          f"{bp['diff']:+.3f} [{bp['ci_low']:.3f}, {bp['ci_high']:.3f}]"),
     ]
+    if (SRC / "dag_counterfactual.csv").exists():
+        dg = r("dag_counterfactual.csv").set_index(["month", "quantity"])
+        rows.append(("A11", "DAG 반사실 3월 약속 +6.8 / 정체 +6.4%p", "dag_counterfactual.csv", "3월",
+                     f"{dg.loc[('3월', 'promise_effect'), 'value_pp']:+.1f} / {dg.loc[('3월', 'congestion_effect'), 'value_pp']:+.1f}"))
+    if (SRC / "deep_baseline.csv").exists():
+        dp = r("deep_baseline.csv").groupby("scenario")["wk_roc_auc"].mean()
+        rows.append(("A12", "FT-Transformer 주별 ROC-AUC (시드 3개 평균) A / B", "deep_baseline.csv", "3월 매주 재학습",
+                     f"{dp['A']:.3f} / {dp['B']:.3f}"))
     if (SRC / "ext_validation.csv").exists():  # 외부 검증(make external)을 돌린 경우에만
         ev = r("ext_validation.csv")
         ev = ev[ev["period"].str.startswith("2018-04")].set_index(["scenario", "model"])
         ec = r("ext_validation_capture.csv")
         ec = ec[(ec["scenario"] == "B") & ec["period"].str.startswith("2018-04")].set_index("policy")
         rows += [
-            ("2·9·19쪽·A9", "4~8월 외부 검증 B 앙상블 0.810 / 경로 규칙 0.600", "ext_validation.csv", "2018-04~08, B",
+            ("2·9·19쪽·A9", "4~8월 미래 기간 검증 B 앙상블 0.810 / 경로 규칙 0.600", "ext_validation.csv", "2018-04~08, B",
              f"{ev.loc[('B', '앙상블 (최종)'), 'wk_roc_auc']:.3f} / {ev.loc[('B', '경로 규칙'), 'wk_roc_auc']:.3f}"),
             ("A9", "4~8월 A 생존 0.703 / 앙상블 0.691", "ext_validation.csv", "2018-04~08, A",
              f"{ev.loc[('A', '생존 모델'), 'wk_roc_auc']:.3f} / {ev.loc[('A', '앙상블 (최종)'), 'wk_roc_auc']:.3f}"),

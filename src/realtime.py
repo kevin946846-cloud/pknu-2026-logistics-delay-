@@ -93,6 +93,9 @@ def known_outcome_features(df: pd.DataFrame, decision_col: str, prefix: str,
             glob = raw_rate
             rate = raw_rate
         else:  # 표본이 적은 경로는 전체 최근 지연율 쪽으로 수축
+            # glob 이 결측인 경우는 데이터 시작 직후(1월 초, 최근 14일 안에 수령 완료 주문이 하나도 없을 때)뿐이다.
+            # 이 구간은 학습에서 빠지는 워밍업(~1/7)이라 학습·평가 행에는 이 대체값이 쓰이지 않는다.
+            # 운영(DelayRiskModel)에서는 mask_future() 로 미래 결과를 지운 뒤 호출하므로 평균에 미래 정보가 섞이지 않는다.
             prior = np.nan_to_num(glob, nan=np.nanmean(glob))
             rate = (res["late"] + prior_strength * prior) / (n + prior_strength)
         p = f"{prefix}_{kname}"

@@ -1,4 +1,4 @@
-"""외부 검증: 처음 보는 기간(2018-04-02 ~ 08-26, 21주)에 최종 모델·설정을 그대로 적용한다.
+"""미래 기간 검증 (같은 Olist 원천, 외부 공개 데이터 사용): 처음 보는 기간(2018-04-02 ~ 08-26, 21주)에 최종 모델·설정을 그대로 적용한다.
 
     bash scripts/00_fetch_olist.sh               # 원본 Olist 공개 데이터 (최초 1회)
     python scripts/13_external_validation.py     # 약 5분
@@ -41,8 +41,8 @@ LGB_SETS = {"A": dict(realtime=False, drop=DRIFT), "B": dict(realtime=True, drop
 SURV_SET = dict(realtime=False, drop=DRIFT)
 SIMPLE = ["promised_days", "distance_km", "same_state", "kn_cs_late_rate"]
 PERIODS = {
-    "2018-03 (대회 테스트, 확인용)": (config.WEEKLY_RETRAIN_STARTS[:-1], config.TEST_END),
-    "2018-04~08 (외부 검증, 21주)": (list(pd.date_range("2018-04-02", "2018-08-20", freq="7D").strftime("%Y-%m-%d")),
+    "2018-03 (대회 테스트, 확인용)": (config.WEEKLY_RETRAIN_STARTS, config.TEST_END),  # 본문과 같은 5회 재학습
+    "2018-04~08 (미래 기간 검증, 21주)": (list(pd.date_range("2018-04-02", "2018-08-20", freq="7D").strftime("%Y-%m-%d")),
                                   "2018-08-27"),
 }
 MODELS = {"rule_lane_rate": "경로 규칙", "simple_4feat": "단순 4-피처", "lightgbm": "LightGBM",
@@ -91,6 +91,9 @@ def main():
             log(f"{sc} | {period}")
             s = weekly_rolling_scores(df, X[nl + cl], X[ns + cs], sc, starts, end)
             s["simple_4feat"] = simple_scores(df, X, starts, end).reindex(s.index).values
+            if period.startswith("2018-03"):
+                # 본문(02_train_evaluate)과 같게: 3/29에도 재학습하되, 평가는 3/29~31을 3/22 주에 합쳐 4개 주로 한다
+                s["week"] = s["week"].replace("2018-03-29", "2018-03-22")
             rng = np.random.default_rng(config.SEED)
             s["random"] = rng.random(len(s))
             for m, name in MODELS.items():

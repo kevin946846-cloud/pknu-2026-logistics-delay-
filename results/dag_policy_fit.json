@@ -1,0 +1,27 @@
+{
+  "jan_actual_late": 0.057,
+  "mean_promise_days": {
+    "1": 26.94,
+    "2": 25.16,
+    "3": 22.67
+  },
+  "mean_counterfactual_promise_days": {
+    "1": 26.94,
+    "2": 27.06,
+    "3": 27.1
+  },
+  "mean_transit_days": {
+    "1": 14.01,
+    "2": 16.87,
+    "3": 16.24
+  },
+  "mean_counterfactual_transit_days": {
+    "1": 14.01,
+    "2": 14.02,
+    "3": 14.09
+  },
+  "placebo_jan_late_first_half": 0.0382,
+  "placebo_jan_late_second_half": 0.0743,
+  "placebo_promise_effect_pp": 0.57,
+  "placebo_congestion_effect_pp": 2.09
+}
