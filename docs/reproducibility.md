@@ -46,10 +46,10 @@ DAG(시간)와 FT-Transformer(선택 의존성 jax)는 `make all`에서 뺐습�
 
 | 검증 | 커밋 | 환경 | 결과 | 기록 |
 |---|---|---|---|---|
-| 실제 데이터 전체 테스트 | `868fed0` | Python 3.13.18 · pandas 2.3.3 · numpy 2.5.3 · scikit-learn 1.9.1 · LightGBM 4.7.0 · XGBoost 3.4.1, 대회 CSV 있음 | **33 passed, 0 skipped** | 2026-12-03 로컬 실행 `python -m pytest -q -rs` |
-| CI (GitHub Actions) | `868fed0` | 합성 데이터, 대회 CSV 없음 | **30 passed, 3 skipped** (실제 데이터 누수 테스트) | 실행 번호 46986492671, 성공 (Actions 로그로 확인) |
+| 실제 데이터 전체 테스트 | `c5a454b` | Python 3.13.18 · pandas 2.3.3 · numpy 2.5.3 · scikit-learn 1.9.1 · LightGBM 4.7.0 · XGBoost 3.4.1, 대회 CSV 있음 | **33 passed, 0 skipped** | 2026-12-03 로컬 실행 `python -m pytest -q -rs` |
+| CI (GitHub Actions) | `c5a454b` | 합성 데이터, 대회 CSV 없음 | **30 passed, 3 skipped** (실제 데이터 누수 테스트) | 실행 번호 46996458671, 성공 (Actions 로그로 확인) |
 
-`868fed0`은 마지막 코드·발표 자료 변경 커밋입니다. 이 기록을 넣은 뒤의 커밋은 문서만 바꿨습니다(커밋은 자기 자신의 SHA를 담을 수 없어 한 단계 앞 커밋을 기록).
+`c5a454b`은 마지막 코드·발표 자료 변경 커밋입니다. 이 기록을 넣은 뒤의 커밋은 문서만 바꿨습니다(커밋은 자기 자신의 SHA를 담을 수 없어 한 단계 앞 커밋을 기록).
 
 새 커밋마다 CI가 자동으로 돌고, 결과는 저장소의 Actions 탭에서 확인할 수 있습니다.
 
