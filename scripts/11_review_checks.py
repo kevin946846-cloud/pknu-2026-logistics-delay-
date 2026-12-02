@@ -8,6 +8,11 @@
 2) 백분위 순위: 앙상블 순위를 '그 주 주문 안의 순위' 대신 '학습 주문 점수 분포 대비 백분위'로 계산.
    운영에서 주문 한 건만 채점해도 순위가 나오는 방식이다. 주별 지표를 두 방식으로 모두 보고한다.
 3) 운영 관점 효과: 점검 대상 지연 주문을 조치로 d일 당길 수 있다면 구제되는 지연 건수(지연 ≤ d일).
+3b) 데이터 기반 상한: d 를 임의로 두지 않고 주문마다 기록된 지연으로 정한다.
+    - 판매자 인계를 승인 후 1일 안에 끝냈다면 (A 시점에서만 의미 있음: B 는 이미 인계됨)
+    - 운송이 같은 경로(판매자 주→고객 주)·같은 구매 주의 중앙값 속도였다면
+    지연 일수가 줄일 수 있는 일수 이하이면 '구제'. 조치 효과의 상한이며 인과 추정이 아니다.
+    함께: A 상위 10% 주문의 판매자 인계 속도별 지연율 (관찰 비교)
 4) 같은 정시율 비교: Olist 예정일 + 7일과 같은 3월 정시율이 되는 엔진 목표를 찾아 평균 약속과 최악 권역 비교.
 5) 수치 정의: 월별·주별 지연율, 3/1 확정 학습 행 수(워밍업 포함/제외).
 
@@ -152,6 +157,51 @@ def rescue_table(df, te):
     return res
 
 
+# ---------------------------------------------------------------------------- 3b) 데이터 기반 상한
+def flag_top(pr, col, k=0.10):
+    flag = np.zeros(len(pr), bool)
+    for _, g in pr.groupby("week"):
+        flag[g[col].sort_values(ascending=False).index[:max(1, int(round(len(g) * k)))]] = True
+    return flag
+
+
+def lever_scenarios(df, te):
+    d = df.loc[te].reset_index(drop=True)
+    delay = (d["order_delivered_customer_date"].dt.normalize()
+             - d["order_estimated_delivery_date"].dt.normalize()).dt.days.values
+    hand = (d["order_delivered_carrier_date"] - d["order_approved_at"]).dt.total_seconds() / 86400
+    transit = (d["order_delivered_customer_date"] - d["order_delivered_carrier_date"]).dt.total_seconds() / 86400
+    lane = d["seller_states"].astype(str).str.split(r"[,|; ]").str[0] + "->" + d["customer_state"]
+    wk = d["order_purchase_timestamp"].dt.to_period("W")
+    cut_seller = np.floor(np.clip(hand - 1, 0, None)).values                     # 인계를 1일 안에
+    cut_transit = np.floor(np.clip(transit - transit.groupby([lane, wk]).transform("median"), 0, None)).values
+    levers = {"A": {"판매자 인계 1일 이내": cut_seller, "운송 평소 속도": cut_transit,
+                    "판매자 인계 1일 + 운송 평소 속도": cut_seller + cut_transit},
+              "B": {"운송 평소 속도": cut_transit}}
+    rows = []
+    for sc in "AB":
+        pr = pd.read_csv(OUT / f"predictions_{sc}.csv")
+        for pol, col in [("앙상블", "p_ensemble"), ("무작위", "p_random")]:
+            late = flag_top(pr, col) & (delay >= 1)
+            for name, cut in levers[sc].items():
+                rows.append({"scenario": sc, "policy": pol, "lever": name, "flagged": int(flag_top(pr, col).sum()),
+                             "late_in_list": int(late.sum()), "rescued": int((late & (delay <= cut)).sum()),
+                             "mean_cut_days_late": float(cut[late].mean())})
+    res = pd.DataFrame(rows)
+    res.to_csv(OUT / "review_levers.csv", index=False)
+    log("[3b] 기록된 지연만큼 당길 때 구제되는 지연 (매주 상위 10%, 3월, 상한)")
+    log(res.round(2).to_string(index=False))
+    pr = pd.read_csv(OUT / "predictions_A.csv")
+    top = flag_top(pr, "p_ensemble")
+    bins = pd.cut(hand, [-np.inf, 1, 2, 3, 5, np.inf], labels=["1일 이하", "1~2일", "2~3일", "3~5일", "5일 이상"])
+    obs = pd.DataFrame({"group": np.where(top, "A 상위 10%", "나머지"), "bin": bins.values, "late": delay >= 1})
+    obs = obs.groupby(["group", "bin"], observed=True)["late"].agg(["size", "mean"]).reset_index()
+    obs.to_csv(OUT / "review_handover_speed.csv", index=False)
+    log("[3c] 판매자 인계 속도별 지연율 (관찰 비교, 인과 아님)")
+    log(obs.round(3).to_string(index=False))
+    return res
+
+
 # ---------------------------------------------------------------------------- 4) 같은 정시율 비교
 def matched_promise(orders, rerun):
     cache = OUT / "review_promise_matched.csv"
@@ -208,6 +258,7 @@ def main():
     simple_baseline(df, feats, y, te, week)
     percentile_rank_check(df, feats, y, te, week)
     rescue_table(df, te)
+    lever_scenarios(df, te)
     overshoot_by_week(df)
     matched_promise(orders, rerun)
     (OUT / "review_log.txt").write_text("\n".join(LOG), encoding="utf-8")

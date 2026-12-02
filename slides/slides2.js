@@ -83,8 +83,8 @@ function s13(pres) {
 function s14(pres) {
   const s = frame(pres, {
     num: "4-3", section: "사전 대응", title: "효과 시나리오", page: 14,
-    msg: msg(["재안내는 날짜만 옮길 뿐 배송을 당기지 않으므로, 효과를 ", { b: "약속 변경 효과와 운영 효과로 나눠" }, " 봅니다"]),
-    notes: "효과를 과장하지 않으려고 두 가지로 나눴습니다. 왼쪽은 약속 변경 효과입니다. 고위험 상위 10%에 기존보다 7일 늦은 날짜를 미리 알리면, 안내 100건당 22.6건이 약속을 지킨 것으로 바뀝니다. 하지만 실제 배송은 하루도 빨라지지 않습니다. 원래 늦었을 고객은 미리 알게 되어 이득이고, 원래 정시였던 344명은 필요 없이 늦은 날짜를 듣는 손해를 봅니다. 오른쪽은 운영 효과입니다. 판매자 독촉이나 운송사 우선 처리로 배송을 d일 당길 수 있다면, 지연이 d일 이하인 주문은 지연을 면합니다. 모델이 고른 지연은 심각한 지연이 많아서, 1일만 당길 수 있다면 무작위와 큰 차이가 없고, 3일 이상 당길 수 있을 때 차이가 커집니다. 며칠을 당길 수 있는지는 데이터에 없으므로, 아래 A/B 테스트로 재야 합니다. 그룹당 약 1,500건, 약 두 달이 필요합니다.",
+    msg: msg(["재안내는 날짜만 옮기므로 효과를 둘로 나눴고, 운송을 평소 속도로만 맞춰도 ", { b: "점검 대상 지연의 약 3분의 1" }, "을 막습니다"]),
+    notes: "효과를 과장하지 않으려고 두 가지로 나눴습니다. 왼쪽은 약속 변경 효과입니다. 고위험 상위 10%에 기존보다 7일 늦은 날짜를 미리 알리면, 안내 100건당 22.6건이 약속을 지킨 것으로 바뀝니다. 하지만 실제 배송은 하루도 빨라지지 않습니다. 원래 늦었을 고객은 미리 알게 되어 이득이고, 원래 정시였던 344명은 필요 없이 늦은 날짜를 듣는 손해를 봅니다. 오른쪽은 운영 효과입니다. 며칠을 당길 수 있는지 임의로 정하지 않고, 주문마다 실제로 기록된 지연만큼만 줄일 수 있다고 봤습니다. 운송사 우선 처리로 운송 시간을 같은 경로, 같은 주의 평소 속도로 맞추면, 점검 대상 지연 356건 중 111건, 약 3분의 1을 막을 수 있습니다. 무작위 목록은 80건이라 약 1.4배입니다. 늦을 주문을 찾는 효율 2.8배보다 낮은데, 모델이 고르는 지연은 중앙값 9일의 심각한 지연이라 평소 속도로 당겨도 못 막는 경우가 많기 때문입니다. 이런 주문은 날짜를 다시 알리는 쪽이 맞는 대응이라, 두 효과를 나눠 운영합니다. 이것은 상한이고, 실제 효과는 아래 A/B 테스트로 재야 합니다. 그룹당 약 1,500건, 약 두 달이 필요합니다.",
   });
   const [r1, r2] = rows([3.55, 1.18]);
   const [c1, c2] = cols([5.6, 6.49]);
@@ -92,13 +92,13 @@ function s14(pres) {
   s.addChart(pres.charts.BAR, [{ name: "안내 100건당", labels: ["B 앙상블", "경로 규칙", "무작위"], values: [22.6, 11.6, 9.4] }],
     chartOpts({ x: a.x, y: a.y, w: a.w, h: a.h - 0.62, barDir: "bar", chartColors: [COL.navy, COL.faint, COL.frame], showLegend: false, showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0\"건\"", dataLabelFontSize: 12, valAxisHidden: true, valGridLine: { style: "none" }, valAxisMaxVal: 28, barGapWidthPct: 40, catAxisLabelFontSize: 12 }));
   t(s, "상위 10% 안내 100건당 약속을 지킨 것으로 바뀌는 건수. 안내 700건 중 344건은 원래 정시였던 고객입니다.", { x: a.x, y: a.y + a.h - 0.58, w: a.w, h: 0.58, fontSize: 11.5, color: COL.sub });
-  const b = card(pres, s, box(c2, r1), { title: "운영 효과: 조치로 배송을 d일 당긴다면", note: "구제되는 지연 건수, 3월" });
-  const ds = ["1일", "2일", "3일", "5일", "7일"];
+  const b = card(pres, s, box(c2, r1), { title: "운영 효과: 기록된 지연만큼 당긴다면", note: "상위 10% 점검 700건, 3월, 상한" });
+  const lv = ["목록 안 실제 지연", "B 운송을\n평소 속도로", "A 인계 1일 +\n운송 평소 속도"];
   s.addChart(pres.charts.BAR, [
-    { name: "상위 10% 점검 (B 앙상블)", labels: ds, values: [30, 47, 71, 114, 158] },
-    { name: "무작위 10% 점검", labels: ds, values: [20, 29, 35, 48, 66] },
-  ], chartOpts({ x: b.x, y: b.y, w: b.w, h: b.h - 0.36, barDir: "col", chartColors: [COL.navy, COL.frame], showValue: true, dataLabelPosition: "outEnd", dataLabelFontSize: 11, valAxisMaxVal: 180, valAxisMajorUnit: 60, barGapWidthPct: 50 }));
-  t(s, "구제 = 점검 대상 지연 중 지연 일수가 d일 이하인 주문. 상위 20%는 부록 A4", { x: b.x, y: b.y + b.h - 0.3, w: b.w, h: 0.3, fontSize: 11, color: COL.mute });
+    { name: "모델이 고른 목록", labels: lv, values: [356, 111, 132] },
+    { name: "무작위 목록", labels: lv, values: [129, 80, 88] },
+  ], chartOpts({ x: b.x, y: b.y, w: b.w, h: b.h - 0.36, barDir: "col", chartColors: [COL.navy, COL.frame], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0\"건\"", dataLabelFontSize: 11, valAxisMaxVal: 400, valAxisMajorUnit: 100, barGapWidthPct: 50, catAxisLabelFontSize: 11 }));
+  t(s, "평소 속도는 같은 경로·같은 주 운송 중앙값. A 목록의 실제 지연은 307건 (부록 A7)", { x: b.x, y: b.y + b.h - 0.3, w: b.w, h: 0.3, fontSize: 11, color: COL.mute });
   navyBox(pres, s, box(FULLW, r2), { label: "A/B 테스트 설계   며칠을 당길 수 있는지는 데이터에 없으므로 도입 시 먼저 잽니다", body: "점검 대상을 주문 단위로 조치와 무조치에 무작위 배정합니다. 주 지표는 지연율, 보조 지표는 재안내 비율과 리뷰 점수입니다. 지연율 50%에서 45%를 검정력 80%로 보려면 그룹당 약 1,500건, 3월 상위 20% 점검 기준 약 2개월이 걸립니다.", size: 11.5 });
 }
 
@@ -262,7 +262,7 @@ function closing(pres) {
   t(s, [{ text: "github.com/kevin946846-cloud/pknu-2026-logistics-delay-", options: { hyperlink: { url: REPO }, color: COL.link } }], { x: tx, y: qy + 0.42, w: tw, h: 0.34, fontSize: 12.5, bold: true });
   t(s, [{ text: "대시보드   ", options: { color: COL.sub } }, { text: "streamlit run app/streamlit_app.py", options: { fontFace: "Courier New", color: COL.navy, bold: true } }], { x: tx, y: qy + 0.95, w: tw, h: 0.32, fontSize: 12 });
   t(s, [{ text: "전체 재현   ", options: { color: COL.sub } }, { text: "make all", options: { fontFace: "Courier New", color: COL.navy, bold: true } }], { x: tx, y: qy + 1.33, w: tw, h: 0.32, fontSize: 12 });
-  t(s, "질의응답용 부록 A1~A6이 이어집니다", { x: 0, y: 6.4, w: 13.333, h: 0.32, fontSize: 11, color: COL.mute, align: "center" });
+  t(s, "질의응답용 부록 A1~A7이 이어집니다", { x: 0, y: 6.4, w: 13.333, h: 0.32, fontSize: 11, color: COL.mute, align: "center" });
 }
 
 module.exports = { s11, s12, s13, s14, s15, s16, s17, s18, s19, closing };

@@ -163,4 +163,31 @@ function a6(pres) {
   ], { x: b.x, y: b.y + 1.95, w: b.w, h: 1.9, fontSize: 11.5 });
 }
 
-module.exports = { a1, a2, a3, a4, a5, a6 };
+function a7(pres) {
+  const s = ap(pres, "A7", "운영 효과의 데이터 근거", msg(["조치 효과는 데이터로 증명할 수 없어, ", { b: "기록된 지연으로 상한을 추정" }, "하고 관찰 비교로 보완했습니다"]),
+    "14쪽 운영 효과의 근거입니다. 판매자 독촉은 판매자 인계를 승인 후 1일 안으로, 운송사 우선 처리는 운송 시간을 같은 경로와 같은 구매 주의 중앙값으로 줄인다고 보고, 지연 일수가 줄인 일수 이하이면 막았다고 셌습니다. 판매자 독촉 단독 효과는 27건으로 작습니다. A 고위험 주문의 지연은 대부분 운송 구간에서 생기기 때문입니다. 오른쪽은 관찰 비교로, 고위험 주문 중 판매자가 빨리 인계한 주문이 덜 늦었습니다. 인과는 아니지만 독촉이 겨냥하는 지점이 실제 지연과 연결돼 있다는 근거입니다.");
+  const [c1, c2] = cols([6.6, 5.49]);
+  const a = card(pres, s, box(c1, FULLH), { title: "기록된 지연만큼 당길 때 막는 지연", note: "매주 상위 10% (700건), 3월, 상한" });
+  const ty = table(s, [
+    ["조치 가정", "모델 목록", "무작위 목록"],
+    ["목록 안 실제 지연 (B / A)", "356 / 307건", "129건"],
+    ["B: 운송을 평소 속도로", "111건", "80건"],
+    ["A: 판매자 인계 1일 이내", "27건", "23건"],
+    ["A: 운송을 평소 속도로", "101건", "80건"],
+    ["A: 인계 1일 + 운송 평소 속도", "132건", "88건"],
+  ], { x: a.x, y: a.y, w: a.w, colR: [3.0, 1.4, 1.4], rowH: 0.4, size: 11.5, hl: [2] });
+  bullets(s, [
+    "평소 속도 = 같은 경로(판매자 주에서 고객 주)·같은 구매 주의 운송 중앙값",
+    "찾는 효율은 무작위의 2.8배, 막는 효율은 약 1.4배. 모델이 고른 지연은 심각해서 평소 속도로도 못 막는 경우가 많음",
+    "판매자 독촉은 B 시점에는 이미 인계가 끝나 해당하지 않음",
+  ], { x: a.x, y: ty + 0.15, w: a.w, h: a.y + a.h - ty - 0.15, fontSize: 11.5 });
+  const b = card(pres, s, box(c2, FULLH), { title: "판매자 인계 속도별 지연율", note: "관찰 비교, 인과 아님" });
+  const bins = ["1일 이하", "1~2일", "2~3일", "3~5일", "5일 이상"];
+  s.addChart(pres.charts.BAR, [
+    { name: "A 상위 10%", labels: bins, values: [36.6, 44.7, 38.7, 49.4, 51.3] },
+    { name: "나머지", labels: bins, values: [13.7, 13.7, 15.2, 17.4, 23.8] },
+  ], chartOpts({ x: b.x, y: b.y, w: b.w, h: b.h - 0.62, barDir: "col", chartColors: [COL.red, COL.gray], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0", dataLabelFontSize: 10.5, valAxisMaxVal: 60, valAxisMajorUnit: 20, barGapWidthPct: 45 }));
+  t(s, "고위험 주문 중 1일 안에 인계된 주문은 36.6%, 5일 이상 걸린 주문은 51.3%가 늦었습니다.", { x: b.x, y: b.y + b.h - 0.55, w: b.w, h: 0.55, fontSize: 11.5, color: COL.ink });
+}
+
+module.exports = { a1, a2, a3, a4, a5, a6, a7 };
