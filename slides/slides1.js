@@ -52,9 +52,9 @@ function s3(pres) {
   const s = frame(pres, {
     num: "1-1", section: "문제 이해", title: "지연이 늘어난 이유", page: 3,
     msg: msg(["지연율 상승에는 운송 정체와 함께, ", { b: "회사가 직접 바꿀 수 있는 약속 기간 단축" }, "이 비슷한 크기로 작용했습니다"]),
-    notes: "먼저 문제의 원인입니다. 주별 지연율은 1월 첫 주 3.4%에서 2월 26일 주 26.3%까지 올랐습니다. 월별로는 1월 5.7%, 2월 14.1%, 3월 19.0%입니다. 왼쪽 그래프를 보면 실제 소요일은 2월에 늘었는데, 약속 기간은 오히려 6일 가까이 줄었습니다. 오른쪽은 약속 기간과 운송 속도를 하나씩 1월 평균으로 되돌려 다시 계산한 단순 분해입니다. 인과 추정이 아니라 평균을 옮긴 기술적 분해입니다. 3월 상승분 13.3%p 가운데 약속 단축이 5.7%p, 운송 정체가 3.2%p, 설명되지 않는 나머지가 4.3%p입니다. 나머지에는 늦는 주문의 꼬리가 길어진 효과가 들어 있고, 이것 자체가 정체의 증상이기도 합니다. 그래서 약속 단축이 유일한 원인이라고 말하지 않습니다. 다만 운송 정체와 달리 약속 기간은 회사가 직접 정하는 값이고, 판매자 인계 시간은 거의 변하지 않았기 때문에, 대응의 중심을 예정일 산정과 고객 안내에 두었습니다.",
+    notes: "먼저 문제의 원인입니다. 주별 지연율은 1월 첫 주 3.4%에서 2월 26일 주 26.3%까지 올랐습니다. 월별로는 1월 5.7%, 2월 14.1%, 3월 19.0%입니다. 왼쪽 그래프를 보면 실제 소요일은 2월에 늘었는데, 약속 기간은 오히려 6일 가까이 줄었습니다. 오른쪽은 약속 기간과 운송 속도를 하나씩 1월 평균으로 되돌려 다시 계산한 단순 분해입니다. 인과 추정이 아니라 평균을 옮긴 기술적 분해입니다. 3월 상승분 13.3%p 가운데 약속 단축이 5.7%p, 운송 정체가 3.2%p, 설명되지 않는 나머지가 4.3%p입니다. 나머지에는 늦는 주문의 꼬리가 길어진 효과가 들어 있고, 이것 자체가 정체의 증상이기도 합니다. 그래서 약속 단축이 유일한 원인이라고 말하지 않습니다. 다만 운송 정체와 달리 약속 기간은 회사가 직접 정하는 값이고, 판매자 인계 시간은 거의 변하지 않았기 때문에, 대응의 중심을 예정일 산정과 고객 안내에 두었습니다. 지연이 왜 중요한지는 오른쪽 아래입니다. 대회 데이터에는 리뷰가 없어서 같은 원천인 Olist 공개 데이터의 리뷰를 주문 번호로 붙였습니다. 1~3월 지연 주문은 70%가 1~2점 리뷰를 받았고, 정시 주문은 11%입니다. 같은 고객 주, 같은 달 주문끼리 비교해도 58%p 차이가 납니다. 반면 90일 재구매율은 지연과 정시 모두 2% 안팎이라 차이를 확인할 수 없었습니다. 그래서 지연의 비용은 주로 리뷰와 판매자 평판으로 나타난다고 봅니다.",
   });
-  const [r1, r2] = rows([3.85, 0.88]);
+  const [r1, r2] = rows([3.5, 1.23]);
   const [c1, c2] = cols([6.7, 5.39]);
   const a = card(pres, s, box(c1, r1), { title: "주별 약속 기간과 실제 소요일", note: "구매 주 기준 평균, 일" });
   const weeks = ["1/1", "1/8", "1/15", "1/22", "1/29", "2/5", "2/12", "2/19", "2/26", "3/5", "3/12", "3/19", "3/26"];
@@ -74,7 +74,10 @@ function s3(pres) {
   ], chartOpts({ x: b.x, y: b.y, w: b.w, h: b.h - 0.36, barDir: "col", barGrouping: "stacked", dataLabelFormatCode: "0.0", chartColors: ["DDE1E6", COL.blue, COL.gray, "F1F3F6"], showValue: true, dataLabelPosition: "ctr", dataLabelColor: COL.ink, dataLabelFontSize: 11, dataLabelFontBold: true, valAxisMaxVal: 20, valAxisMajorUnit: 5, barGapWidthPct: 60, legendFontSize: 10.5 }));
   t(s, [{ text: "실제 지연율   ", options: { color: COL.mute } }, { text: "2월 14.1%,  3월 19.0%", options: { color: COL.navy, bold: true } }, { text: "  (1월 대비 +8.4, +13.3%p)", options: { color: COL.mute } }], { x: b.x, y: b.y + b.h - 0.3, w: b.w, h: 0.3, fontSize: 11.5, align: "center" });
 
-  navyBox(pres, s, box(FULLW, r2), { label: "해석", body: ["나머지 약 4%p는 늦는 주문의 꼬리가 길어진 효과로, 그 자체가 정체의 증상입니다. 판매자 인계 시간은 3.5일에서 3.1일로 거의 그대로였으므로 ", { b: "대응의 중심은 예정일 산정 기준과 고객 안내입니다." }] });
+  navyBox(pres, s, box(c1, r2), { label: "해석", body: ["나머지 약 4%p는 늦는 주문의 꼬리가 길어진 효과로, 그 자체가 정체의 증상입니다. 판매자 인계 시간은 3.5일에서 3.1일로 거의 그대로였으므로 ", { b: "대응의 중심은 예정일 산정 기준과 고객 안내입니다." }], size: 11.5 });
+  const d = card(pres, s, box(c2, r2), { title: "지연이 왜 문제인가", note: "1~3월 같은 주문, Olist 원본 리뷰" });
+  t(s, [{ text: "70%", options: { bold: true, color: COL.red } }, { text: " vs 11%", options: { bold: true, color: COL.navy } }], { x: d.x, y: d.y - 0.02, w: 1.85, h: 0.5, fontSize: 22, valign: "middle" });
+  t(s, "1~2점 리뷰 비율 (지연 vs 정시)\n같은 주·같은 달끼리 비교해도 +58%p, 재구매 차이는 측정 안 됨 (부록 A10)", { x: d.x + 1.9, y: d.y - 0.04, w: d.w - 1.9, h: 0.56, fontSize: 10.5, color: COL.sub, valign: "middle" });
 }
 
 function s4(pres) {
@@ -121,7 +124,7 @@ function s4(pres) {
   t(s, "지연 중앙값 7일, 4일 이상 늦은 주문 76%. 날짜 기준 판정.", { x: hb.x, y: hb.y + hb.h - 0.3, w: hb.w, h: 0.3, fontSize: 11, color: COL.mute });
   // 외부 공개 데이터 고지 (대회 규정: 출처와 활용 방법 명시)
   t(s, [{ text: "외부 공개 데이터  ", options: { bold: true, color: COL.sub } },
-        { text: "① 브라질 2018년 공휴일·임시 휴무일(연방 고시 Portaria MP nº 468/2017)로 영업일·공휴일 수 계산   ② 27개 주도 위경도로 거리 계산 (모든 모델 같은 입력)   ③ Olist 원본(Kaggle, CC BY-NC-SA 4.0)은 4~8월 외부 검증에만 사용 (부록 A9)", options: { color: COL.mute } }],
+        { text: "① 브라질 2018년 공휴일·임시 휴무일(연방 고시 Portaria MP nº 468/2017)로 영업일·공휴일 수 계산   ② 27개 주도 위경도로 거리 계산 (모든 모델 같은 입력)   ③ Olist 원본(Kaggle, CC BY-NC-SA 4.0)은 외부 검증과 리뷰 영향 추정에만 사용 (부록 A9, A10)", options: { color: COL.mute } }],
     { x: G.x0, y: 7.04, w: 10.3, h: 0.36, fontSize: 10, valign: "top" });
 }
 

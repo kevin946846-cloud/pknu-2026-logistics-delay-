@@ -12,3 +12,11 @@ def test_dashboard_runs():
     assert not at.exception, [e.value for e in at.exception]
     assert len(at.tabs) == 4
     assert len(at.dataframe) >= 2
+
+
+def test_reason_items_parses_watchlist_text():
+    from src.watchlist import reason_items
+    fx = reason_items("다른 주(州)로 배송 (+27% 소요) / 고객 지역=RJ (+14% 소요) / 판매자–고객 거리=679 (+11% 소요)")
+    assert fx["요인"].tolist() == ["다른 주(州)로 배송", "고객 지역=RJ", "판매자–고객 거리=679"]
+    assert fx["예상 소요시간 증가(%)"].tolist() == [27, 14, 11]
+    assert reason_items(None).empty

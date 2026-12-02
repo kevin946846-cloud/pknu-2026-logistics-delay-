@@ -28,6 +28,7 @@ results: review
 # 외부 검증 (선택): 원본 Olist 공개 데이터 필요 → bash scripts/00_fetch_olist.sh
 external:
 	$(PY) scripts/13_external_validation.py
+	$(PY) scripts/14_business_impact.py
 	$(PY) scripts/12_export_results.py
 watchlist:
 	$(PY) scripts/04_watchlist.py --date $(or $(DATE),2018-03-12)

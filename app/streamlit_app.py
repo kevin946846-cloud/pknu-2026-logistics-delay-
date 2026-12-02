@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT))
 from src import config  # noqa: E402
 from src.pipeline import DelayRiskModel  # noqa: E402
 from src.promise import PromiseEngine  # noqa: E402
-from src.watchlist import build_watchlist, stalled_handover_alerts  # noqa: E402
+from src.watchlist import build_watchlist, reason_items, stalled_handover_alerts  # noqa: E402
 
 st.set_page_config(page_title="배송 지연 운영 대시보드", layout="wide")
 SC_LABEL = {"A": "A 결제 승인 직후", "B": "B 물류 인계 직후"}
@@ -110,6 +110,23 @@ with tabs[0]:
     st.dataframe(show.style.format({"위험 백분위": "{:.3f}", "지연 확률": "{:.2f}"}), width="stretch", height=380, hide_index=True)
     st.download_button("CSV 내려받기", wl.to_csv(index=False).encode("utf-8-sig"),
                        file_name=f"watchlist_{scenario}_{as_of.date()}.csv", mime="text/csv")
+    if len(wl):
+        st.markdown("**주문 한 건 설명** — 왜 위험한지 운영자가 바로 읽을 수 있게")
+        pick = st.selectbox("주문 선택", wl["order_id"].tolist(), format_func=lambda x: x[:8] + "…")
+        r = wl.set_index("order_id").loc[pick]
+        gap = (pd.Timestamp(r["expected_delivery_median"]) - pd.Timestamp(r["estimated_delivery"])).days
+        cc = st.columns(4)
+        cc[0].metric("현재 예정일", str(r["estimated_delivery"]))
+        cc[1].metric("예상 수령일 (중앙값)", str(r["expected_delivery_median"]), f"예정일보다 {gap:+d}일",
+                     delta_color="inverse")
+        cc[2].metric("80% 안전 예정일", str(r["safe_eta_80pct"]))
+        cc[3].metric("지연 확률", f"{r['late_prob']:.2f}")
+        fx = reason_items(r["top_reasons"])
+        fx["요인"] = fx["요인"].str.replace("판매자–고객 거리", "거리(km)", regex=False)
+        if len(fx):
+            st.bar_chart(fx, x="요인", y="예상 소요시간 증가(%)", horizontal=True, height=170, sort=False, x_label="", y_label="예상 소요시간 증가(%)")
+        st.caption("요인은 생존 모델의 TreeSHAP 기여를 '예상 소요시간 몇 % 증가'로 바꾼 값입니다. "
+                   "예상 수령일이 예정일보다 늦을수록 지연 확률이 높아집니다.")
     if scenario == "A":
         from src.pipeline import mask_future, prepare_orders
         alerts = stalled_handover_alerts(prepare_orders(mask_future(orders, as_of)), as_of)

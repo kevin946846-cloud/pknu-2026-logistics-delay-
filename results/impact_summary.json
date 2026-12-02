@@ -1,0 +1,69 @@
+{
+  "orders_with_review": 52777,
+  "orders_delivered": 52777,
+  "2018-01~03 (대회 기간)": {
+    "orders": 20627,
+    "late_orders": 2657,
+    "score_late": 1.991,
+    "score_on_time": 4.205,
+    "bad_rate_late": 0.703,
+    "bad_rate_on_time": 0.1083,
+    "five_star_late": 0.1133,
+    "five_star_on_time": 0.5923,
+    "stratified_score_gap": -2.161,
+    "stratified_bad_gap": 0.5845,
+    "stratified_late_n": 2657,
+    "late_review_before_delivery": 0.7941
+  },
+  "2018-01~08": {
+    "orders": 52777,
+    "late_orders": 4078,
+    "score_late": 2.228,
+    "score_on_time": 4.288,
+    "bad_rate_late": 0.6344,
+    "bad_rate_on_time": 0.0954,
+    "five_star_late": 0.1552,
+    "five_star_on_time": 0.6267,
+    "stratified_score_gap": -1.981,
+    "stratified_bad_gap": 0.5267,
+    "stratified_late_n": 4078,
+    "late_review_before_delivery": 0.7464
+  },
+  "repurchase_90d": {
+    "first_time_customers": 32976,
+    "rate_on_time": 0.0185,
+    "rate_late": 0.0206,
+    "diff": 0.0021,
+    "ci95": [
+      -0.003,
+      0.0071
+    ],
+    "min_detectable_diff_80pct": 0.0073
+  },
+  "pilot_weekly_top20_by_state": {
+    "RJ": {
+      "flagged": 76.0,
+      "late": 42.5
+    },
+    "SC": {
+      "flagged": 43.8,
+      "late": 11.2
+    },
+    "RS": {
+      "flagged": 38.2,
+      "late": 12.5
+    },
+    "BA": {
+      "flagged": 31.2,
+      "late": 11.5
+    },
+    "CE": {
+      "flagged": 22.2,
+      "late": 11.2
+    }
+  },
+  "pilot_weekly_top20_all": {
+    "flagged": 349.5,
+    "late": 147.2
+  }
+}

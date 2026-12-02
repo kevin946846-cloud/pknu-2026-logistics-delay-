@@ -8,6 +8,7 @@
   대조표의 값은 이 스크립트가 CSV에서 다시 읽어 계산하므로, 숫자가 어긋나면 바로 드러난다.
 """
 import hashlib
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -100,6 +101,15 @@ def checks():
             ("A9", "상위 10% 점검 포착 692 / 182 / 134건", "ext_validation_capture.csv", "B, ensemble / rule / random",
              f"{int(ec.loc['ensemble', 'late_caught'])} / {int(ec.loc['rule_lane_rate', 'late_caught'])} / "
              f"{int(ec.loc['random', 'late_caught'])}"),
+        ]
+    if (SRC / "impact_summary.json").exists():  # 리뷰 영향(14)을 돌린 경우에만
+        im = json.loads((SRC / "impact_summary.json").read_text(encoding="utf-8"))["2018-01~03 (대회 기간)"]
+        pl = r("impact_pilot.csv")
+        rows += [
+            ("3쪽·A10", "1~2점 리뷰 70% vs 11%, 층 안 차이 +58%p", "impact_summary.json", "2018-01~03",
+             f"{im['bad_rate_late']:.1%} vs {im['bad_rate_on_time']:.1%}, {im['stratified_bad_gap'] * 100:+.1f}%p"),
+            ("14·19쪽", "A/B 그룹당 약 1,560건, 약 9주", "impact_pilot.csv", "지연율 50→45%",
+             f"{int(pl.iloc[0]['그룹당 표본']):,}건, {pl.iloc[0]['상위 20% 전 권역 기준 주 수']}주"),
         ]
     return pd.DataFrame(rows, columns=["발표 위치", "발표 자료의 숫자", "결과 파일", "조건", "CSV에서 다시 계산한 값"])
 

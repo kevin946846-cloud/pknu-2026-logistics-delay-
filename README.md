@@ -10,7 +10,9 @@ Olist 주문·배송 데이터(2018-01 ~ 2018-03, 20,627건)로 **배송 예정�
 
 > **외부 검증 (v1.3)**: 원본 Olist 공개 데이터로 처음 보는 2018년 4~8월 21주에 같은 모델을 재튜닝 없이 적용 → B 주별 ROC-AUC **0.810** (경로 규칙 0.600), 21주 중 20주 규칙보다 높음 — [보고서 §2.10](docs/report.md)
 >
-> 재현: 실제 대회 데이터로 새 환경에서 `make all` 약 13분, 테스트 26개 모두 통과(건너뜀 없음), 발표 자료 주요 숫자 15개가 결과 파일과 일치 — [재현 기록](docs/reproducibility.md), [숫자 대조표](results/MANIFEST.md)
+> **지연의 비용 (v1.3)**: 같은 원본 데이터의 리뷰를 붙이면 지연 주문의 1~2점 리뷰 비율 **70%** (정시 11%), 같은 주·같은 달끼리 비교해도 +58%p. 90일 재구매 차이는 검출되지 않음 — [보고서 §1.6](docs/report.md)
+>
+> 재현: 실제 대회 데이터로 새 환경에서 `make all` 약 13분, 테스트 27개 모두 통과(건너뜀 없음), 발표 자료 주요 숫자 15개가 결과 파일과 일치 — [재현 기록](docs/reproducibility.md), [숫자 대조표](results/MANIFEST.md)
 
 | | A 결제 승인 직후 | B 물류 인계 직후 |
 |---|---|---|
@@ -47,7 +49,7 @@ Olist 주문·배송 데이터(2018-01 ~ 2018-03, 20,627건)로 **배송 예정�
   - `DelayRiskModel`로 학습·채점·저장을 한곳에서 처리합니다. 배송 중 주문은 매일 재평가합니다.
   - 일일 점검 리스트를 만들고, 분포 변화(PSI)를 감시합니다. 약속 기간 단축을 지연 급증 2주 전에 경보했습니다.
   - 위험 순위는 최근 14일 주문의 점수 분포 대비 백분위라 주문 한 건만 채점해도 나옵니다.
-  - 테스트 26개(대시보드 실행 포함)와 자동 테스트(CI)를 갖췄습니다. 자세한 내용은 [모델 카드](docs/model_card.md)에 있습니다.
+  - 테스트 27개(대시보드 실행 포함)와 자동 테스트(CI)를 갖췄습니다. 자세한 내용은 [모델 카드](docs/model_card.md)에 있습니다.
 
 ## 외부 공개 데이터
 
@@ -55,11 +57,11 @@ Olist 주문·배송 데이터(2018-01 ~ 2018-03, 20,627건)로 **배송 예정�
 
 - **브라질 2018년 공휴일·임시 휴무일**: 연방 기획부 고시 Portaria MP nº 468/2017 → 예정 기간의 영업일·공휴일 수 (`src/config.py` `BR_HOLIDAYS_2018`)
 - **27개 주도의 위경도**: 공개 지리 정보 → 판매자–고객 거리 근사 (`src/config.py` `STATE_COORDS`)
-- **Olist 원본 공개 데이터** ([Kaggle](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), CC BY-NC-SA 4.0): **외부 검증에만** 사용. 대회 형식으로 2018년 1~8월을 재구성(1~3월은 대회 데이터 20,627건과 17개 열 전부 일치)하고, 처음 보는 4~8월 21주 성능을 측정했습니다. 학습·모델 선택에는 쓰지 않았습니다.
+- **Olist 원본 공개 데이터** ([Kaggle](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), CC BY-NC-SA 4.0): **외부 검증과 리뷰 영향 추정에만** 사용. 대회 형식으로 2018년 1~8월을 재구성(1~3월은 대회 데이터 20,627건과 17개 열 전부 일치)하고, 처음 보는 4~8월 21주 성능을 측정했습니다. 학습·모델 선택에는 쓰지 않았습니다.
 
   ```bash
   bash scripts/00_fetch_olist.sh   # data/external/olist/ 에 원본 받기 (저장소에는 올리지 않음)
-  make external                    # 약 2분 → outputs/ext_validation*.csv, results/ 갱신
+  make external                    # 약 2분 → 외부 검증(13) + 리뷰·재구매 영향(14), results/ 갱신
   ```
 
 ## 실행
@@ -77,7 +79,7 @@ python scripts/08_literature_experiments.py   # 문헌 차용 실험: 약속일 
 python scripts/09_demand_sensitivity.py       # 약속 연장의 수요 반응 민감도·손익분기·권역별 차등 목표 (~4분, 이후 캐시)
 python scripts/10_regime_recalibration.py     # 국면 전환기 수준 보정 재실험 (축소·게이트·시간 절편, ~10초)
 python scripts/11_review_checks.py            # 검토 대응: 단순 기준 모델, 백분위 순위, 운영 효과 시나리오, 같은 정시율 비교 (~1분)
-python -m pytest -q                   # 테스트 26개 (대회 데이터 없으면 누수 테스트는 자동 건너뜀, 대시보드는 합성 데이터로 실행)
+python -m pytest -q                   # 테스트 27개 (대회 데이터 없으면 누수 테스트는 자동 건너뜀, 대시보드는 합성 데이터로 실행)
 # 또는 한 번에: make all   (약 13분. 실제 데이터 실행 기록과 발표 숫자 대조표: docs/reproducibility.md, results/MANIFEST.md)
 
 # 운영용 CLI
@@ -99,6 +101,10 @@ streamlit run app/streamlit_app.py
 - '사후 확인' 칸은 백테스트에서만 보이는 실제 결과입니다. 앱은 모델 출력을 보여 줄 뿐 검증된 사업 효과가 아닙니다.
 
 ![app](docs/figures/app_tab1.png)
+
+점검 리스트 아래 **주문 한 건 설명**: 예정일 대비 예상 수령일(시간 여유)과, 소요시간을 늘린 요인(생존 모델 TreeSHAP)을 막대로 보여 줍니다.
+
+![order explanation](docs/figures/app_order_explain.png)
 
 ## 구조
 
@@ -123,6 +129,7 @@ streamlit run app/streamlit_app.py
 │   ├── 11_review_checks.py          # 검토 대응 점검 (단순 기준 모델·백분위 순위·운영 효과·같은 정시율 비교)
 │   ├── 12_export_results.py         # 집계 결과를 results/ 로 공개, 발표 숫자 대조표
 │   ├── 13_external_validation.py    # (선택) 원본 공개 데이터로 4~8월 21주 외부 검증
+│   ├── 14_business_impact.py        # (선택) 지연과 리뷰 점수·재구매, 파일럿 표본 크기
 │   ├── 00_fetch_olist.sh            # (선택) 원본 Olist 공개 데이터 받기
 │   └── predict.py                   # 운영용 CLI (train / score / in-transit / promise)
 ├── src/

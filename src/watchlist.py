@@ -50,6 +50,17 @@ def reason_text(name, value, contrib):
     return f"{label}={value} {effect}"
 
 
+def reason_items(text):
+    """top_reasons 문자열('요인 (+21% 소요) / ...')을 (요인, 증가율%) 표로 — 대시보드 막대그래프용."""
+    import re
+    rows = []
+    for part in str(text or "").split(" / "):
+        m = re.match(r"(.+?) \(\+(\d+)% 소요\)$", part.strip())
+        if m:
+            rows.append({"요인": m.group(1), "예상 소요시간 증가(%)": int(m.group(2))})
+    return pd.DataFrame(rows, columns=["요인", "예상 소요시간 증가(%)"])
+
+
 def build_watchlist(orders, scenario, as_of, top_rate=0.20):
     """as_of 날짜에 판단 시점이 도래한 주문(A: 그날 승인, B: 그날 인계)을 채점."""
     from .pipeline import DelayRiskModel
