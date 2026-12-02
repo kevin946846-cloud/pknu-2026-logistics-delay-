@@ -1,0 +1,41 @@
+{
+  "reconstruction": {
+    "matched_rows": 20627,
+    "competition_rows": 20627,
+    "all_columns_exact": true
+  },
+  "monthly": {
+    "2018-01": {
+      "orders": 7069,
+      "late_rate": 0.057
+    },
+    "2018-02": {
+      "orders": 6555,
+      "late_rate": 0.1413
+    },
+    "2018-03": {
+      "orders": 7003,
+      "late_rate": 0.1896
+    },
+    "2018-04": {
+      "orders": 6798,
+      "late_rate": 0.045
+    },
+    "2018-05": {
+      "orders": 6749,
+      "late_rate": 0.0656
+    },
+    "2018-06": {
+      "orders": 6096,
+      "late_rate": 0.0116
+    },
+    "2018-07": {
+      "orders": 6156,
+      "late_rate": 0.0338
+    },
+    "2018-08": {
+      "orders": 6351,
+      "late_rate": 0.0619
+    }
+  }
+}

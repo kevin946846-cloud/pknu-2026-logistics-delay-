@@ -8,6 +8,8 @@ Olist 주문·배송 데이터(2018-01 ~ 2018-03, 20,627건)로 **배송 예정�
 
 ## 핵심 결과 (v1.2, 2018년 3월 테스트, 매주 재학습)
 
+> **외부 검증 (v1.3)**: 원본 Olist 공개 데이터로 처음 보는 2018년 4~8월 21주에 같은 모델을 재튜닝 없이 적용 → B 주별 ROC-AUC **0.810** (경로 규칙 0.600), 21주 중 20주 규칙보다 높음 — [보고서 §2.10](docs/report.md)
+>
 > 재현: 실제 대회 데이터로 새 환경에서 `make all` 약 13분, 테스트 26개 모두 통과(건너뜀 없음), 발표 자료 주요 숫자 15개가 결과 파일과 일치 — [재현 기록](docs/reproducibility.md), [숫자 대조표](results/MANIFEST.md)
 
 | | A 결제 승인 직후 | B 물류 인계 직후 |
@@ -53,6 +55,12 @@ Olist 주문·배송 데이터(2018-01 ~ 2018-03, 20,627건)로 **배송 예정�
 
 - **브라질 2018년 공휴일·임시 휴무일**: 연방 기획부 고시 Portaria MP nº 468/2017 → 예정 기간의 영업일·공휴일 수 (`src/config.py` `BR_HOLIDAYS_2018`)
 - **27개 주도의 위경도**: 공개 지리 정보 → 판매자–고객 거리 근사 (`src/config.py` `STATE_COORDS`)
+- **Olist 원본 공개 데이터** ([Kaggle](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), CC BY-NC-SA 4.0): **외부 검증에만** 사용. 대회 형식으로 2018년 1~8월을 재구성(1~3월은 대회 데이터 20,627건과 17개 열 전부 일치)하고, 처음 보는 4~8월 21주 성능을 측정했습니다. 학습·모델 선택에는 쓰지 않았습니다.
+
+  ```bash
+  bash scripts/00_fetch_olist.sh   # data/external/olist/ 에 원본 받기 (저장소에는 올리지 않음)
+  make external                    # 약 2분 → outputs/ext_validation*.csv, results/ 갱신
+  ```
 
 ## 실행
 
@@ -114,6 +122,8 @@ streamlit run app/streamlit_app.py
 │   ├── 10_regime_recalibration.py   # 국면 전환기 수준 보정 재실험 (모두 기각)
 │   ├── 11_review_checks.py          # 검토 대응 점검 (단순 기준 모델·백분위 순위·운영 효과·같은 정시율 비교)
 │   ├── 12_export_results.py         # 집계 결과를 results/ 로 공개, 발표 숫자 대조표
+│   ├── 13_external_validation.py    # (선택) 원본 공개 데이터로 4~8월 21주 외부 검증
+│   ├── 00_fetch_olist.sh            # (선택) 원본 Olist 공개 데이터 받기
 │   └── predict.py                   # 운영용 CLI (train / score / in-transit / promise)
 ├── src/
 │   ├── config.py                    # 분할 기준일, 폴드, 공휴일, 권역·좌표
@@ -128,6 +138,7 @@ streamlit run app/streamlit_app.py
 │   ├── validation.py                # 롤링 CV, oracle/static/weekly 학습 방식, 앙상블
 │   ├── watchlist.py                 # 점검 리스트 · 위험 사유 · 인계 지연 경보
 │   ├── robustness.py                # 블록 부트스트랩, 주간 롤링 평가, 세그먼트 성능
+│   ├── external.py                  # 원본 공개 데이터 → 대회 형식 재구성, 대회 데이터와 일치 검증
 │   ├── models.py · evaluate.py · explain.py · policy.py · plotting.py
 ├── tests/                           # test_unit.py(합성 데이터) · test_no_leakage.py(실제 데이터) · synthetic.py
 ├── .github/workflows/ci.yml         # 자동 테스트

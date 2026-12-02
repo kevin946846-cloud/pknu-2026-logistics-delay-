@@ -87,6 +87,20 @@ def checks():
         ("9쪽", "앙상블 − LightGBM B AUC +0.015 [0.008, 0.023]", "robust_bootstrap_pairs.csv", "B, auc",
          f"{bp['diff']:+.3f} [{bp['ci_low']:.3f}, {bp['ci_high']:.3f}]"),
     ]
+    if (SRC / "ext_validation.csv").exists():  # 외부 검증(make external)을 돌린 경우에만
+        ev = r("ext_validation.csv")
+        ev = ev[ev["period"].str.startswith("2018-04")].set_index(["scenario", "model"])
+        ec = r("ext_validation_capture.csv")
+        ec = ec[(ec["scenario"] == "B") & ec["period"].str.startswith("2018-04")].set_index("policy")
+        rows += [
+            ("2·9·19쪽·A9", "4~8월 외부 검증 B 앙상블 0.810 / 경로 규칙 0.600", "ext_validation.csv", "2018-04~08, B",
+             f"{ev.loc[('B', '앙상블 (최종)'), 'wk_roc_auc']:.3f} / {ev.loc[('B', '경로 규칙'), 'wk_roc_auc']:.3f}"),
+            ("A9", "4~8월 A 생존 0.703 / 앙상블 0.691", "ext_validation.csv", "2018-04~08, A",
+             f"{ev.loc[('A', '생존 모델'), 'wk_roc_auc']:.3f} / {ev.loc[('A', '앙상블 (최종)'), 'wk_roc_auc']:.3f}"),
+            ("A9", "상위 10% 점검 포착 692 / 182 / 134건", "ext_validation_capture.csv", "B, ensemble / rule / random",
+             f"{int(ec.loc['ensemble', 'late_caught'])} / {int(ec.loc['rule_lane_rate', 'late_caught'])} / "
+             f"{int(ec.loc['random', 'late_caught'])}"),
+        ]
     return pd.DataFrame(rows, columns=["발표 위치", "발표 자료의 숫자", "결과 파일", "조건", "CSV에서 다시 계산한 값"])
 
 

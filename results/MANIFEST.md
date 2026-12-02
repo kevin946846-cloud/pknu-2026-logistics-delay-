@@ -6,23 +6,26 @@
 
 아래 마지막 열은 이 스크립트가 CSV에서 다시 읽어 계산한 값입니다.
 
-| 발표 위치    | 발표 자료의 숫자                                   | 결과 파일                                | 조건                        | CSV에서 다시 계산한 값        |
-|:---------|:--------------------------------------------|:-------------------------------------|:--------------------------|:----------------------|
-| 2·8·19쪽  | B 주별 ROC-AUC 0.753                          | test_results.csv                     | weekly, ensemble, B       | 0.753                 |
-| 8쪽       | A 주별 ROC-AUC 0.723                          | test_results.csv                     | weekly, ensemble, A       | 0.723                 |
-| 6쪽       | LightGBM 매주 재학습 B 0.737                     | test_results.csv                     | weekly, lightgbm, B       | 0.737                 |
-| 2·5·6쪽   | 앙상블 미래 라벨 상한 B 0.760                        | review_oracle.csv                    | 앙상블, 미래 라벨 (상한), B        | 0.760                 |
-| 8쪽       | 단순 4-피처 B 0.690                             | review_simple_baseline.csv           | B, simple_logistic        | 0.690                 |
-| 2·8쪽     | 상위 10% 정밀도 B 51.5% (주별 평균)                  | test_results.csv                     | weekly, ensemble, B       | 51.5%                 |
-| 12·19쪽   | 상위 10% 점검 시 포착 356건                         | policy_capture_curve.csv             | B_ensemble, k=0.10        | 356                   |
-| 12·19쪽   | 무작위 129건 / 경로 규칙 236건                       | policy_capture_curve.csv             | random / rule, k=0.10     | 129 / 236             |
-| 2·3쪽     | 3월 약속 단축 기여 +5.7%p                          | eda_counterfactual_decomposition.csv | 3월, promise_shortening_pp | 5.7                   |
-| 2·14쪽    | 운송 평소 속도로 막는 지연 111건 (무작위 80건)              | review_levers.csv                    | B, 운송 평소 속도               | 111 / 80              |
-| 2·17·19쪽 | 같은 정시율 엔진: 정시율 90.8%, 평균 27.7일, 최악 권역 89.7% | review_promise_matched.csv           | target 0.87               | 90.8%, 27.7일, 89.7%   |
-| 18쪽      | λ* (금액 가중, 목표 0.90) 0.44 / 0.58             | demand_break_even.csv                | 3월, β 0.73% / 1.0%        | 0.44 / 0.58           |
-| 18쪽·A6   | 기본 시나리오 가중 λ 0.56, 순효과 +1.6% / −0.2%        | demand_lambda_scenarios.csv          | 기본, CM 25%                | 0.56, +1.6% / -0.2%   |
-| 13·15쪽   | 배송 중 재평가 AUC 0.715 → 0.826                  | monitor_in_transit.csv               | B, 3/19 → 3/26            | 0.715 → 0.826         |
-| 9쪽       | 앙상블 − LightGBM B AUC +0.015 [0.008, 0.023]  | robust_bootstrap_pairs.csv           | B, auc                    | +0.015 [0.008, 0.023] |
+| 발표 위치      | 발표 자료의 숫자                                   | 결과 파일                                | 조건                          | CSV에서 다시 계산한 값        |
+|:-----------|:--------------------------------------------|:-------------------------------------|:----------------------------|:----------------------|
+| 2·8·19쪽    | B 주별 ROC-AUC 0.753                          | test_results.csv                     | weekly, ensemble, B         | 0.753                 |
+| 8쪽         | A 주별 ROC-AUC 0.723                          | test_results.csv                     | weekly, ensemble, A         | 0.723                 |
+| 6쪽         | LightGBM 매주 재학습 B 0.737                     | test_results.csv                     | weekly, lightgbm, B         | 0.737                 |
+| 2·5·6쪽     | 앙상블 미래 라벨 상한 B 0.760                        | review_oracle.csv                    | 앙상블, 미래 라벨 (상한), B          | 0.760                 |
+| 8쪽         | 단순 4-피처 B 0.690                             | review_simple_baseline.csv           | B, simple_logistic          | 0.690                 |
+| 2·8쪽       | 상위 10% 정밀도 B 51.5% (주별 평균)                  | test_results.csv                     | weekly, ensemble, B         | 51.5%                 |
+| 12·19쪽     | 상위 10% 점검 시 포착 356건                         | policy_capture_curve.csv             | B_ensemble, k=0.10          | 356                   |
+| 12·19쪽     | 무작위 129건 / 경로 규칙 236건                       | policy_capture_curve.csv             | random / rule, k=0.10       | 129 / 236             |
+| 2·3쪽       | 3월 약속 단축 기여 +5.7%p                          | eda_counterfactual_decomposition.csv | 3월, promise_shortening_pp   | 5.7                   |
+| 2·14쪽      | 운송 평소 속도로 막는 지연 111건 (무작위 80건)              | review_levers.csv                    | B, 운송 평소 속도                 | 111 / 80              |
+| 2·17·19쪽   | 같은 정시율 엔진: 정시율 90.8%, 평균 27.7일, 최악 권역 89.7% | review_promise_matched.csv           | target 0.87                 | 90.8%, 27.7일, 89.7%   |
+| 18쪽        | λ* (금액 가중, 목표 0.90) 0.44 / 0.58             | demand_break_even.csv                | 3월, β 0.73% / 1.0%          | 0.44 / 0.58           |
+| 18쪽·A6     | 기본 시나리오 가중 λ 0.56, 순효과 +1.6% / −0.2%        | demand_lambda_scenarios.csv          | 기본, CM 25%                  | 0.56, +1.6% / -0.2%   |
+| 13·15쪽     | 배송 중 재평가 AUC 0.715 → 0.826                  | monitor_in_transit.csv               | B, 3/19 → 3/26              | 0.715 → 0.826         |
+| 9쪽         | 앙상블 − LightGBM B AUC +0.015 [0.008, 0.023]  | robust_bootstrap_pairs.csv           | B, auc                      | +0.015 [0.008, 0.023] |
+| 2·9·19쪽·A9 | 4~8월 외부 검증 B 앙상블 0.810 / 경로 규칙 0.600        | ext_validation.csv                   | 2018-04~08, B               | 0.810 / 0.600         |
+| A9         | 4~8월 A 생존 0.703 / 앙상블 0.691                 | ext_validation.csv                   | 2018-04~08, A               | 0.703 / 0.691         |
+| A9         | 상위 10% 점검 포착 692 / 182 / 134건               | ext_validation_capture.csv           | B, ensemble / rule / random | 692 / 182 / 134       |
 
 ## 파일 목록 (행 수, SHA-256 앞 16자리)
 
@@ -41,6 +44,10 @@
 | eda_delay_severity.csv               |     6 | f9066113d51b702c |
 | eda_log.txt                          |       | 3abe3abd2ff9b14a |
 | eda_weekly.csv                       |    13 | 95ab6e0806689d36 |
+| ext_summary.json                     |       | f50a2ff6d5572819 |
+| ext_validation.csv                   |    20 | 726d8995642d9130 |
+| ext_validation_capture.csv           |    12 | 9f6d14a2bb5ae09f |
+| ext_validation_weekly.csv            |    42 | ba044cc7b2a46c3d |
 | lit_aci.csv                          |    11 | 40ec8ed64f93ee36 |
 | lit_landmark.csv                     |     8 | 2dac1203f7f2dc1a |
 | lit_log.txt                          |       | fdc11616b3e3121c |

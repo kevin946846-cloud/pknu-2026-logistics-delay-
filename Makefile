@@ -1,7 +1,7 @@
 # 전체 재현: make all  (대회 데이터를 data/raw/PKNU_2026_logistics.csv 에 둔 뒤)
 PY ?= python
 
-.PHONY: all eda train policy robust monitor lit demand regime review results watchlist app test lint clean
+.PHONY: all eda train policy robust monitor lit demand regime review results external watchlist app test lint clean
 
 all: eda train policy robust monitor lit demand regime review results test
 
@@ -24,6 +24,10 @@ regime:
 review: train demand
 	$(PY) scripts/11_review_checks.py --rerun
 results: review
+	$(PY) scripts/12_export_results.py
+# 외부 검증 (선택): 원본 Olist 공개 데이터 필요 → bash scripts/00_fetch_olist.sh
+external:
+	$(PY) scripts/13_external_validation.py
 	$(PY) scripts/12_export_results.py
 watchlist:
 	$(PY) scripts/04_watchlist.py --date $(or $(DATE),2018-03-12)
