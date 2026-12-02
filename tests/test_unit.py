@@ -246,3 +246,13 @@ def test_group_scale_ratios_and_usage(orders):
     assert out["sigma_used"].nunique() > 1
     rec = e.promise_record(out, orders.set_index("order_id").loc[out["order_id"], "order_purchase_timestamp"])
     assert len(rec[0]) == 5
+
+
+def test_single_order_gets_rank(orders):
+    """주문 한 건만 채점해도 백분위 순위가 나오고, 묶음으로 채점할 때와 같은 값이어야 한다."""
+    m = DelayRiskModel("A").fit(orders, AS_OF)
+    ids = m.orders_decided_on(orders, "2018-03-05")
+    batch = m.predict(orders, ids, reasons=False).set_index("order_id")
+    one = m.predict(orders, ids.iloc[:1], reasons=False).set_index("order_id")
+    assert one["risk_rank_pct"].notna().all()
+    assert np.isclose(one["risk_rank_pct"].iloc[0], batch.loc[one.index[0], "risk_rank_pct"])

@@ -18,7 +18,7 @@ Two things make this harder than standard classification:
 
 | Idea | Where |
 |---|---|
-| **Survival model with right-censoring.** Orders still in transit at training time T are used as right-censored observations, with "duration > elapsed time". XGBoost AFT, log-normal. P(late) = 1 − Φ((ln τ − μ)/σ), where τ runs from decision time to the day after the promised date. This doubles the usable training data (5,619 → 12,129 orders as of Mar 1). | `src/survival.py` |
+| **Survival model with right-censoring.** Orders still in transit at training time T are used as right-censored observations, with "duration > elapsed time". XGBoost AFT, log-normal. P(late) = 1 − Φ((ln τ − μ)/σ), where τ runs from decision time to the day after the promised date. This doubles the usable training data (5,619 → 12,129 orders as of Mar 1, excluding the Jan 1–7 warm-up week). | `src/survival.py` |
 | **Classifier trained only on "matured" orders**, i.e., orders whose promised date has already passed at T. These outcomes are fully known, and the selection criterion is known at T. | `src/realtime.py: label_known_mask` |
 | **Real-time lane features** computed only from *other* orders whose outcome was already known before the decision time. | `src/realtime.py: known_outcome_features` |
 | **Ensemble.** Rank-weighted average of LightGBM and the survival model. Probabilities come from the survival model (better calibrated). | `src/validation.py: ensemble_score` |

@@ -1,0 +1,217 @@
+"""검토 대응 점검 (멘토 피드백, 2026-12-02).
+
+    python scripts/11_review_checks.py            # 약속 엔진 백테스트는 캐시 재사용
+    python scripts/11_review_checks.py --rerun
+
+1) 단순 기준 모델: 피처 4개(약속 일수, 거리, 같은 주 여부, 고객 주 최근 지연율)만 쓰는 작은 모델.
+   로지스틱 회귀와 얕은 LightGBM 중 '2월 롤링 CV 평균 PR-AUC'가 높은 쪽을 고른 뒤 3월에 보고한다.
+2) 백분위 순위: 앙상블 순위를 '그 주 주문 안의 순위' 대신 '학습 주문 점수 분포 대비 백분위'로 계산.
+   운영에서 주문 한 건만 채점해도 순위가 나오는 방식이다. 주별 지표를 두 방식으로 모두 보고한다.
+3) 운영 관점 효과: 점검 대상 지연 주문을 조치로 d일 당길 수 있다면 구제되는 지연 건수(지연 ≤ d일).
+4) 같은 정시율 비교: Olist 예정일 + 7일과 같은 3월 정시율이 되는 엔진 목표를 찾아 평균 약속과 최악 권역 비교.
+5) 수치 정의: 월별·주별 지연율, 3/1 확정 학습 행 수(워밍업 포함/제외).
+
+출력: outputs/review_*.csv, outputs/review_log.txt
+"""
+import sys
+import warnings
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+warnings.filterwarnings("ignore")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from src import config  # noqa: E402
+from src.data import add_label, load_raw  # noqa: E402
+from src.evaluate import evaluate, evaluate_within_periods  # noqa: E402
+from src.features import build_features, feature_lists  # noqa: E402
+from src.models import lgb_fitter, lgb_for, make_logreg, sk_fitter  # noqa: E402
+from src.promise import backtest_engine  # noqa: E402
+from src.survival import SurvivalDelayModel  # noqa: E402
+from src.validation import period_mask, rolling_cv, test_predictions, train_mask_at  # noqa: E402
+
+OUT = config.OUTPUT_DIR
+SIMPLE = ["promised_days", "distance_km", "same_state", "kn_cs_late_rate"]
+DRIFT = ("orders_prev_7d", "orders_prev_7d_to_customer_state")
+SETS = {"A": dict(realtime=False, drop=DRIFT), "B": dict(realtime=True, drop=DRIFT)}
+SURV_SET = dict(realtime=False, drop=DRIFT)
+LOG = []
+
+
+def log(*a):
+    s = " ".join(str(x) for x in a)
+    print(s)
+    LOG.append(s)
+
+
+def weeks_of(df, te):
+    return pd.cut(df.loc[te, "order_purchase_timestamp"],
+                  pd.to_datetime(config.WEEKLY_RETRAIN_STARTS[:-1] + [config.TEST_END]), right=False).astype(str).values
+
+
+# ---------------------------------------------------------------------------- 1) 단순 기준 모델
+def simple_baseline(df, feats, y, te, week):
+    simple_lgb = lgb_fitter(100, {"num_leaves": 7, "min_child_samples": 50})
+    rows, cv_rows = [], []
+    for sc in "AB":
+        X = feats[sc][SIMPLE]
+        zoo = {"simple_logistic": sk_fitter(make_logreg, SIMPLE, []), "simple_lgb": simple_lgb}
+        cv, _ = rolling_cv(df, X, y, zoo)
+        cv["scenario"] = sc
+        cv_rows.append(cv)
+        m = cv.groupby("model")["pr_auc"].mean()
+        pick = m.idxmax()
+        log(f"[1] {sc} 단순 모델 2월 CV PR-AUC: " + ", ".join(f"{k} {v:.3f}" for k, v in m.items()) + f" → {pick}")
+        for name, fit in zoo.items():
+            p = test_predictions(df, X, y, fit, "weekly")
+            r = {"scenario": sc, "model": name, "chosen_by_cv": name == pick}
+            r.update(evaluate(y[te], p.values, 0.5))
+            r.update(evaluate_within_periods(y[te], p.values, week))
+            rows.append(r)
+    res = pd.DataFrame(rows)
+    res.to_csv(OUT / "review_simple_baseline.csv", index=False)
+    pd.concat(cv_rows).to_csv(OUT / "review_simple_baseline_cv.csv", index=False)
+    log(res[["scenario", "model", "chosen_by_cv", "wk_roc_auc", "wk_pr_auc", "wk_precision@top10%", "ece"]]
+        .round(3).to_string(index=False))
+    return res
+
+
+# ---------------------------------------------------------------------------- 2) 백분위 순위
+def pct_of(ref_sorted, x):
+    """학습 점수 분포 대비 백분위 (0~1). 같은 값은 중간 순위."""
+    lo = np.searchsorted(ref_sorted, x, side="left")
+    hi = np.searchsorted(ref_sorted, x, side="right")
+    return (lo + hi) / 2 / len(ref_sorted)
+
+
+def percentile_rank_check(df, feats, y, te, week):
+    rows = []
+    for sc in "AB":
+        n, c = feature_lists(sc, **SETS[sc])
+        ns, cs = feature_lists(sc, **SURV_SET)
+        XL, XS = feats[sc][n + c], feats[sc][ns + cs]
+        w = config.ENSEMBLE_LGB_WEIGHT[sc]
+        p_within = pd.read_csv(OUT / f"predictions_{sc}.csv")["p_ensemble"].values
+        p_pct = np.full(te.sum(), np.nan)
+        idx_te = np.where(te)[0]
+        starts = config.WEEKLY_RETRAIN_STARTS + [config.TEST_END]
+        for s, e in zip(starts[:-1], starts[1:]):
+            wk = period_mask(df, s, e)
+            if not wk.sum():
+                continue
+            tr = train_mask_at(df, s)
+            lgbm = lgb_for(sc)(XL[tr], y[tr])
+            surv = SurvivalDelayModel(config.DECISION_COL[sc], **config.SURVIVAL_SETTINGS[sc]).fit(df, XS, s)
+            ref_l = np.sort(lgbm.predict_proba(XL[tr])[:, 1])
+            ref_s = np.sort(surv.predict_late_proba(df, XS[tr]))
+            pl = lgbm.predict_proba(XL[wk])[:, 1]
+            ps = surv.predict_late_proba(df, XS[wk])
+            pos = np.searchsorted(idx_te, np.where(wk)[0])
+            p_pct[pos] = w * pct_of(ref_l, pl) + (1 - w) * pct_of(ref_s, ps)
+        for label, p in [("주 안 순위 (기존)", p_within), ("학습 분포 대비 백분위 (한 건 채점 가능)", p_pct)]:
+            r = {"scenario": sc, "ranking": label}
+            r.update(evaluate_within_periods(y[te], p, week))
+            r["pooled_roc_auc"] = evaluate(y[te], p, 0.5)["roc_auc"]
+            rows.append(r)
+    res = pd.DataFrame(rows)
+    res.to_csv(OUT / "review_percentile_rank.csv", index=False)
+    log("[2] 앙상블 순위 방식 비교 (3월)")
+    log(res[["scenario", "ranking", "wk_roc_auc", "wk_pr_auc", "wk_precision@top10%", "pooled_roc_auc"]]
+        .round(3).to_string(index=False))
+    return res
+
+
+# ---------------------------------------------------------------------------- 3) 운영 관점 효과
+def rescue_table(df, te):
+    d = df.loc[te]
+    delay = (d["order_delivered_customer_date"].dt.normalize()
+             - d["order_estimated_delivery_date"].dt.normalize()).dt.days.values
+    rows = []
+    for sc in "AB":
+        pr = pd.read_csv(OUT / f"predictions_{sc}.csv")
+        assert (pr["order_id"].values == d["order_id"].values).all()
+        for pol, col in [("앙상블", "p_ensemble"), ("경로 규칙", "p_rule_lane_rate"), ("무작위", "p_random")]:
+            for k in [0.05, 0.10, 0.20]:
+                flag = np.zeros(len(pr), bool)
+                for _, g in pr.groupby("week"):
+                    n = max(1, int(round(len(g) * k)))
+                    flag[g[col].sort_values(ascending=False).index[:n]] = True
+                late = flag & (delay >= 1)
+                r = {"scenario": sc, "policy": pol, "top_k": k, "flagged": int(flag.sum()),
+                     "late_in_list": int(late.sum()), "on_time_in_list": int((flag & (delay < 1)).sum())}
+                for dd in [1, 2, 3, 5, 7]:
+                    r[f"rescued_d{dd}"] = int((late & (delay <= dd)).sum())
+                rows.append(r)
+    res = pd.DataFrame(rows)
+    res["total_late"] = int((delay >= 1).sum())
+    res.to_csv(OUT / "review_rescue.csv", index=False)
+    log(f"[3] 조치로 d일 당길 때 구제되는 지연 건수 (3월 지연 총 {(delay >= 1).sum()}건)")
+    log(res.round(3).to_string(index=False))
+    return res
+
+
+# ---------------------------------------------------------------------------- 4) 같은 정시율 비교
+def matched_promise(orders, rerun):
+    cache = OUT / "review_promise_matched.csv"
+    if cache.exists() and not rerun:
+        res = pd.read_csv(cache)
+    else:
+        rows = []
+        for t in [0.86, 0.865, 0.87]:
+            s = backtest_engine(orders, config.TEST_START, config.TEST_END, target_on_time=t)
+            rows.append({"target": t, **s})
+            log(f"  목표 {t}: 정시율 {s['on_time']:.3f}, 평균 약속 {s['mean_promise_days']:.2f}일, "
+                f"최악 권역 {s['worst_region_on_time']:.3f}")
+        res = pd.DataFrame(rows)
+        res.to_csv(cache, index=False)
+    log("[4] 같은 정시율 비교용 엔진 목표")
+    log(res[["target", "on_time", "mean_promise_days", "worst_region_on_time", "region_gap"]
+            + [c for c in res.columns if c.startswith("on_time_")]].round(3).to_string(index=False))
+    return res
+
+
+def overshoot_by_week(df):
+    """목표 0.90 엔진의 3월 주별 정시율 — 초과 달성이 언제 생겼는지."""
+    per = pd.read_csv(OUT / "demand_per_order.csv", index_col=0)
+    per = per[(per["period"] == "3월 (평가)") & (per["target"] == 0.9)]
+    wk = df.set_index("order_id").loc[per.index, "order_purchase_timestamp"].dt.to_period("W").dt.start_time
+    res = pd.DataFrame({"on_time": 1 - per["late"], "olist_on_time": 1 - per["olist_late"],
+                        "days": per["promise_days"], "week": wk.values}).groupby("week").mean()
+    res.to_csv(OUT / "review_promise_weekly.csv")
+    log("[4b] 목표 0.90 엔진, 3월 구매 주별 정시율")
+    log(res.round(3).to_string())
+
+
+# ---------------------------------------------------------------------------- 5) 수치 정의
+def definitions(df):
+    m = df.groupby(df["order_purchase_timestamp"].dt.month)["is_late"].mean()
+    w = df.groupby(df["order_purchase_timestamp"].dt.to_period("W").dt.start_time)["is_late"].mean()
+    T = pd.Timestamp(config.TEST_START)
+    n_all = int(train_mask_at(df, T, warmup=False).sum())
+    n_warm = int(train_mask_at(df, T).sum())
+    log("[5] 월별 지연율(구매월): " + ", ".join(f"{k}월 {v:.1%}" for k, v in m.items()))
+    log("    주별 지연율(구매 주) 첫 주 {:.1%}, 최고 {:.1%} ({})".format(w.iloc[0], w.max(), w.idxmax().date()))
+    log(f"    3/1 확정 학습 행: 워밍업(1/1~1/7) 포함 {n_all:,}건, 제외 {n_warm:,}건 (모델은 제외본 사용)")
+
+
+def main():
+    rerun = "--rerun" in sys.argv
+    orders = load_raw()
+    df = add_label(orders.copy())
+    y = df["is_late"]
+    te = period_mask(df, config.TEST_START, config.TEST_END)
+    week = weeks_of(df, te)
+    feats = {sc: build_features(df, sc, realtime=True) for sc in "AB"}
+    definitions(df)
+    simple_baseline(df, feats, y, te, week)
+    percentile_rank_check(df, feats, y, te, week)
+    rescue_table(df, te)
+    overshoot_by_week(df)
+    matched_promise(orders, rerun)
+    (OUT / "review_log.txt").write_text("\n".join(LOG), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

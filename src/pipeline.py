@@ -26,13 +26,13 @@ from .data import add_label
 from .features import build_features, feature_lists
 from .models import lgb_for
 from .survival import SurvivalDelayModel, late_threshold_days
-from .validation import ensemble_score, train_mask_at
+from .validation import train_mask_at
 
 DRIFT = ("orders_prev_7d", "orders_prev_7d_to_customer_state")
 LGB_SETS = {"A": dict(realtime=False, drop=DRIFT), "B": dict(realtime=True, drop=DRIFT)}
 SURV_SET = dict(realtime=False, drop=DRIFT)
 NOT_YET = pd.Timestamp("2100-01-01")  # 아직 일어나지 않은 사건의 자리표시
-MODEL_VERSION = "0.6"
+MODEL_VERSION = "0.7"
 
 
 def prepare_orders(orders: pd.DataFrame) -> pd.DataFrame:
@@ -58,6 +58,8 @@ class DelayRiskModel:
     cols_lgb_: list = field(default_factory=list)
     cols_surv_: list = field(default_factory=list)
     train_info_: dict = field(default_factory=dict)
+    ref_lgb_: np.ndarray | None = None   # 학습 주문의 정렬된 점수 (백분위 순위의 기준 분포)
+    ref_surv_: np.ndarray | None = None
 
     @property
     def decision_col(self):
@@ -82,6 +84,9 @@ class DelayRiskModel:
         self.lgb_ = lgb_for(self.scenario)(XL[tr], df.loc[tr, "is_late"])
         self.surv_ = SurvivalDelayModel(self.decision_col, **config.SURVIVAL_SETTINGS[self.scenario]).fit(
             df, XS, self.as_of)
+        # 학습 주문의 점수 분포를 저장해 두면, 채점할 주문이 한 건이어도 같은 기준의 백분위 순위를 낼 수 있다
+        self.ref_lgb_ = np.sort(self.lgb_.predict_proba(XL[tr])[:, 1])
+        self.ref_surv_ = np.sort(self.surv_.predict_late_proba(df, XS[tr]))
         self.train_info_ = {"settled_labels": int(tr.sum()), "survival_rows": self.surv_.n_train_,
                             "in_transit_censored": self.surv_.n_censored_,
                             "base_rate_settled": float(df.loc[tr, "is_late"].mean())}
@@ -94,7 +99,11 @@ class DelayRiskModel:
         return orders.loc[(t >= day) & (t < day + pd.Timedelta(days=1)), "order_id"]
 
     def predict(self, orders: pd.DataFrame, order_ids, reasons: bool = True) -> pd.DataFrame:
-        """판단 시점(A 승인 / B 인계)에 있는 주문들을 채점. 순위는 주어진 묶음 안에서 매긴다."""
+        """판단 시점(A 승인 / B 인계)에 있는 주문들을 채점.
+
+        risk_rank_pct 는 두 모델 점수를 각각 '학습 주문 점수 분포 대비 백분위'로 바꾼 뒤 가중 평균한 값이다.
+        같은 묶음의 다른 주문과 무관하므로 주문 한 건만 채점해도 순위가 나온다
+        (3월 주별 평가: 묶음 내 순위와 AUC 차이 0.001 이하, outputs/review_percentile_rank.csv)."""
         df = prepare_orders(mask_future(orders, self._query_cutoff(orders, order_ids),
                                         keep_ids=order_ids, keep_col=self.decision_col))
         q = df.index[df["order_id"].isin(set(order_ids))]
@@ -109,7 +118,7 @@ class DelayRiskModel:
         out = pd.DataFrame({
             "order_id": df.loc[q, "order_id"].values,
             "scenario": self.scenario,
-            "risk_rank_pct": ensemble_score(p_lgb, p_surv, self.scenario) if len(q) > 1 else np.nan,
+            "risk_rank_pct": self.rank_pct(p_lgb, p_surv),
             "late_prob": p_surv,
             "lgb_prob": p_lgb,
             "estimated_delivery": df.loc[q, "order_estimated_delivery_date"].dt.date.values,
@@ -118,7 +127,11 @@ class DelayRiskModel:
         }, index=q)
         if reasons:
             out["top_reasons"] = self.explain(XS.loc[q])
-        return out.sort_values("late_prob" if len(q) == 1 else "risk_rank_pct", ascending=False)
+        return out.sort_values("risk_rank_pct", ascending=False)
+
+    def rank_pct(self, p_lgb, p_surv):
+        w = config.ENSEMBLE_LGB_WEIGHT[self.scenario]
+        return w * percentile_of(self.ref_lgb_, p_lgb) + (1 - w) * percentile_of(self.ref_surv_, p_surv)
 
     def predict_in_transit(self, orders: pd.DataFrame, as_of) -> pd.DataFrame:
         """as_of 시점에 아직 배송 중인 주문을 재평가: P(지연 | 지금까지 미수령) = S(τ) / S(경과시간).
@@ -177,6 +190,14 @@ class DelayRiskModel:
         if obj.get("version") != MODEL_VERSION:
             raise ValueError(f"모델 버전 불일치: {obj.get('version')} != {MODEL_VERSION}")
         return obj["model"]
+
+
+def percentile_of(ref_sorted, x):
+    """정렬된 기준 점수 분포 대비 백분위 (0~1, 같은 값은 중간 순위)."""
+    x = np.asarray(x, dtype=float)
+    lo = np.searchsorted(ref_sorted, x, side="left")
+    hi = np.searchsorted(ref_sorted, x, side="right")
+    return (lo + hi) / 2 / len(ref_sorted)
 
 
 def mask_future(orders: pd.DataFrame, cutoff, keep_ids=(), keep_col=None) -> pd.DataFrame:
