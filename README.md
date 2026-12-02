@@ -61,7 +61,7 @@ python scripts/09_demand_sensitivity.py       # 약속 연장의 수요 반응 �
 python scripts/10_regime_recalibration.py     # 국면 전환기 수준 보정 재실험 (축소·게이트·시간 절편, ~10초)
 python scripts/11_review_checks.py            # 검토 대응: 단순 기준 모델, 백분위 순위, 운영 효과 시나리오, 같은 정시율 비교 (~1분)
 python -m pytest -q                   # 테스트 25개 (대회 데이터 없으면 누수 테스트는 자동 건너뜀)
-# 또는 한 번에: make all
+# 또는 한 번에: make all   (새 가상환경 + requirements-lock.txt 로 처음부터 실행해 약 13분, 결과 CSV 49개가 저장소 수치와 일치함을 확인 — 2026-12-02)
 
 # 운영용 CLI
 python scripts/predict.py train --data data/raw/PKNU_2026_logistics.csv --as-of 2018-03-12 --scenario B --model models/B.joblib
