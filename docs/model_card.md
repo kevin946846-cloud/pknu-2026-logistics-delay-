@@ -1,4 +1,4 @@
-# 모델 카드 — 배송 지연 위험 모델 (DelayRiskModel v1.1) + 약속일 엔진 (PromiseEngine)
+# 모델 카드 — 배송 지연 위험 모델 (DelayRiskModel) + 약속일 엔진 (PromiseEngine)
 
 > 형식: Mitchell et al. (2019) *Model Cards for Model Reporting*을 따름. 수치 근거는 [report.md](report.md).
 
@@ -12,7 +12,7 @@
 | 구성 | LightGBM(분류) + XGBoost AFT 생존 모델(배송 소요시간 분포)의 순위 가중 평균. 확률·안내일은 생존 모델 |
 | 코드 | `src/pipeline.py` (`DelayRiskModel`), CLI `scripts/predict.py`, 일일 목록 `scripts/04_watchlist.py` |
 | 약속일 엔진 | `src/promise.py`의 `PromiseEngine`: 구매 시점 생존 모델 분위 + 적응형 컨포멀 추론으로 목표 정시율(기본 90%)을 지키는 약속일. CLI `predict.py promise` (보고서 §5, [literature.md](literature.md)) |
-| 버전 | 1.1 (2026-12, 모델 파일 버전 0.7) |
+| 버전 | 분석·문서 v1.3 (2026-12-03), 모델 파일 버전 0.8 (`src/pipeline.py` `MODEL_VERSION`) |
 
 ## 2. 사용 범위
 

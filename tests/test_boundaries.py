@@ -90,3 +90,9 @@ def test_weekly_train_and_eval_do_not_overlap():
         assert not (tr & wk).any()
         assert (df.loc[tr, "order_purchase_timestamp"] < pd.Timestamp(s)).all()
         assert (df.loc[tr, "order_estimated_delivery_date"] < pd.Timestamp(s).normalize()).all()  # 라벨 확정
+
+
+def test_model_card_version_matches_code():
+    from src.pipeline import MODEL_VERSION
+    card = (Path(__file__).resolve().parents[1] / "docs" / "model_card.md").read_text(encoding="utf-8")
+    assert f"모델 파일 버전 {MODEL_VERSION}" in card

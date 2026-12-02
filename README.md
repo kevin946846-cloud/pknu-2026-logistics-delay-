@@ -6,7 +6,9 @@ Olist 주문·배송 데이터(2018-01 ~ 2018-03, 20,627건)로 **배송 예정�
 📊 **발표 자료: [docs/배송지연예측_발표자료.pptx](docs/배송지연예측_발표자료.pptx)** (20장, 생성 스크립트 `slides/`)  
 🌐 **English code review guide: [docs/code_review_guide_en.md](docs/code_review_guide_en.md)**
 
-## 핵심 결과 (v1.2, 2018년 3월 테스트, 매주 재학습)
+## 핵심 결과 (v1.3, 2018년 3월 테스트, 매주 재학습)
+
+> 버전: 분석·문서 v1.3 · 모델 파일 0.8 (`src/pipeline.py` `MODEL_VERSION`, [모델 카드](docs/model_card.md)와 동일)
 
 > **미래 기간 검증 (v1.3)**: 원본 Olist 공개 데이터로 같은 원천의 처음 보는 기간(2018년 4~8월 21주)에 같은 모델을 재튜닝 없이 적용 (다른 회사 데이터의 독립 검증은 아님) → B 주별 ROC-AUC **0.810** (경로 규칙 0.600), 21주 중 20주 규칙보다 높음 — [보고서 §2.10](docs/report.md)
 >

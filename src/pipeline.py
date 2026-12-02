@@ -32,7 +32,7 @@ DRIFT = ("orders_prev_7d", "orders_prev_7d_to_customer_state")
 LGB_SETS = {"A": dict(realtime=False, drop=DRIFT), "B": dict(realtime=True, drop=DRIFT)}
 SURV_SET = dict(realtime=False, drop=DRIFT)
 NOT_YET = pd.Timestamp("2100-01-01")  # 아직 일어나지 않은 사건의 자리표시
-MODEL_VERSION = "0.8"
+MODEL_VERSION = "0.8"  # 저장 파일 호환 버전. docs/model_card.md 와 같아야 함 (tests/test_boundaries.py 검사)
 
 
 def prepare_orders(orders: pd.DataFrame) -> pd.DataFrame:
