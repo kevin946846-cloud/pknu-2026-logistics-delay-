@@ -88,6 +88,11 @@ def checks():
         ("9쪽", "앙상블 − LightGBM B AUC +0.015 [0.008, 0.023]", "robust_bootstrap_pairs.csv", "B, auc",
          f"{bp['diff']:+.3f} [{bp['ci_low']:.3f}, {bp['ci_high']:.3f}]"),
     ]
+    if (SRC / "value_weighted_gate.csv").exists():
+        vg = r("value_weighted_gate.csv")
+        v = vg[(vg["정렬 기준"] == "앙상블 백분위 × 금액") & (vg["점검 비율"] == "10%")].iloc[0]
+        rows.append(("12쪽·A14", "금액순 대비 +6.4%p [4.0, 9.6]", "value_weighted_gate.csv", "B, 3월, 상위 10%",
+                     f"{v['VALUE_ONLY 대비 %p']:+.1f} [{v['95% 하한']}, {v['95% 상한']}]"))
     if (SRC / "review_segment_models.csv").exists():
         sg = r("review_segment_models.csv").set_index("value")
         rows.append(("11쪽", "SP 고객 앙상블 0.646 / 규칙 0.605", "review_segment_models.csv", "B, 3월",

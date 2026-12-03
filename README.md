@@ -3,7 +3,7 @@
 Olist 주문·배송 데이터(2018-01 ~ 2018-03, 20,627건)로 **배송 예정일을 넘길 주문을 사전에 예측**하고, 지연 조건을 분석해 **사전 대응 방안과 그 효과**를 제시합니다.
 
 📄 **분석 보고서: [docs/report.md](docs/report.md)**  
-📊 **발표 자료: [docs/배송지연예측_발표자료.pptx](docs/배송지연예측_발표자료.pptx)** (본문 20장 + 부록 13장, 생성 스크립트 `slides/`)  
+📊 **발표 자료: [docs/배송지연예측_발표자료.pptx](docs/배송지연예측_발표자료.pptx)** (본문 20장 + 부록 14장, 생성 스크립트 `slides/`)  
 🌐 **English code review guide: [docs/code_review_guide_en.md](docs/code_review_guide_en.md)**
 
 ## 빠른 실행 (Windows / macOS / Linux 공용, `make` 불필요)
@@ -153,6 +153,7 @@ streamlit run app/streamlit_app.py
 │   ├── 15_counterfactual_dag.py     # 인과 그래프(DAG) 기반 반사실: 약속 단축·운송 정체 효과
 │   ├── 16_deep_baseline.py          # (선택) 최신 딥러닝 비교: FT-Transformer, 같은 입력·분할·지표
 │   ├── 17_segment_models.py         # 세그먼트 안 모델별 AUC (지역 가르기만의 효과인지 점검)
+│   ├── 18_value_weighted.py         # 금액 가중 노출 기준: 금액순 정렬(VALUE_ONLY) 대비 검증
 │   ├── 00_fetch_olist.sh            # (선택) 원본 Olist 공개 데이터 받기
 │   └── predict.py                   # 운영용 CLI (train / score / in-transit / promise)
 ├── src/

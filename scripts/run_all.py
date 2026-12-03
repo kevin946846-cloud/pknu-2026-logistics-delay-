@@ -23,6 +23,7 @@ FULL = [
     ["scripts/10_regime_recalibration.py"],
     ["scripts/11_review_checks.py", "--rerun"],
     ["scripts/17_segment_models.py"],
+    ["scripts/18_value_weighted.py"],
     ["scripts/12_export_results.py"],
     ["-m", "pytest", "-q"],
 ]

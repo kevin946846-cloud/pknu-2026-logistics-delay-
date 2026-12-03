@@ -23,6 +23,7 @@
 | 18쪽·A6     | 기본 시나리오 가중 λ 0.56, 순효과 +1.6% / −0.2%        | demand_lambda_scenarios.csv          | 기본, CM 25%                  | 0.56, +1.6% / -0.2%     |
 | 13·15쪽     | 배송 중 재평가 AUC 0.715 → 0.826                  | monitor_in_transit.csv               | B, 3/19 → 3/26              | 0.715 → 0.826           |
 | 9쪽         | 앙상블 − LightGBM B AUC +0.015 [0.008, 0.023]  | robust_bootstrap_pairs.csv           | B, auc                      | +0.015 [0.008, 0.023]   |
+| 12쪽·A14    | 금액순 대비 +6.4%p [4.0, 9.6]                    | value_weighted_gate.csv              | B, 3월, 상위 10%               | +6.4 [4.0, 9.6]         |
 | 11쪽        | SP 고객 앙상블 0.646 / 규칙 0.605                  | review_segment_models.csv            | B, 3월                       | 0.646 / 0.605           |
 | A11        | DAG 반사실 (교차적합) 3월 약속 +6.7 / 정체 +5.2%p       | dag_crossfit.csv                     | 3월, crossfit_pp             | +6.7 / +5.2             |
 | A12        | FT-Transformer 주별 ROC-AUC (시드 3개 평균) A / B  | deep_baseline.csv                    | 3월 매주 재학습                   | 0.682 / 0.695           |
@@ -37,8 +38,8 @@
 | 파일                                   |   행 수 | SHA-256          |
 |:-------------------------------------|------:|:-----------------|
 | ablation.csv                         |     8 | f99deb00ca28c1e1 |
-| condition_tables.xlsx                |       | 86669e99e5b7201e |
-| cv_results.csv                       |    54 | d36e45cb3f6f613f |
+| condition_tables.xlsx                |       | 1e1ad935105607ba |
+| cv_results.csv                       |    54 | fe5f5762a05b8e32 |
 | dag_counterfactual.csv               |    16 | 09a6bb8f2b2c0cbf |
 | dag_crossfit.csv                     |    16 | f31790a7c2b25f23 |
 | dag_policy_fit.json                  |       | 8881d140b1f74caf |
@@ -81,7 +82,7 @@
 | regime_recalibration_verdict.csv     |    10 | cc5981aeafe77107 |
 | review_handover_speed.csv            |    10 | bf42c75cf5df351c |
 | review_levers.csv                    |     8 | 50311c27f0a33c4a |
-| review_log.txt                       |       | c34f5470e58fa63b |
+| review_log.txt                       |       | 945097c63002cc06 |
 | review_oracle.csv                    |    10 | b084d7a342506cb3 |
 | review_percentile_daily_share.csv    |    35 | 39f56004ea39718e |
 | review_percentile_rank.csv           |     6 | f362035f425c0463 |
@@ -106,8 +107,10 @@
 | shap_importance_A.csv                |    31 | 1765e9d7eb89f506 |
 | shap_importance_B.csv                |    55 | c5ea52f2b2fe3096 |
 | summary.json                         |       | 17f446e5448079be |
-| test_results.csv                     |    26 | bdf217aff2a4900c |
+| test_results.csv                     |    26 | 1d745aa3e826fb3e |
 | train_log.txt                        |       | d2cd296c903a254d |
+| value_weighted_capture.csv           |     6 | c31bc50f16ff3500 |
+| value_weighted_gate.csv              |    12 | d6080c28942cc6fe |
 | watchlist_log.txt                    |       | 3edcb402d4259496 |
 | weekly_expected_late_B.csv           |     4 | 92aeb8f661b754be |
 
