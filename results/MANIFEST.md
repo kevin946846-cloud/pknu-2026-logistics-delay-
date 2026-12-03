@@ -23,6 +23,8 @@
 | 18쪽·A6     | 기본 시나리오 가중 λ 0.56, 순효과 +1.6% / −0.2%        | demand_lambda_scenarios.csv          | 기본, CM 25%                  | 0.56, +1.6% / -0.2%     |
 | 13·15쪽     | 배송 중 재평가 AUC 0.715 → 0.826                  | monitor_in_transit.csv               | B, 3/19 → 3/26              | 0.715 → 0.826           |
 | 9쪽         | 앙상블 − LightGBM B AUC +0.015 [0.008, 0.023]  | robust_bootstrap_pairs.csv           | B, auc                      | +0.015 [0.008, 0.023]   |
+| A15        | 생존 분포 80%·90% 분위 포함률 77%·89%                | survival_quantile_coverage.csv       | B, 3월                       | 77.1% · 88.9%           |
+| A11·A15    | 지리 전체를 빼도 약속 효과 +1.0%p, 약 6.5배              | dag_sensitivity_summary.csv          | 3월                          | +1.0%p, 6.5배            |
 | 12쪽·A14    | 금액순 대비 +6.4%p [4.0, 9.6]                    | value_weighted_gate.csv              | B, 3월, 상위 10%               | +6.4 [4.0, 9.6]         |
 | 11쪽        | SP 고객 앙상블 0.646 / 규칙 0.605                  | review_segment_models.csv            | B, 3월                       | 0.646 / 0.605           |
 | A11        | DAG 반사실 (교차적합) 3월 약속 +6.7 / 정체 +5.2%p       | dag_crossfit.csv                     | 3월, crossfit_pp             | +6.7 / +5.2             |
@@ -43,6 +45,8 @@
 | dag_counterfactual.csv               |    16 | 09a6bb8f2b2c0cbf |
 | dag_crossfit.csv                     |    16 | f31790a7c2b25f23 |
 | dag_policy_fit.json                  |       | 8881d140b1f74caf |
+| dag_sensitivity.csv                  |    18 | 9347470264259195 |
+| dag_sensitivity_summary.csv          |     4 | 879f13b821d5ccda |
 | deep_baseline.csv                    |     6 | 0906c5a6a630fb0e |
 | deep_baseline_cv.csv                 |    18 | a205037f70d54f25 |
 | demand_break_even.csv                |    70 | d0d5a6d3ee5da518 |
@@ -77,6 +81,8 @@
 | policy_capture_curve.csv             |    40 | 3f62f01b54114ebb |
 | policy_eta_revision.csv              |    60 | 67d6aa50fd443c30 |
 | policy_log.txt                       |       | 4a33df9b8dea01bf |
+| promise_control.csv                  |    12 | 4d0563b078e5ed52 |
+| promise_control_weekly.csv           |    48 | 8f2f3a7719ed96fa |
 | regime_recalibration_cv.csv          |    36 | f9171050b4d278ca |
 | regime_recalibration_trace.csv       |   114 | 227f5e61e0cfd337 |
 | regime_recalibration_verdict.csv     |    10 | cc5981aeafe77107 |
@@ -104,9 +110,15 @@
 | robust_segments.csv                  |    28 | 01a95f15c871a3c1 |
 | robust_survival_ablation.csv         |     6 | 175881141673f823 |
 | robust_weekly_series.csv             |    16 | 438925fb4fbb214f |
+| sequential_monitor.csv               |     3 | 9f943179e6ede34c |
+| sequential_monitor_path.csv          |   141 | 825fb11cf6b90d42 |
 | shap_importance_A.csv                |    31 | 1765e9d7eb89f506 |
 | shap_importance_B.csv                |    55 | c5ea52f2b2fe3096 |
 | summary.json                         |       | 17f446e5448079be |
+| survival_dcal.csv                    |    20 | 10d17c57ef10b381 |
+| survival_dcal_bins.csv               |    40 | e29e88a2923b1d9a |
+| survival_quantile_coverage.csv       |    36 | cfc8c741f8f95d2a |
+| survival_stacking.csv                |    16 | 1870fef1b7cf7af8 |
 | test_results.csv                     |    26 | 1d745aa3e826fb3e |
 | train_log.txt                        |       | d2cd296c903a254d |
 | value_weighted_capture.csv           |     6 | c31bc50f16ff3500 |
