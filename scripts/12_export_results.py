@@ -101,7 +101,7 @@ def checks():
     if (SRC / "value_weighted_gate.csv").exists():
         vg = r("value_weighted_gate.csv")
         v = vg[(vg["정렬 기준"] == "앙상블 백분위 × 금액") & (vg["점검 비율"] == "10%")].iloc[0]
-        rows.append(("12쪽·A14", "금액순 대비 +6.4%p [4.0, 9.6]", "value_weighted_gate.csv", "B, 3월, 상위 10%",
+        rows.append(("A14", "금액순 대비 +6.4%p [4.0, 9.6]", "value_weighted_gate.csv", "B, 3월, 상위 10%",
                      f"{v['VALUE_ONLY 대비 %p']:+.1f} [{v['95% 하한']}, {v['95% 상한']}]"))
     if (SRC / "review_segment_models.csv").exists():
         sg = r("review_segment_models.csv").set_index("value")

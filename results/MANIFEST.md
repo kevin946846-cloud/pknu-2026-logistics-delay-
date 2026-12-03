@@ -25,7 +25,7 @@
 | 9쪽         | 앙상블 − LightGBM B AUC +0.015 [0.008, 0.023]  | robust_bootstrap_pairs.csv           | B, auc                      | +0.015 [0.008, 0.023]   |
 | A15        | 생존 분포 80%·90% 분위 포함률 77%·89%                | survival_quantile_coverage.csv       | B, 3월                       | 77.1% · 88.9%           |
 | A11·A15    | 지리 전체를 빼도 약속 효과 +1.0%p, 약 6.5배              | dag_sensitivity_summary.csv          | 3월                          | +1.0%p, 6.5배            |
-| 12쪽·A14    | 금액순 대비 +6.4%p [4.0, 9.6]                    | value_weighted_gate.csv              | B, 3월, 상위 10%               | +6.4 [4.0, 9.6]         |
+| A14        | 금액순 대비 +6.4%p [4.0, 9.6]                    | value_weighted_gate.csv              | B, 3월, 상위 10%               | +6.4 [4.0, 9.6]         |
 | 11쪽        | SP 고객 앙상블 0.646 / 규칙 0.605                  | review_segment_models.csv            | B, 3월                       | 0.646 / 0.605           |
 | A11        | DAG 반사실 (교차적합) 3월 약속 +6.7 / 정체 +5.2%p       | dag_crossfit.csv                     | 3월, crossfit_pp             | +6.7 / +5.2             |
 | A12        | FT-Transformer 주별 ROC-AUC (시드 3개 평균) A / B  | deep_baseline.csv                    | 3월 매주 재학습                   | 0.682 / 0.695           |

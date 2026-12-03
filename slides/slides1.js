@@ -21,12 +21,12 @@ function summary(pres) {
   const s = frame(pres, {
     num: "요약", section: "한 장짜리 답", title: "과제의 세 질문에 대한 답", page: 2,
     msg: msg([{ b: "아직 도착하지 않은 주문까지 학습" }, "해서, 늦을 주문을 미리 찾고 원인을 나누고 약속일을 다시 정했습니다"]),
-    notes: "과제의 세 질문에 대한 답을 한 장에 모았습니다. 첫째, 어떤 주문이 늦을지입니다. 물류 인계 직후 주별 ROC-AUC 0.753이고, 매주 상위 10%를 점검하면 그 안의 51.5%가 실제 지연입니다. 무작위로 고르면 19%입니다. 0.753이 다른 팀보다 낮아 보일 수 있지만, 시간 순서를 지켜 그날 알 수 있는 정보만 쓴 값입니다. 같은 앙상블을 미래 정보로 학습한 운영 불가능한 상한이 0.760이라, 상한의 99% 수준입니다. 또 대회 데이터의 원본 공개 데이터로 처음 보는 4월부터 8월까지 21주를 재튜닝 없이 돌려도 0.810으로 유지됐습니다. 판단을 돕기 위해 한 문장으로 정리하면, 상위 10%를 점검하면 무작위보다 지연을 2.8배, 경로 규칙보다 1.5배 더 찾고, 그 주문을 평소 운송 속도로 당기면 지연의 약 3분의 1을 막을 수 있습니다. 이 마지막 숫자는 A/B 테스트 전의 상한입니다. 둘째, 왜 늦어졌는지입니다. 평균만 옮겨 보는 단순 분해로는 3월 지연 상승분 13.3%p 가운데 약속 기간 단축이 5.7%p, 운송 정체가 3.2%p, 설명되지 않는 나머지가 4.3%p였습니다. 이와 별도로 가정을 명시한 인과 그래프 반사실을 교차적합으로 추정하면 약속 단축 6.7%p, 운송 정체 5.2%p입니다. 두 분석은 방법이 달라 숫자가 다르지만, 약속 단축이 정체와 비슷한 크기라는 결론은 같습니다. 셋째, 무엇을 바꿀지입니다. 같은 정시율에서 우리 약속 엔진은 Olist 예정일에 7일을 일괄로 더한 것보다 약속이 평균 2일 짧고, 가장 나쁜 권역의 정시율은 74%에서 90%가 됩니다. 이 모든 것의 바탕은 하나의 아이디어입니다. 아직 배송 중인 주문도 '지금까지 도착하지 않았다'는 정보로 학습하는 것입니다. 학습 표본만 이렇게 바꿔도 AUC가 0.670에서 0.715로 올랐고, 같은 배송시간 분포 하나에서 위험 점수, 배송 중 재평가, 약속일이 모두 나옵니다.",
+    notes: "과제의 세 질문에 대한 답을 한 장에 모았습니다. 첫째, 어떤 주문이 늦을지입니다. 물류 인계 직후 주별 ROC-AUC 0.753이고, 매주 상위 10%를 점검하면 그 안의 51.5%가 실제 지연입니다. 무작위로 고르면 19%입니다. 0.753이 다른 팀보다 낮아 보일 수 있지만, 시간 순서를 지켜 그날 알 수 있는 정보만 쓴 값입니다. 같은 앙상블을 미래 정보로 학습한 운영 불가능한 상한이 0.760이라, 상한의 99% 수준입니다. 또 대회 데이터의 원본 공개 데이터로 처음 보는 4월부터 8월까지 21주를 재튜닝 없이 돌려도 0.810으로 유지됐습니다. 판단을 돕기 위해 한 문장으로 정리하면, 상위 10%를 점검하면 무작위보다 지연을 2.8배, 경로 규칙보다 1.5배 더 찾고, 그 주문을 평소 운송 속도로 당기면 지연의 약 3분의 1을 막을 수 있습니다. 이 마지막 숫자는 A/B 테스트 전의 상한입니다. 둘째, 왜 늦어졌는지입니다. 평균만 옮겨 보는 단순 분해로는 3월 지연 상승분 13.3%p 가운데 약속 기간 단축이 5.7%p, 운송 정체가 3.2%p, 설명되지 않는 나머지가 4.3%p였습니다. 이와 별도로 가정을 명시한 인과 그래프 반사실을 교차적합으로 추정하면 약속 단축 6.7%p, 운송 정체 5.2%p입니다. 그래서 약속 단축의 몫을 5.7에서 6.7%p, 약 6%p로 묶어 말합니다. 방법이 달라 숫자는 조금 다르지만, 약속 단축이 정체와 비슷한 크기라는 결론은 같습니다. 셋째, 무엇을 바꿀지입니다. 같은 정시율에서 우리 약속 엔진은 Olist 예정일에 7일을 일괄로 더한 것보다 약속이 평균 2일 짧고, 가장 나쁜 권역의 정시율은 74%에서 90%가 됩니다. 이 모든 것의 바탕은 하나의 아이디어입니다. 아직 배송 중인 주문도 '지금까지 도착하지 않았다'는 정보로 학습하는 것입니다. 학습 표본만 이렇게 바꿔도 AUC가 0.670에서 0.715로 올랐고, 같은 배송시간 분포 하나에서 위험 점수, 배송 중 재평가, 약속일이 모두 나옵니다.",
   });
   const [r1, rh, r2] = rows([2.85, 0.62, 1.06]);
   const items = [
     ["예측", "어떤 주문이 늦을까", "0.753", "물류 인계 직후 주별 ROC-AUC\n같은 앙상블의 미래 정보 상한 0.760의 99%\n상위 10% 점검 시 51.5%가 실제 지연", "3월 평가, 4~8월 미래 기간 0.810 (9쪽, A9)"],
-    ["설명", "왜 늦어졌나", "+5.7%p", "평균 이동 분해, 3월 상승 13.3%p 중\n별도 분석인 DAG 교차적합으로는 +6.7%p", "둘 다 정체와 비슷한 크기 (3쪽, A11)"],
+    ["설명", "왜 늦어졌나", "약 6%p", "3월 지연 상승 13.3%p 중 약속 단축 몫\n(두 분석 5.7~6.7%p), 운송 정체와 비슷한 크기", "평균 이동 분해와 DAG 반사실 (3쪽, A11)"],
     ["실행", "무엇을 바꾸나", "2.0일 짧게", "같은 정시율에서 Olist +7일보다 짧은 약속\n가장 나쁜 권역 정시율 74.2%에서 89.7%로\nOlist 실제 예정일보다는 5.0일 김 (18쪽 손익)", "3월 백테스트, 현장 미검증 (13~18쪽)"],
   ];
   cols([1, 1, 1]).forEach((c, i) => {
@@ -71,7 +71,7 @@ function s3(pres) {
     { name: "약속 단축", labels: ["2월", "3월"], values: [1.5, 5.7] },
     { name: "운송 정체", labels: ["2월", "3월"], values: [2.8, 3.2] },
     { name: "설명 안 되는 나머지", labels: ["2월", "3월"], values: [4.1, 4.3] },
-  ], chartOpts({ x: b.x, y: b.y, w: b.w, h: b.h - 0.36, barDir: "col", barGrouping: "stacked", dataLabelFormatCode: "0.0", chartColors: ["DDE1E6", COL.blue, COL.gray, "F1F3F6"], showValue: true, dataLabelPosition: "ctr", dataLabelColor: COL.ink, dataLabelFontSize: 11, dataLabelFontBold: true, valAxisMaxVal: 20, valAxisMajorUnit: 5, barGapWidthPct: 60, legendFontSize: 10.5 }));
+  ], chartOpts({ x: b.x, y: b.y, w: b.w, h: b.h - 0.36, barDir: "bar", barGrouping: "stacked", dataLabelFormatCode: "0.0", chartColors: ["DDE1E6", COL.blue, COL.gray, "F1F3F6"], showValue: true, dataLabelPosition: "ctr", dataLabelColor: COL.ink, dataLabelFontSize: 11.5, dataLabelFontBold: true, valAxisMaxVal: 20, valAxisMajorUnit: 5, valAxisHidden: true, valGridLine: { style: "none" }, catAxisOrientation: "maxMin", catAxisLabelFontSize: 12, barGapWidthPct: 45, legendPos: "b", legendFontSize: 10.5 }));
   t(s, [{ text: "실제 지연율   ", options: { color: COL.mute } }, { text: "2월 14.1%,  3월 19.0%", options: { color: COL.navy, bold: true } }, { text: "  (1월 대비 +8.4, +13.3%p)", options: { color: COL.mute } }], { x: b.x, y: b.y + b.h - 0.3, w: b.w, h: 0.3, fontSize: 11.5, align: "center" });
 
   navyBox(pres, s, box(c1, r2), { label: "해석", body: ["나머지 약 4%p는 늦는 주문의 꼬리가 길어진 효과로, 그 자체가 정체의 증상입니다. 판매자 인계 시간은 3.5일에서 3.1일로 거의 그대로였으므로 ", { b: "대응의 중심은 예정일 산정 기준과 고객 안내입니다." }], size: 11.5 });
@@ -123,9 +123,9 @@ function s4(pres) {
     chartOpts({ x: hb.x, y: hb.y, w: hb.w, h: hb.h - 0.36, barDir: "col", chartColors: [COL.navy], showLegend: false, showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0", valAxisHidden: true, valGridLine: { style: "none" }, valAxisMaxVal: 34, barGapWidthPct: 45 }));
   t(s, "지연 중앙값 7일, 4일 이상 늦은 주문 76%. 날짜 기준 판정.", { x: hb.x, y: hb.y + hb.h - 0.3, w: hb.w, h: 0.3, fontSize: 11, color: COL.mute });
   // 외부 공개 데이터 고지 (대회 규정: 출처와 활용 방법 명시)
-  t(s, [{ text: "외부 공개 데이터  ", options: { bold: true, color: COL.sub } },
-        { text: "① 브라질 2018년 공휴일·임시 휴무일(연방 고시 Portaria MP nº 468/2017)로 영업일·공휴일 수 계산   ② 27개 주도 위경도로 거리 계산 (모든 모델 같은 입력)   ③ Olist 원본(Kaggle, CC BY-NC-SA 4.0)은 미래 기간 검증과 리뷰 영향 추정에만 사용 (부록 A9, A10)", options: { color: COL.mute } }],
-    { x: G.x0, y: 7.04, w: 10.3, h: 0.36, fontSize: 10, valign: "top" });
+  t(s, [{ text: "외부 공개 데이터  ", options: { bold: true, color: COL.navy } },
+        { text: "① 브라질 2018년 공휴일·임시 휴무일(연방 고시 Portaria MP nº 468/2017)로 영업일·공휴일 수 계산   ② 27개 주도 위경도로 거리 계산 (모든 모델 같은 입력)   ③ Olist 원본(Kaggle, CC BY-NC-SA 4.0)은 미래 기간 검증과 리뷰 영향 추정에만 사용 (부록 A9, A10)", options: { color: COL.sub } }],
+    { x: G.x0, y: 6.98, w: 10.6, h: 0.46, fontSize: 11, valign: "top" });
 }
 
 function s5(pres) {
