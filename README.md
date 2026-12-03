@@ -137,6 +137,7 @@ streamlit run app/streamlit_app.py
 │   ├── 14_business_impact.py        # (선택) 지연과 리뷰 점수·재구매, 파일럿 표본 크기
 │   ├── 15_counterfactual_dag.py     # 인과 그래프(DAG) 기반 반사실: 약속 단축·운송 정체 효과
 │   ├── 16_deep_baseline.py          # (선택) 최신 딥러닝 비교: FT-Transformer, 같은 입력·분할·지표
+│   ├── 17_segment_models.py         # 세그먼트 안 모델별 AUC (지역 가르기만의 효과인지 점검)
 │   ├── 00_fetch_olist.sh            # (선택) 원본 Olist 공개 데이터 받기
 │   └── predict.py                   # 운영용 CLI (train / score / in-transit / promise)
 ├── src/

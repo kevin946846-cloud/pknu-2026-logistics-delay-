@@ -28,6 +28,7 @@ dag:
 	$(PY) scripts/15_counterfactual_dag.py
 	$(PY) scripts/12_export_results.py
 results: review
+	$(PY) scripts/17_segment_models.py
 	$(PY) scripts/12_export_results.py
 # 외부 검증 (선택): 원본 Olist 공개 데이터 필요 → bash scripts/00_fetch_olist.sh
 external:

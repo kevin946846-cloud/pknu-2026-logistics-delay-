@@ -88,6 +88,10 @@ def checks():
         ("9쪽", "앙상블 − LightGBM B AUC +0.015 [0.008, 0.023]", "robust_bootstrap_pairs.csv", "B, auc",
          f"{bp['diff']:+.3f} [{bp['ci_low']:.3f}, {bp['ci_high']:.3f}]"),
     ]
+    if (SRC / "review_segment_models.csv").exists():
+        sg = r("review_segment_models.csv").set_index("value")
+        rows.append(("11쪽", "SP 고객 앙상블 0.646 / 규칙 0.605", "review_segment_models.csv", "B, 3월",
+                     f"{sg.loc['SP', '앙상블']:.3f} / {sg.loc['SP', '경로 규칙']:.3f}"))
     if (SRC / "dag_counterfactual.csv").exists():
         dg = r("dag_crossfit.csv").set_index(["month", "quantity"])
         rows.append(("A11", "DAG 반사실 (교차적합) 3월 약속 +6.7 / 정체 +5.2%p", "dag_crossfit.csv", "3월, crossfit_pp",

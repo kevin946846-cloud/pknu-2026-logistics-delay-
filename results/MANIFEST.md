@@ -23,6 +23,7 @@
 | 18쪽·A6     | 기본 시나리오 가중 λ 0.56, 순효과 +1.6% / −0.2%        | demand_lambda_scenarios.csv          | 기본, CM 25%                  | 0.56, +1.6% / -0.2%     |
 | 13·15쪽     | 배송 중 재평가 AUC 0.715 → 0.826                  | monitor_in_transit.csv               | B, 3/19 → 3/26              | 0.715 → 0.826           |
 | 9쪽         | 앙상블 − LightGBM B AUC +0.015 [0.008, 0.023]  | robust_bootstrap_pairs.csv           | B, auc                      | +0.015 [0.008, 0.023]   |
+| 11쪽        | SP 고객 앙상블 0.646 / 규칙 0.605                  | review_segment_models.csv            | B, 3월                       | 0.646 / 0.605           |
 | A11        | DAG 반사실 (교차적합) 3월 약속 +6.7 / 정체 +5.2%p       | dag_crossfit.csv                     | 3월, crossfit_pp             | +6.7 / +5.2             |
 | A12        | FT-Transformer 주별 ROC-AUC (시드 3개 평균) A / B  | deep_baseline.csv                    | 3월 매주 재학습                   | 0.682 / 0.695           |
 | 2·9·19쪽·A9 | 4~8월 미래 기간 검증 B 앙상블 0.810 / 경로 규칙 0.600     | ext_validation.csv                   | 2018-04~08, B               | 0.810 / 0.600           |
@@ -88,6 +89,7 @@
 | review_promise_weekly.csv            |     5 | d20166c5ebff777c |
 | review_rescue.csv                    |    18 | 4efd648bedff91e9 |
 | review_rescue_ranking.csv            |     5 | d1237f0f14985698 |
+| review_segment_models.csv            |    10 | 97bdb4301c7d6ec2 |
 | review_simple_baseline.csv           |     4 | ef1992e1a08ea79d |
 | review_simple_baseline_cv.csv        |    12 | f7c1c04a4459ddfe |
 | review_weekly_calibration.csv        |    10 | 02c1930aca4f1595 |
