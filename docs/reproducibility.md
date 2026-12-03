@@ -62,6 +62,7 @@ DAG(시간)와 FT-Transformer(선택 의존성 jax)는 `make all`에서 뺐습�
 pip install -r requirements-lock.txt
 # data/raw/PKNU_2026_logistics.csv 를 둔 뒤
 make all                      # 01~12 스크립트 + 테스트, 약 13분
+python scripts/run_all.py     # make 없는 환경(Windows)용, 같은 순서. 2026-12-03 실행: 12단계 9.7분, 33 passed, 대조표 값 전부 동일 (차이는 1e-16 부동소수점뿐)
 cat results/MANIFEST.md       # 발표 숫자 대조표
 python -m pytest -q -rs       # 33 passed, 건너뛴 테스트 없음
 ```
