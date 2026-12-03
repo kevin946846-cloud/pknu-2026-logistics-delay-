@@ -367,20 +367,30 @@ def soft_miss_estimate(issued, deliv, day, sigma, window_days=14):
     return float(np.mean(vals)) if vals else None
 
 
-def backtest_engine(orders, start, end, refit_weekday=0, soft_feedback_gamma="config", detail=False, **engine_kwargs):
+def backtest_engine(orders, start, end, refit_weekday=0, soft_feedback_gamma="config", detail=False,
+                    pid_kappa=0.0, gamma_experts=None, carry_alpha=False, **engine_kwargs):
     """운영 그대로의 백테스트: refit_weekday(월요일)마다 재학습, 그 외 날은 매일 갱신.
     soft_feedback_gamma=None 이면 그날 확정된 '발행 약속' 결과로 ACI 갱신(원형),
     값이 있으면 최근 약속들의 현재 추정 지연 비율(soft_miss_estimate)로 갱신. 기본은 config 설정.
-    detail=True 이면 (요약 dict, 주문별 DataFrame[약속 일수·Olist 약속 일수·지연 여부·권역]) 을 돌려준다."""
+    detail=True 이면 (요약 dict, 주문별 DataFrame[약속 일수·Olist 약속 일수·지연 여부·권역]) 을 돌려준다.
+    확장 실험(scripts/20_promise_control.py, 기본값이면 기존과 같음):
+      pid_kappa > 0 : 오차 변화량 항을 더한 PI 제어 (Angelopoulos 외 2023, Conformal PID 의 속도형)
+                      α ← α + γ·e_t + κ·(e_t − e_{t−1}),  e_t = α* − 추정 지연 비율
+      gamma_experts : 학습률 여러 개로 α 를 따로 갱신하고 평균 (AgACI/DtACI 의 단순형, Zaffran 외 2022)
+      carry_alpha   : 월요일 재학습 때 α 를 과거 확정 결과로 다시 데우지 않고, 직전까지의 빠른 피드백 α 를 이어감"""
     if soft_feedback_gamma == "config":
         soft_feedback_gamma = config.PROMISE_SOFT_GAMMA if config.PROMISE_FEEDBACK == "soft" else None
     from .data import add_label
     df = add_label(orders.copy())
     deliv = df.set_index("order_id")["order_delivered_customer_date"].dt.normalize()
     issued, eng = [], None
+    prev_err, experts = None, None
     for day in pd.date_range(start, pd.Timestamp(end) - pd.Timedelta(1, unit="D"), freq="D"):
         if eng is None or day.dayofweek == refit_weekday:
+            prev_alpha = eng.alpha_ if (carry_alpha and eng is not None) else None
             eng = PromiseEngine(**engine_kwargs).fit(orders, day)
+            if prev_alpha is not None:
+                eng.alpha_ = prev_alpha
         elif soft_feedback_gamma is None:
             eng.update([int(deliv[r[0]] > r[1]) for r in issued
                         if (deliv[r[0]] if deliv[r[0]] <= r[1] else r[1] + pd.Timedelta(1, unit="D")) == day])
@@ -388,7 +398,16 @@ def backtest_engine(orders, start, end, refit_weekday=0, soft_feedback_gamma="co
             est = soft_miss_estimate(issued, deliv, day, eng.sigma_, config.PROMISE_SOFT_WINDOW_DAYS)
             if est is not None:
                 lo, hi = config.PROMISE_Q_BOUNDS
-                eng.alpha_ = float(np.clip(eng.alpha_ + soft_feedback_gamma * ((1 - eng.target) - est), 1 - hi, 1 - lo))
+                err = (1 - eng.target) - est
+                if gamma_experts:
+                    if experts is None:  # 재학습 뒤에도 전문가 상태는 이어간다
+                        experts = [eng.alpha_] * len(gamma_experts)
+                    experts = [float(np.clip(a + g * err, 1 - hi, 1 - lo)) for a, g in zip(experts, gamma_experts)]
+                    eng.alpha_ = float(np.mean(experts))
+                else:
+                    step = soft_feedback_gamma * err + (pid_kappa * (err - prev_err) if prev_err is not None else 0.0)
+                    eng.alpha_ = float(np.clip(eng.alpha_ + step, 1 - hi, 1 - lo))
+                prev_err = err
         ids = eng.orders_purchased_on(orders, day)
         if len(ids):
             out = eng.promise(orders, ids)

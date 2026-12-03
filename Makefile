@@ -1,7 +1,7 @@
 # 전체 재현: make all  (대회 데이터를 data/raw/PKNU_2026_logistics.csv 에 둔 뒤)
 PY ?= python
 
-.PHONY: all eda train policy robust monitor lit demand regime review dag results external deep watchlist app test lint clean
+.PHONY: all eda train policy robust monitor lit demand regime review dag results extra promise-control external deep watchlist app test lint clean
 
 all: eda train policy robust monitor lit demand regime review results test
 
@@ -36,6 +36,15 @@ external:
 	$(PY) scripts/13_external_validation.py
 	$(PY) scripts/14_business_impact.py
 	$(PY) scripts/12_export_results.py
+# 추가 검증 (부록 A15): 약 5분. 약속 엔진 제어 확장은 약 25분이라 따로
+extra: train
+	$(PY) scripts/19_survival_calibration.py
+	$(PY) scripts/21_dag_sensitivity.py
+	$(PY) scripts/22_survival_stacking.py
+	$(PY) scripts/23_sequential_monitor.py
+	$(PY) scripts/12_export_results.py
+promise-control:
+	$(PY) scripts/20_promise_control.py
 # 최신 딥러닝 비교 (선택): pip install "jax[cpu]" optax
 deep: train
 	$(PY) scripts/16_deep_baseline.py

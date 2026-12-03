@@ -88,6 +88,16 @@ def checks():
         ("9쪽", "앙상블 − LightGBM B AUC +0.015 [0.008, 0.023]", "robust_bootstrap_pairs.csv", "B, auc",
          f"{bp['diff']:+.3f} [{bp['ci_low']:.3f}, {bp['ci_high']:.3f}]"),
     ]
+    if (SRC / "survival_quantile_coverage.csv").exists():
+        qc = r("survival_quantile_coverage.csv")
+        q = qc[(qc["시나리오"] == "B") & (qc["기간"] == "3월")].set_index("명목 분위")["실제 포함률"]
+        rows.append(("A15", "생존 분포 80%·90% 분위 포함률 77%·89%", "survival_quantile_coverage.csv", "B, 3월",
+                     f"{q.loc[0.8]:.1%} · {q.loc[0.9]:.1%}"))
+    if (SRC / "dag_sensitivity_summary.csv").exists():
+        ds = r("dag_sensitivity_summary.csv")
+        d = ds[(ds["월"] == "3월") & (ds["효과"] == "약속 단축")].iloc[0]
+        rows.append(("A11·A15", "지리 전체를 빼도 약속 효과 +1.0%p, 약 6.5배", "dag_sensitivity_summary.csv", "3월",
+                     f"{d['지리 전체를 뺄 때 변화 %p']:+.1f}%p, {d['본문 추정 %p'] / abs(d['지리 전체를 뺄 때 변화 %p']):.1f}배"))
     if (SRC / "value_weighted_gate.csv").exists():
         vg = r("value_weighted_gate.csv")
         v = vg[(vg["정렬 기준"] == "앙상블 백분위 × 금액") & (vg["점검 비율"] == "10%")].iloc[0]

@@ -3,7 +3,7 @@
 Olist 주문·배송 데이터(2018-01 ~ 2018-03, 20,627건)로 **배송 예정일을 넘길 주문을 사전에 예측**하고, 지연 조건을 분석해 **사전 대응 방안과 그 효과**를 제시합니다.
 
 📄 **분석 보고서: [docs/report.md](docs/report.md)**  
-📊 **발표 자료: [docs/배송지연예측_발표자료.pptx](docs/배송지연예측_발표자료.pptx)** (본문 20장 + 부록 14장, 생성 스크립트 `slides/`)  
+📊 **발표 자료: [docs/배송지연예측_발표자료.pptx](docs/배송지연예측_발표자료.pptx)** (본문 20장 + 부록 15장, 생성 스크립트 `slides/`)  
 🌐 **English code review guide: [docs/code_review_guide_en.md](docs/code_review_guide_en.md)**
 
 ## 빠른 실행 (Windows / macOS / Linux 공용, `make` 불필요)
@@ -154,6 +154,11 @@ streamlit run app/streamlit_app.py
 │   ├── 16_deep_baseline.py          # (선택) 최신 딥러닝 비교: FT-Transformer, 같은 입력·분할·지표
 │   ├── 17_segment_models.py         # 세그먼트 안 모델별 AUC (지역 가르기만의 효과인지 점검)
 │   ├── 18_value_weighted.py         # 금액 가중 노출 기준: 금액순 정렬(VALUE_ONLY) 대비 검증
+│   ├── 19_survival_calibration.py   # 생존 분포 전체 보정 (D-Calibration, 분위 포함률)
+│   ├── 20_promise_control.py        # (선택, 약 25분) 약속 엔진 PID 제어·학습률 평균 (기각 기록)
+│   ├── 21_dag_sensitivity.py        # DAG 반사실 관측 변수 벤치마크 (숨은 교란 민감도)
+│   ├── 22_survival_stacking.py      # LightGBM 생존 스태킹 (배송 중 주문 활용, 기각 기록)
+│   ├── 23_sequential_monitor.py     # 시간 균일 신뢰 수열 감시 vs 주별 비율 규칙
 │   ├── 00_fetch_olist.sh            # (선택) 원본 Olist 공개 데이터 받기
 │   └── predict.py                   # 운영용 CLI (train / score / in-transit / promise)
 ├── src/
