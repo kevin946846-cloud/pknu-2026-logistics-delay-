@@ -97,13 +97,13 @@ function s4(pres) {
   circle(pres, s, xs[1] - 0.17, ly + 0.25, "A", 0.34);
   circle(pres, s, xs[2] - 0.17, ly + 0.25, "B", 0.34);
   const items = [
-    ["A  결제 승인 직후", "주문과 상품 정보, 판매자와 고객 지역, 예정일, 운임, 공휴일 (외부 데이터)", COL.navy],
-    ["B  물류 인계 직후", "A의 정보에 인계 시각과 최근 14일 동안 확정된 같은 경로 주문의 실적을 더함", COL.navy],
-    ["수령 시각", "라벨을 만들 때만 쓰고, 어떤 경우에도 피처로 쓰지 않음", COL.red],
+    ["A  결제 승인 직후", "주문과 상품 정보, 판매자와 고객 지역, 예정일, 운임, 공휴일 (외부 데이터)", COL.navy, "조치: 판매자 출고 독촉, 사전 안내"],
+    ["B  물류 인계 직후", "A의 정보에 인계 시각과 최근 14일 동안 확정된 같은 경로 주문의 실적을 더함", COL.navy, "조치: 운송 우선 처리, 사전 안내"],
+    ["수령 시각", "라벨을 만들 때만 쓰고, 어떤 경우에도 피처로 쓰지 않음", COL.red, ""],
   ];
-  items.forEach(([h, b, c], i) => {
+  items.forEach(([h, b, c, act], i) => {
     const y = a.y + 1.3 + i * 0.8;
-    t(s, h, { x: a.x, y, w: a.w, h: 0.3, fontSize: 12.5, bold: true, color: c });
+    t(s, [{ text: h, options: { bold: true, color: c } }, { text: act ? "     " + act : "", options: { color: COL.sub, bold: true } }], { x: a.x, y, w: a.w, h: 0.3, fontSize: 12.5 });
     t(s, b, { x: a.x, y: y + 0.32, w: a.w, h: 0.44, fontSize: 12, color: COL.ink });
   });
   s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: a.x, y: a.y + a.h - 0.55, w: a.w, h: 0.55, fill: { color: COL.fillB }, line: { color: COL.fillB, width: 0 }, rectRadius: 0.05 });
