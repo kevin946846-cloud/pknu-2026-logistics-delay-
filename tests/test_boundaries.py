@@ -96,3 +96,14 @@ def test_model_card_version_matches_code():
     from src.pipeline import MODEL_VERSION
     card = (Path(__file__).resolve().parents[1] / "docs" / "model_card.md").read_text(encoding="utf-8")
     assert f"모델 파일 버전 {MODEL_VERSION}" in card
+
+
+def test_model_selection_never_touches_test_period():
+    """2월 롤링 CV 폴드(모델·설정 선택)는 3월 평가 시작 전에 끝나고, 학습 라벨도 그 전에 확정된다."""
+    test_start = pd.Timestamp(config.TEST_START)
+    for fs, fe in config.CV_FOLDS:
+        assert pd.Timestamp(fe) <= test_start
+    df = add_label(make_orders(n=1500, seed=2))
+    for fs, fe in config.CV_FOLDS:
+        tr, va = train_mask_at(df, fs), period_mask(df, fs, fe)
+        assert (df.loc[tr | va, "order_purchase_timestamp"] < test_start).all()

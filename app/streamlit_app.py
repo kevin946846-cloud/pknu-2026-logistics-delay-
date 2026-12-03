@@ -103,7 +103,7 @@ with tabs[0]:
     show = wl[["order_id", "customer_state", "risk_rank_pct", "late_prob", "estimated_delivery",
                "safe_eta_80pct", "action", "top_reasons"]].rename(columns={
         "order_id": "주문 ID", "customer_state": "고객 주", "seller_states": "판매자 주", "risk_rank_pct": "위험 백분위",
-        "late_prob": "지연 확률", "estimated_delivery": "현재 예정일", "safe_eta_80pct": "80% 안전 예정일",
+        "late_prob": "지연 확률", "estimated_delivery": "현재 예정일", "safe_eta_80pct": "80% 예상 완료일(내부 참고)",
         "action": "권장 조치", "top_reasons": "위험 사유"})
     show["위험 사유"] = show["위험 사유"].str.replace("판매자–고객 거리", "거리(km)", regex=False)
     show["주문 ID"] = show["주문 ID"].str[:8] + "…"   # 화면에서는 줄여 보이고, 전체 ID·판매자 주는 CSV 내려받기에 있음
@@ -119,14 +119,15 @@ with tabs[0]:
         cc[0].metric("현재 예정일", str(r["estimated_delivery"]))
         cc[1].metric("예상 수령일 (중앙값)", str(r["expected_delivery_median"]), f"예정일보다 {gap:+d}일",
                      delta_color="inverse")
-        cc[2].metric("80% 안전 예정일", str(r["safe_eta_80pct"]))
+        cc[2].metric("80% 예상 완료일 (내부 참고)", str(r["safe_eta_80pct"]))
         cc[3].metric("지연 확률", f"{r['late_prob']:.2f}")
         fx = reason_items(r["top_reasons"])
         fx["요인"] = fx["요인"].str.replace("판매자–고객 거리", "거리(km)", regex=False)
         if len(fx):
             st.bar_chart(fx, x="요인", y="예상 소요시간 증가(%)", horizontal=True, height=170, sort=False, x_label="", y_label="예상 소요시간 증가(%)")
         st.caption("요인은 생존 모델의 TreeSHAP 기여를 '예상 소요시간 몇 % 증가'로 바꾼 값입니다. "
-                   "예상 수령일이 예정일보다 늦을수록 지연 확률이 높아집니다.")
+                   "예상 수령일이 예정일보다 늦을수록 지연 확률이 높아집니다. "
+                   "80% 예상 완료일은 심각도 판단용 내부 참고값이고, 고객에게 안내하는 날짜는 약속일 계산기(PromiseEngine) 값을 씁니다.")
     if scenario == "A":
         from src.pipeline import mask_future, prepare_orders
         alerts = stalled_handover_alerts(prepare_orders(mask_future(orders, as_of)), as_of)

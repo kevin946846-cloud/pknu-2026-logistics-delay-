@@ -162,16 +162,16 @@ function s16(pres) {
   s.addShape(pres.shapes.RECTANGLE, { x: ix, y: iy + ih * 54 / 472, w: iw, h: ih * 53 / 472, fill: { type: "none" }, line: { color: COL.red, width: 1.5 } });
   const rx = ix + iw + 0.3, rw = a.x + a.w - rx;
   t(s, [{ text: "주문 한 건 설명", options: { bold: true, color: COL.navy } }, { text: "   빨간 줄 주문, 대시보드 같은 화면 아래", options: { color: COL.mute } }], { x: rx, y: iy - 0.04, w: rw, h: 0.3, fontSize: 12.5 });
-  const mets = [["현재 예정일", "3/14", COL.navy], ["예상 수령 (중앙값)", "3/21", COL.red], ["80% 안전 예정일", "3/30", COL.navy], ["지연 확률", "0.96", COL.red]];
+  const mets = [["현재 예정일", "3/14", COL.navy], ["예상 수령 (중앙값)", "3/21", COL.red], ["80% 완료(내부)", "3/30", COL.navy], ["지연 확률", "0.96", COL.red]];
   cols([1, 1.15, 1.1, 0.8], rx, rx + rw, 0.1).forEach((c, k) => {
     t(s, mets[k][0], { x: c.x, y: iy + 0.34, w: c.w, h: 0.26, fontSize: 10, color: COL.mute });
     t(s, mets[k][1], { x: c.x, y: iy + 0.58, w: c.w, h: 0.4, fontSize: 18, bold: true, color: mets[k][2] });
   });
   t(s, "예정일보다 7일 늦음", { x: cols([1, 1.15, 1.1, 0.8], rx, rx + rw, 0.1)[1].x, y: iy + 0.96, w: 1.6, h: 0.24, fontSize: 10, bold: true, color: COL.red });
   s.addChart(pres.charts.BAR, [{ name: "예상 소요시간 증가", labels: ["다른 주(州)로 배송", "약속 영업일 17일", "거리 490km"], values: [21, 9, 6] }],
-    chartOpts({ x: rx, y: iy + 1.22, w: rw, h: 1.05, barDir: "bar", chartColors: [COL.navy], showLegend: false, showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "\"+\"0\"%\"", dataLabelFontSize: 11, valAxisHidden: true, valGridLine: { style: "none" }, valAxisMaxVal: 31, barGapWidthPct: 35, catAxisLabelFontSize: 11, catAxisOrientation: "maxMin" }));
-  t(s, [{ text: "막대: 예상 소요시간을 늘린 요인 (생존 모델 TreeSHAP). ", options: { color: COL.sub } },
-        { text: "예상 수령일이 예정일보다 늦어 위험하다는 이유와 조치를 한 화면에서 읽습니다.", options: { color: COL.ink, bold: true } }],
+    chartOpts({ x: rx, y: iy + 1.22, w: rw, h: 1.05, barDir: "bar", chartColors: [COL.navy], showLegend: false, showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "\"+\"0", dataLabelFontSize: 11, valAxisHidden: true, valGridLine: { style: "none" }, valAxisMaxVal: 30, barGapWidthPct: 35, catAxisLabelFontSize: 11, catAxisOrientation: "maxMin" }));
+  t(s, [{ text: "막대: 예상 소요시간을 늘린 요인, % (생존 모델 TreeSHAP). ", options: { color: COL.sub } },
+        { text: "이유와 조치를 한 화면에서 읽습니다. 80% 완료일은 내부 참고, 고객 안내일은 약속 엔진 값입니다.", options: { color: COL.ink, bold: true } }],
     { x: rx, y: iy + 2.3, w: rw, h: ih - 2.25, fontSize: 10.5, valign: "top" });
   const by = a.y + a.h - 0.34;
   t(s, [{ text: "화면 4개  ", options: { bold: true, color: COL.navy } },
@@ -280,7 +280,7 @@ function closing(pres) {
   t(s, [{ text: "github.com/kevin946846-cloud/pknu-2026-logistics-delay-", options: { hyperlink: { url: REPO }, color: COL.link } }], { x: tx, y: qy + 0.42, w: 12.6 - tx, h: 0.34, fontSize: 12 });
   t(s, [{ text: "대시보드   ", options: { color: COL.sub } }, { text: "streamlit run app/streamlit_app.py", options: { fontFace: "Courier New", color: COL.navy, bold: true } }], { x: tx, y: qy + 0.95, w: tw, h: 0.32, fontSize: 12 });
   t(s, [{ text: "전체 재현   ", options: { color: COL.sub } }, { text: "make all", options: { fontFace: "Courier New", color: COL.navy, bold: true } }], { x: tx, y: qy + 1.33, w: tw, h: 0.32, fontSize: 12 });
-  t(s, "질의응답용 부록 A1~A12가 이어집니다", { x: 0, y: 6.4, w: 13.333, h: 0.32, fontSize: 11, color: COL.mute, align: "center" });
+  t(s, "질의응답용 부록 A1~A13이 이어집니다", { x: 0, y: 6.4, w: 13.333, h: 0.32, fontSize: 11, color: COL.mute, align: "center" });
 }
 
 module.exports = { s11, s12, s13, s14, s15, s16, s17, s18, s19, closing };
