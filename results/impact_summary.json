@@ -12,6 +12,7 @@
     "five_star_on_time": 0.5923,
     "stratified_score_gap": -2.161,
     "stratified_bad_gap": 0.5845,
+    "stratified_five_gap": -0.4597,
     "stratified_late_n": 2657,
     "late_review_before_delivery": 0.7941
   },
@@ -26,6 +27,7 @@
     "five_star_on_time": 0.6267,
     "stratified_score_gap": -1.981,
     "stratified_bad_gap": 0.5267,
+    "stratified_five_gap": -0.4378,
     "stratified_late_n": 4078,
     "late_review_before_delivery": 0.7464
   },

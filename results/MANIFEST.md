@@ -65,7 +65,7 @@
 | ext_validation_weekly.csv            |    42 | ba044cc7b2a46c3d |
 | impact_pilot.csv                     |     2 | 2f51f469b00ca507 |
 | impact_review_by_delay.csv           |     6 | 4a1665831fe8dd23 |
-| impact_summary.json                  |       | 28337e15a8b4de82 |
+| impact_summary.json                  |       | 936865158279137a |
 | lit_aci.csv                          |    11 | 40ec8ed64f93ee36 |
 | lit_landmark.csv                     |     8 | 2dac1203f7f2dc1a |
 | lit_log.txt                          |       | fdc11616b3e3121c |

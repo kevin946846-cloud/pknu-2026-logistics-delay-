@@ -55,6 +55,7 @@ def main():
     d = add_label(d)  # 대회와 같은 라벨 정의 (수령 날짜 > 예정일)
     m = d.merge(rv[["order_id", "review_score", "review_creation_date"]], on="order_id", how="inner")
     m["bad"] = (m["review_score"] <= 2).astype(int)
+    m["five"] = (m["review_score"] == 5).astype(int)
     m["month"] = m["order_purchase_timestamp"].dt.to_period("M").astype(str)
     m["bucket"] = pd.cut(m["delay_days"], BINS, labels=LABELS)
     m["review_before_delivery"] = m["review_creation_date"] < m["order_delivered_customer_date"].dt.normalize()
@@ -64,13 +65,15 @@ def main():
         late, ok = sub[sub["is_late"] == 1], sub[sub["is_late"] == 0]
         gs, n = stratified_gap(sub, "review_score")
         gb, _ = stratified_gap(sub, "bad")
+        gf, _ = stratified_gap(sub, "five")
         summary[name] = {
             "orders": int(len(sub)), "late_orders": int(len(late)),
             "score_late": round(late["review_score"].mean(), 3), "score_on_time": round(ok["review_score"].mean(), 3),
             "bad_rate_late": round(late["bad"].mean(), 4), "bad_rate_on_time": round(ok["bad"].mean(), 4),
             "five_star_late": round((late["review_score"] == 5).mean(), 4),
             "five_star_on_time": round((ok["review_score"] == 5).mean(), 4),
-            "stratified_score_gap": round(gs, 3), "stratified_bad_gap": round(gb, 4), "stratified_late_n": n,
+            "stratified_score_gap": round(gs, 3), "stratified_bad_gap": round(gb, 4),
+            "stratified_five_gap": round(gf, 4), "stratified_late_n": n,
             "late_review_before_delivery": round(late["review_before_delivery"].mean(), 4),
         }
     byb = (m.groupby("bucket", observed=True)
