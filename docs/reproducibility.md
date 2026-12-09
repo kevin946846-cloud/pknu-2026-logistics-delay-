@@ -38,7 +38,7 @@
 | 실험 | 명령 | 데이터 | 소요 | 결과 파일 |
 |---|---|---|---|---|
 | 인과 그래프(DAG) 반사실 + 주 블록 교차적합 | `make dag` | 대회 데이터 | 약 30분 (CPU 2코어, 재학습 부트스트랩 100회) | `dag_counterfactual.csv`(표본 내), `dag_crossfit.csv`(교차적합, 최종), `dag_policy_fit.json` |
-| 추가 검증 5종 (부록 A15): D-Calibration, DAG 벤치마크, 생존 스태킹, 순차 감시 | `make extra` 또는 `python scripts/run_all.py --extra` | 대회 데이터 | 약 5분 | `survival_dcal*.csv`, `dag_sensitivity*.csv`, `survival_stacking.csv`, `sequential_monitor.csv` |
+| 추가 검증 5종 (부록 A15) + 허브 용량 제약 (결선 11쪽) | `make extra` 또는 `python scripts/run_all.py --extra` | 대회 데이터 | 약 5분 | `survival_dcal*.csv`, `dag_sensitivity*.csv`, `survival_stacking.csv`, `sequential_monitor.csv`, `capacity_sensitivity.csv` |
 | 약속 엔진 제어 확장 (기각 기록) | `make promise-control` | 대회 데이터 | 약 25분 | `promise_control*.csv` |
 | FT-Transformer 비교 | `pip install "jax[cpu]" optax` → `make deep` | 대회 데이터 | 약 40분 (CPU 2코어) | `deep_baseline.csv`, `deep_baseline_cv.csv` |
 

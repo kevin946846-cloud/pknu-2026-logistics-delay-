@@ -42,6 +42,7 @@ extra: train
 	$(PY) scripts/21_dag_sensitivity.py
 	$(PY) scripts/22_survival_stacking.py
 	$(PY) scripts/23_sequential_monitor.py
+	$(PY) scripts/24_capacity_sensitivity.py
 	$(PY) scripts/12_export_results.py
 promise-control:
 	$(PY) scripts/20_promise_control.py

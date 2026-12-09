@@ -57,35 +57,42 @@ def checks():
     bp = bp[(bp["scenario"] == "B") & (bp["metric"] == "auc") & bp["comparison"].str.startswith("ensemble − lightgbm")].iloc[0]
     k = lambda s: [b for b in be.index if s in b][0]  # noqa: E731
     rows = [
-        ("2·8·19쪽", "B 주별 ROC-AUC 0.753", "test_results.csv", "weekly, ensemble, B", f"{ens.loc['B', 'wk_roc_auc']:.3f}"),
-        ("8쪽", "A 주별 ROC-AUC 0.723", "test_results.csv", "weekly, ensemble, A", f"{ens.loc['A', 'wk_roc_auc']:.3f}"),
+        ("2·7·15쪽", "B 주별 ROC-AUC 0.753", "test_results.csv", "weekly, ensemble, B", f"{ens.loc['B', 'wk_roc_auc']:.3f}"),
+        ("7쪽", "A 주별 ROC-AUC 0.723", "test_results.csv", "weekly, ensemble, A", f"{ens.loc['A', 'wk_roc_auc']:.3f}"),
         ("6쪽", "LightGBM 매주 재학습 B 0.737", "test_results.csv", "weekly, lightgbm, B", f"{lgb.loc['B', 'wk_roc_auc']:.3f}"),
-        ("2·5·6쪽", "앙상블 미래 라벨 상한 B 0.760", "review_oracle.csv", "앙상블, 미래 라벨 (상한), B",
+        ("2·6쪽·A16", "앙상블 미래 라벨 상한 B 0.760", "review_oracle.csv", "앙상블, 미래 라벨 (상한), B",
          f"{orc.loc[('B', '앙상블, 미래 라벨 (상한)'), 'wk_roc_auc']:.3f}"),
-        ("8쪽", "단순 4-피처 B 0.690", "review_simple_baseline.csv", "B, simple_logistic",
+        ("7쪽", "단순 4-피처 B 0.690", "review_simple_baseline.csv", "B, simple_logistic",
          f"{sb[(sb.scenario == 'B') & (sb.model == 'simple_logistic')]['wk_roc_auc'].iloc[0]:.3f}"),
-        ("2·8쪽", "상위 10% 정밀도 B 51.5% (주별 평균)", "test_results.csv", "weekly, ensemble, B",
+        ("2·7쪽", "상위 10% 정밀도 B 51.5% (주별 평균)", "test_results.csv", "weekly, ensemble, B",
          f"{ens.loc['B', 'wk_precision@top10%']:.1%}"),
-        ("12·19쪽", "상위 10% 점검 시 포착 356건", "policy_capture_curve.csv", "B_ensemble, k=0.10",
+        ("9·15쪽", "상위 10% 점검 시 포착 356건", "policy_capture_curve.csv", "B_ensemble, k=0.10",
          f"{int(cap.loc[('B_ensemble', 0.10), 'late_caught'])}"),
-        ("12·19쪽", "무작위 129건 / 경로 규칙 236건", "policy_capture_curve.csv", "random / rule, k=0.10",
+        ("9·15쪽", "무작위 129건 / 경로 규칙 236건", "policy_capture_curve.csv", "random / rule, k=0.10",
          f"{int(cap.loc[('random', 0.10), 'late_caught'])} / {int(cap.loc[('rule_lane_rate', 0.10), 'late_caught'])}"),
         ("2·3쪽", "3월 약속 단축 기여 +5.7%p", "eda_counterfactual_decomposition.csv", "3월, promise_shortening_pp",
          f"{dec.iloc[-1]['promise_shortening_pp']:.1f}"),
-        ("2·14쪽", "운송 평소 속도로 막는 지연 111건 (무작위 80건)", "review_levers.csv", "B, 운송 평소 속도",
+        ("2·11쪽", "운송 평소 속도로 막는 지연 111건 (무작위 80건)", "review_levers.csv", "B, 운송 평소 속도",
          f"{lev[(lev.scenario == 'B') & (lev.policy == '앙상블')]['rescued'].iloc[0]} / "
          f"{lev[(lev.scenario == 'B') & (lev.policy == '무작위')]['rescued'].iloc[0]}"),
-        ("2·17·19쪽", "같은 정시율 엔진: 정시율 90.8%, 평균 27.7일, 최악 권역 89.7%", "review_promise_matched.csv", "target 0.87",
+    ] + ([] if not (SRC / "capacity_sensitivity.csv").exists() else [
+        ("11쪽", "허브 용량 제약: 절반을 떠안으면 순감소 82~92건, 제로섬이면 47~67건", "capacity_sensitivity.csv",
+         "앙상블, 떠안는 비율 0.5 / 1.0 (몰림~분산)",
+         (lambda c: f"{c.loc[0.5, 'net_concentrated']:.0f}~{c.loc[0.5, 'net_even']:.0f} / "
+                    f"{c.loc[1.0, 'net_concentrated']:.0f}~{c.loc[1.0, 'net_even']:.0f}")(
+             r("capacity_sensitivity.csv").query("policy == '앙상블'").set_index("displaced_share"))),
+    ]) + [
+        ("2·13·15쪽", "같은 정시율 엔진: 정시율 90.8%, 평균 27.7일, 최악 권역 89.7%", "review_promise_matched.csv", "target 0.87",
          f"{pm.loc[0.87, 'on_time']:.1%}, {pm.loc[0.87, 'mean_promise_days']:.1f}일, {pm.loc[0.87, 'worst_region_on_time']:.1%}"),
-        ("18쪽", "λ* (금액 가중, 목표 0.90) 0.44 / 0.58", "demand_break_even.csv", "3월, β 0.73% / 1.0%",
+        ("A20", "λ* (금액 가중, 목표 0.90) 0.44 / 0.58", "demand_break_even.csv", "3월, β 0.73% / 1.0%",
          f"{be[k('0.73')]:.2f} / {be[k('1.0%')]:.2f}"),
-        ("18쪽·A6", "기본 시나리오 가중 λ 0.56, 순효과 +1.6% / −0.2%", "demand_lambda_scenarios.csv", "기본, CM 25%",
+        ("A20·A6", "기본 시나리오 가중 λ 0.56, 순효과 +1.6% / −0.2%", "demand_lambda_scenarios.csv", "기본, CM 25%",
          f"{ls.loc[k('0.73'), 'lambda_weighted']:.2f}, {ls.loc[k('0.73'), 'mar_value_at_0.90_pct']:+.1f}% / "
          f"{ls.loc[k('1.0%'), 'mar_value_at_0.90_pct']:+.1f}%"),
-        ("13·15쪽", "배송 중 재평가 AUC 0.715 → 0.826", "monitor_in_transit.csv", "B, 3/19 → 3/26",
+        ("10쪽·A19", "배송 중 재평가 AUC 0.715 → 0.826", "monitor_in_transit.csv", "B, 3/19 → 3/26",
          f"{mit.loc[('B', '2018-03-19', '2018-03-26'), 'auc_at_decision']:.3f} → "
          f"{mit.loc[('B', '2018-03-19', '2018-03-26'), 'auc_now']:.3f}"),
-        ("9쪽", "앙상블 − LightGBM B AUC +0.015 [0.008, 0.023]", "robust_bootstrap_pairs.csv", "B, auc",
+        ("A17", "앙상블 − LightGBM B AUC +0.015 [0.008, 0.023]", "robust_bootstrap_pairs.csv", "B, auc",
          f"{bp['diff']:+.3f} [{bp['ci_low']:.3f}, {bp['ci_high']:.3f}]"),
     ]
     if (SRC / "survival_quantile_coverage.csv").exists():
@@ -105,7 +112,7 @@ def checks():
                      f"{v['VALUE_ONLY 대비 %p']:+.1f} [{v['95% 하한']}, {v['95% 상한']}]"))
     if (SRC / "review_segment_models.csv").exists():
         sg = r("review_segment_models.csv").set_index("value")
-        rows.append(("11쪽", "SP 고객 앙상블 0.646 / 규칙 0.605", "review_segment_models.csv", "B, 3월",
+        rows.append(("A18", "SP 고객 앙상블 0.646 / 규칙 0.605", "review_segment_models.csv", "B, 3월",
                      f"{sg.loc['SP', '앙상블']:.3f} / {sg.loc['SP', '경로 규칙']:.3f}"))
     if (SRC / "dag_counterfactual.csv").exists():
         dg = r("dag_crossfit.csv").set_index(["month", "quantity"])
@@ -121,7 +128,7 @@ def checks():
         ec = r("ext_validation_capture.csv")
         ec = ec[(ec["scenario"] == "B") & ec["period"].str.startswith("2018-04")].set_index("policy")
         rows += [
-            ("2·9·19쪽·A9", "4~8월 미래 기간 검증 B 앙상블 0.810 / 경로 규칙 0.600", "ext_validation.csv", "2018-04~08, B",
+            ("2·15쪽·A17·A9", "4~8월 미래 기간 검증 B 앙상블 0.810 / 경로 규칙 0.600", "ext_validation.csv", "2018-04~08, B",
              f"{ev.loc[('B', '앙상블 (최종)'), 'wk_roc_auc']:.3f} / {ev.loc[('B', '경로 규칙'), 'wk_roc_auc']:.3f}"),
             ("A9", "4~8월 A 생존 0.703 / 앙상블 0.691", "ext_validation.csv", "2018-04~08, A",
              f"{ev.loc[('A', '생존 모델'), 'wk_roc_auc']:.3f} / {ev.loc[('A', '앙상블 (최종)'), 'wk_roc_auc']:.3f}"),
@@ -135,7 +142,7 @@ def checks():
         rows += [
             ("3쪽·A10", "1~2점 리뷰 70% vs 11%, 층 안 차이 +58%p", "impact_summary.json", "2018-01~03",
              f"{im['bad_rate_late']:.1%} vs {im['bad_rate_on_time']:.1%}, {im['stratified_bad_gap'] * 100:+.1f}%p"),
-            ("14·19쪽", "A/B 그룹당 약 1,560건, 약 9주", "impact_pilot.csv", "지연율 50→45%",
+            ("11·15쪽", "A/B 그룹당 약 1,560건, 약 9주", "impact_pilot.csv", "지연율 50→45%",
              f"{int(pl.iloc[0]['그룹당 표본']):,}건, {pl.iloc[0]['상위 20% 전 권역 기준 주 수']}주"),
         ]
     return pd.DataFrame(rows, columns=["발표 위치", "발표 자료의 숫자", "결과 파일", "조건", "CSV에서 다시 계산한 값"])

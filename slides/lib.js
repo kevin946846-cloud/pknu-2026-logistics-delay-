@@ -6,7 +6,8 @@ const COL = {
   link: "2E5C99",
 };
 const FONT = "Malgun Gothic";
-const TOTAL = 20;
+const TOTAL = 16;
+const SCRIPT = Object.fromEntries(require("./script").map(x => [x.page, x.text]));  // 결선 영상 대본이 본문 노트
 const FOOT = "배송 지연 예측과 약속일 재설계";
 
 // 콘텐츠 격자: 모든 카드는 이 영역과 간격에 맞춘다
@@ -46,7 +47,8 @@ function frame(pres, { num, section, title, msg, page, notes }) {
   s.addShape(pres.shapes.RECTANGLE, { x: 0.43, y: 1.2, w: 12.47, h: 5.8, fill: { type: "none" }, line: { color: COL.frame, width: 0.75, dashType: "dash" }, objectName: "content-frame" });
   t(s, msg, { x: G.x0, y: 1.3, w: G.x1 - G.x0, h: 0.46, fontSize: 16, color: COL.ink, valign: "middle" });
   t(s, typeof page === "number" ? `${page} / ${TOTAL}` : `부록 ${page}`, { x: 11.0, y: 7.08, w: 1.9, h: 0.28, fontSize: 10.5, color: COL.faint, align: "right" });
-  if (notes) s.addNotes(notes);
+  const n = (typeof page === "number" && SCRIPT[page]) || notes;
+  if (n) s.addNotes(n);
   return s;
 }
 
@@ -157,4 +159,4 @@ function bullets(s, items, o) {
     Object.assign({ fontSize: 12, color: COL.ink, paraSpaceAfter: 6 }, o));
 }
 
-module.exports = { COL, FONT, TOTAL, G, cols, rows, box, t, frame, msg, card, circle, tag, navyBox, stat, table, chartOpts, coverTrend, bullets };
+module.exports = { SCRIPT, COL, FONT, TOTAL, G, cols, rows, box, t, frame, msg, card, circle, tag, navyBox, stat, table, chartOpts, coverTrend, bullets };

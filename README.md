@@ -3,7 +3,8 @@
 Olist 주문·배송 데이터(2018-01 ~ 2018-03, 20,627건)로 **배송 예정일을 넘길 주문을 사전에 예측**하고, 지연 조건을 분석해 **사전 대응 방안과 그 효과**를 제시합니다.
 
 📄 **분석 보고서: [docs/report.md](docs/report.md)**  
-📊 **발표 자료: [docs/배송지연예측_발표자료.pptx](docs/배송지연예측_발표자료.pptx)** (본문 20장 + 부록 15장, 생성 스크립트 `slides/`)  
+📊 **발표 자료: [docs/배송지연예측_발표자료.pptx](docs/배송지연예측_발표자료.pptx)** (결선 영상용 본문 16장 + 부록 20장, 생성 스크립트 `slides/`)  
+🎬 **결선 영상 대본 (10분): [docs/결선_영상_대본.md](docs/결선_영상_대본.md)**  
 🌐 **English code review guide: [docs/code_review_guide_en.md](docs/code_review_guide_en.md)**
 
 ## 빠른 실행 (Windows / macOS / Linux 공용, `make` 불필요)
@@ -159,6 +160,7 @@ streamlit run app/streamlit_app.py
 │   ├── 21_dag_sensitivity.py        # DAG 반사실 관측 변수 벤치마크 (숨은 교란 민감도)
 │   ├── 22_survival_stacking.py      # LightGBM 생존 스태킹 (배송 중 주문 활용, 기각 기록)
 │   ├── 23_sequential_monitor.py     # 시간 균일 신뢰 수열 감시 vs 주별 비율 규칙
+│   ├── 24_capacity_sensitivity.py   # 허브 용량 제약 시 운송 개입 순감소 (결선 11쪽)
 │   ├── 00_fetch_olist.sh            # (선택) 원본 Olist 공개 데이터 받기
 │   └── predict.py                   # 운영용 CLI (train / score / in-transit / promise)
 ├── src/

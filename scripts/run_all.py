@@ -30,7 +30,8 @@ FULL = [
 ]
 QUICK = [["-m", "pytest", "-q"], ["scripts/02_train_evaluate.py"]]
 EXTRA = [["scripts/19_survival_calibration.py"], ["scripts/21_dag_sensitivity.py"], ["scripts/22_survival_stacking.py"],
-         ["scripts/23_sequential_monitor.py"], ["scripts/12_export_results.py"]]
+         ["scripts/23_sequential_monitor.py"], ["scripts/24_capacity_sensitivity.py"],
+         ["scripts/12_export_results.py"]]
 
 
 def main():
