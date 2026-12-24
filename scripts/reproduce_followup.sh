@@ -42,7 +42,7 @@ python scripts/52_phi_sensitivity.py "$OUT/pred_boston.parquet" outputs/phi_bost
 MEITUAN_PRED_OUT=outputs/pred_meituan.parquet python scripts/49_meituan_prereg.py outputs/meituan_rerun.csv 2   # 건별 예측(비용·분해용)
 python scripts/44_cost_sim.py simulate outputs/pred_meituan.parquet outputs/cost_sim_meituan.csv censored,arrived,known   # 6.5 Meituan
 python scripts/53_scale_diag.py outputs/scale_diag.csv                            # 6.8 척도 진단
-python scripts/54_gain_decomposition.py                                           # 5.7 Table 5b (pred_boston, pred_lade, pred_meituan 필요)
+python scripts/54_gain_decomposition.py                                           # 5.7 Table 6 (pred_boston, pred_lade, pred_meituan 필요)
 
 # --- 통일 프로토콜(시작점 = 관측 중앙값, 척도 = 참 σ) 반합성 재실행: 5.2 위상도, 표 8, 6.7, 6.8 ---
 python scripts/55_semisynthetic_unified.py outputs/semi_unified_phase.csv phase
@@ -64,4 +64,8 @@ python scripts/55_semisynthetic_unified.py outputs/semi_unified_other.csv scale 
 python scripts/55_semisynthetic_unified.py outputs/semi_mech.csv mech            # 3.5 기제 분리(공통/건별 e × 드리프트)
 python scripts/62_mech_tests.py outputs/semi_mech.csv                             # 기제 분리 검정
 python scripts/61_figures.py                                                      # Figure 1~4 (results/followup 만으로)
+BOSTON2023_DIR=data/external/boston311_2023 python scripts/63_boston2023_prereg.py   # 5.8 Boston 2023~2025 (자료 확보 전 등록)
+python scripts/64_boston2023_tests.py                                             # 5.8 G1~G4
+python scripts/65_olist_known_K.py all                                            # Olist 분류기 K 정정 재분석
+python scripts/66_boston_yearly.py                                                # 5.8 연도별 분류기 대비
 echo "완료: $OUT 와 outputs/ 의 결과를 results/followup/ 의 파일과 대조하세요."

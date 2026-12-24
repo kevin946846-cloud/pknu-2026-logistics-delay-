@@ -20,7 +20,7 @@ import pandas as pd  # noqa: E402
 from matplotlib.colors import TwoSlopeNorm  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-R = ROOT / "results/followup"
+R = Path(__import__("os").environ.get("RESULTS_DIR", ROOT / "results/followup"))
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "results/figures"
 OUT.mkdir(parents=True, exist_ok=True)
 plt.rcParams.update({"font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8, "xtick.labelsize": 7,
@@ -127,7 +127,7 @@ def budget(f, models, c=0.05):
 SETS = [("cost_sim_dth_boston.csv", ["censored", "arrived", "known", "dth_dl"], "Boston 311 (54 dates)"),
         ("cost_sim_lade.csv.gz", ["censored", "arrived", "known", "dth", "hybrid"], "LaDe-P (285 dates)"),
         ("cost_sim_dth_meituan.csv", ["censored", "arrived", "known", "dth_dl"], "Meituan (84 dates)"),
-        ("cost_sim_dth_olist.csv", ["censored", "arrived", "known", "dth_dl"], "Olist, scenario A (20 dates)")]
+        ("cost_sim_dth_olist_K.csv", ["censored", "arrived", "known", "dth_dl"], "Olist, scenario A (20 dates)")]
 
 
 def legend(fig, axes):
