@@ -108,3 +108,47 @@ def scale_table():
 
 if __name__ == "__main__":
     scale_table()
+
+
+def local_slopes(ell, sigma, R):
+    """정리 4(국소): 드리프트 δ = log m → 0 에서 그룹 간 추정 차의 기울기.
+    A_c: 완료 건만 추정의 코호트별 기여, B_c = σ²·I_c: 중도절단 우도의 코호트별 피셔 정보(σ² 배).
+    기울기(완료 건만) = Σ_R A / Σ Φ, 기울기(중도절단) = Σ_R B / Σ B."""
+    a = (B_ - ell) / sigma
+    Phi, phi = norm.cdf(a), norm.pdf(a)
+    lam = phi / np.clip(Phi, 1e-300, None)
+    m = ell - sigma * lam
+    h = float((Phi * m).sum() / Phi.sum())
+    tau = 1 - a * lam - lam**2
+    A = Phi * tau + phi * (h - m) / sigma
+    B = Phi - a * phi + phi**2 / np.clip(norm.sf(a), 1e-300, None)
+    rec = C <= R
+    slope_comp = A[rec].sum() / Phi.sum()
+    slope_cens = B[rec].sum() / B.sum()
+    dh = A.sum() / Phi.sum()
+    pi_A = A[rec].sum() / A.sum()  # 최근 코호트의 몫(완료 건만 추정의 민감도)
+    pi_B = slope_cens              # 최근 코호트의 몫(중도절단 피셔 정보)
+    return slope_comp, slope_cens, dh, pi_A, pi_B, bool((A > 0).all())
+
+
+def local_table():
+    rows = []
+    for sigma, ell, R in product((0.3, 0.45, 0.6), np.log([5, 10, 20]), (7, 14, 28)):
+        sc, sn, dh, pi_A, pi_B, apos = local_slopes(ell, sigma, R)
+        # 유한차분 확인(δ = 0.01)
+        d = 0.01
+        fd_comp = (completed_only(ell, sigma, shifts(R, np.exp(d), "B")) - completed_only(ell, sigma, shifts(R, np.exp(d), "A"))) / d
+        fd_cens = (censored_mle(ell, sigma, shifts(R, np.exp(d), "B")) - censored_mle(ell, sigma, shifts(R, np.exp(d), "A"))) / d
+        rows.append(dict(sigma=sigma, median_days=np.exp(ell), R=R, slope_completed=sc, slope_censored=sn,
+                         fd_completed=fd_comp, fd_censored=fd_cens, kappa=dh, pi_A=pi_A, pi_B=pi_B, A_positive=apos))
+    t = pd.DataFrame(rows)
+    t.to_csv(OUT / "theorem4_local.csv", index=False)
+    print(t.round(4).to_string())
+    print("κ 범위", t.kappa.min().round(3), t.kappa.max().round(3), "· π_B ≥ π_A 칸", int((t.pi_B >= t.pi_A).sum()),
+          "· 중도절단 기울기가 더 큰 칸", int((t.slope_censored > t.slope_completed).sum()), "/", len(t),
+          "· 해석 기울기와 유한차분의 최대 차", float(np.max(np.abs(np.r_[t.slope_completed - t.fd_completed, t.slope_censored - t.fd_censored]))).__round__(4))
+    return t
+
+
+if __name__ == "__main__":
+    local_table()

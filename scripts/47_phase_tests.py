@@ -91,6 +91,7 @@ DOMAINS = {  # 파일, (censored, 완료 건만, 확정 표본 분류기), 이�
     "boston": ("boston311_rq1.csv", ("censored", "arrived", "known"), "het_dept", None),
     "olist": ("olist_future_prereg.csv", ("aft_censored", "aft_delivered_only", "clf_known"), "het_region", "scenario"),
     "lade": ("lade_rq1.csv", ("censored", "arrived", "known"), "het_region", "city"),
+    "meituan": ("meituan_rq1.csv", ("censored", "arrived", "known"), "het_region", "day"),
 }
 
 
@@ -108,7 +109,7 @@ def prereg_stats(g, c, a, k):
 
 
 def wide(d, het):
-    keys = [x for x in ("scenario", "city", "tau", "L") if x in d.columns]
+    keys = [x for x in ("scenario", "city", "day", "tau", "L") if x in d.columns]
     w = d.pivot_table(index=keys, columns="model", values=["auc", "brier", "pcoc"])
     w.columns = [f"{m}|{mdl}" for m, mdl in w.columns]
     w["het"] = d.groupby(keys)[het].first()
