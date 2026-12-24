@@ -7,6 +7,7 @@
 |---|---|---|
 | olist | Brazilian E-Commerce Public Dataset by Olist (CC BY-NC-SA 4.0) | Kaggle `olistbr/brazilian-ecommerce` |
 | boston311 | Analyze Boston, 311 Service Requests (PDDL), 연도별 rvsd3 CSV 2018~2022 | data.boston.gov |
+| meituan | Meituan, INFORMS TSL Data-Driven Research Challenge (CC BY-NC 4.0). "This research was supported by data provided by Meituan." | github.com/meituan/meituan_informs_data |
 | lade | Cainiao LaDe-P pickup, 5개 도시 parquet (Wu et al., 2024) | Hugging Face `Cainiao-AI/LaDe-P` |
 
 ```
@@ -30,4 +31,5 @@ f22ab1e845dde506c685b8f27c265d9cd4ca276a08d0d116eaef85139777b3c2  156065195  bos
 043bdc91ff0c5906ac810e6097407226bc2c51da68bda6f40727f57aaf2737f9  20772658  lade/pickup_jl-00000-of-00001-9b430a56a935f284.parquet
 b2e52986c9e3f9c9b62bf966cfa54db2034337922a9b6baa2aede12a663179a2  98191560  lade/pickup_sh-00000-of-00001-79fabe8088e723a2.parquet
 4c0263b4f33d5c21cc057842d96d18fb893d0bf79356e6cc784edf4c27b07a21  89205786  lade/pickup_yt-00000-of-00001-6d21a4dccd28ee03.parquet
+38b51431a12dd7e73deb4fc750b1275067fbc29cfce2c4b4492339738c988ce2  38763754  meituan/all_waybill_info_meituan_0322.csv.zip
 ```

@@ -24,4 +24,10 @@ python scripts/47_phase_tests.py prereg                                         
 python scripts/48_prop2_grid.py                                                   # 3.4 명제 2 격자, 보조정리 1(c) 표
 OLIST_MIN_N=1 OLIST_MIN_LATE=1 python scripts/41_olist_future_prereg.py olist_future_noexcl.csv   # 제외 규칙 없는 민감도 + 같은 피처 분류기
 LADE_MIN_CLASS=1 LADE_SKIP_CSV=results/followup/lade_rq1.csv python scripts/42_lade_prereg.py data/external/lade outputs/lade_excluded_dates.csv 24   # 제외된 판단 시점만
+python scripts/49_meituan_prereg.py outputs/meituan_rq1.csv                       # 5.6 Meituan 사전 등록 검증 (data/external/meituan)
+python scripts/50_cox_check.py boston outputs/cox_boston.csv                     # 6.7 Cox 강건성
+python scripts/50_cox_check.py lade outputs/cox_lade.csv data/external/lade
+python scripts/50_cox_check.py meituan outputs/cox_meituan.csv
+python scripts/51_informative_censoring.py outputs/informative_censoring.csv      # 6.7 정보적 중도절단
+python scripts/52_phi_sensitivity.py "$OUT/pred_boston.parquet" outputs/phi_boston.csv censored,arrived,known   # 6.7 φ 민감도
 echo "완료: $OUT 와 outputs/ 의 결과를 results/followup/ 의 파일과 대조하세요."
