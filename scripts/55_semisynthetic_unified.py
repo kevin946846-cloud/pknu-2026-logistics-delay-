@@ -106,7 +106,7 @@ def main(out, exps):
                              range(5), None))
     if "scale" in exps:
         for drift, delta, mask in (("uniform", 1.0, None), ("uniform", 3.0, None), ("regional", 3.0, aff)):
-            for scale_name, scale in (("true_sigma", None), ("scale_1.0", 1.0)):
+            for scale_name, scale in (("true_sigma", None), ("scale_1.0", 1.0), ("scale_0.6sigma", 0.6 * rq1.SIGMA)):
                 plan.append(("scale", dict(drift=drift, delta=delta, s=1.0, scale_rule=scale_name), dict(mask=mask),
                              range(5), scale))
     rows, t0 = [], time.time()

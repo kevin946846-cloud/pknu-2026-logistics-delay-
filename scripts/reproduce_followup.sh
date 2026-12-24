@@ -44,3 +44,12 @@ python scripts/47_phase_tests.py block                                          
 # Olist 비용 모의실험(6.5): 시나리오 A 예측 저장 후
 OLIST_SCENARIOS=A OLIST_PRED_OUT=outputs/pred_olist.parquet python scripts/41_olist_future_prereg.py olist_rerun_A.csv
 python scripts/44_cost_sim.py simulate outputs/pred_olist.parquet outputs/cost_sim_olist.csv censored,arrived,known
+# --- 3차 심사 대응: 기한 상대 위험 모형 네 데이터(5.5·7절, Table 9), 척도 규칙 점검(4절), 따름정리 3.1 ---
+python scripts/57_deadline_hazard_all.py boston outputs/deadline_hazard_boston.csv outputs/pred_dth_boston.parquet
+python scripts/57_deadline_hazard_all.py meituan outputs/deadline_hazard_meituan.csv outputs/pred_dth_meituan.parquet
+python scripts/57_deadline_hazard_all.py olist outputs/deadline_hazard_olist.csv outputs/pred_dth_olist.parquet
+python scripts/60_deadline_hazard_summary.py
+for d in boston meituan olist; do python scripts/44_cost_sim.py simulate outputs/pred_dth_$d.parquet outputs/cost_sim_dth_$d.csv known,dth_dl; done
+python scripts/58_scale_rule_check.py
+python scripts/59_variable_e_corollary.py
+python scripts/55_semisynthetic_unified.py outputs/semi_unified_other.csv scale   # 척도 0.6σ 추가 칸
