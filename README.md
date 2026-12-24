@@ -6,7 +6,7 @@ Olist 주문·배송 데이터(2018-01 ~ 2018-03, 20,627건)로 **배송 예정�
 📊 **발표 자료: [docs/배송지연예측_발표자료.pptx](docs/배송지연예측_발표자료.pptx)** (결선 영상용 본문 16장 + 부록 20장, 생성 스크립트 `slides/`)  
 🎬 **결선 영상 대본 (10분): [docs/결선_영상_대본.md](docs/결선_영상_대본.md)**  
 🌐 **English code review guide: [docs/code_review_guide_en.md](docs/code_review_guide_en.md)**  
-🔬 **후속 연구 (진행 중): [docs/followup_rq1.md](docs/followup_rq1.md)** — 라벨 지연·드리프트 하에서 배송 중 주문(중도절단) 학습의 이득 조건, 반합성 위상도와 실제 데이터 재현 (스크립트 30~39, 결과 `results/followup/`)
+🔬 **후속 연구 (진행 중): [docs/followup_rq1.md](docs/followup_rq1.md)** — 라벨 지연·드리프트 하에서 배송 중 주문(중도절단) 학습의 이득 조건, 반합성 위상도와 실제 데이터 재현 (스크립트 30~39, 결과 `results/followup/`, 슬라이드 [docs/후속연구_발표자료.pptx](docs/후속연구_발표자료.pptx) R1~R6)
 
 ## 빠른 실행 (Windows / macOS / Linux 공용, `make` 불필요)
 
