@@ -18,27 +18,46 @@ spec = importlib.util.spec_from_file_location("h46", str(HERE / "46_lade_deadlin
 h = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(h)
 lade = h.lade
+import sys
 OUT = ROOT / "outputs/pred_lade_dth_dl.parquet"
 
 
-def main():
-    parts = [pd.read_parquet(OUT)] if OUT.exists() else []
-    done = {(r.data, r.tau) for r in parts[0][["data", "tau"]].drop_duplicates().itertuples()} if parts else set()
+def main(cities=None):
+    """cities 를 주면(파일 이름의 도시 코드, 예: cq hz) 그 도시만 outputs/pred_lade_dth_dl_<코드>.parquet 에 쓴다(병렬 실행용).
+    인자 없이 실행하면 도시별 파일과 기존 파일을 합쳐 OUT 을 만든다."""
+    if cities is None:
+        fs = [OUT] if OUT.exists() else []
+        fs += sorted(OUT.parent.glob("pred_lade_dth_dl_*.parquet"))
+        allp = pd.concat([pd.read_parquet(f) for f in fs]).drop_duplicates(["data", "tau", "y", "e", "dth_dl"])
+        allp.to_parquet(OUT, index=False)
+        print(allp.groupby("data").tau.nunique())
+        return
+    out = OUT.parent / f"pred_lade_dth_dl_{'_'.join(cities)}.parquet"
+    prev = [pd.read_parquet(f) for f in [OUT, out] if f.exists()]
+    done = set()
+    for q in prev:
+        done |= {(r.data, r.tau) for r in q[["data", "tau"]].drop_duplicates().itertuples()}
+    parts = [pd.read_parquet(out)] if out.exists() else []
     rows, t0 = [], time.time()
-    for f in sorted(glob.glob(str(ROOT / "data/external/lade/pickup_*.parquet"))):
+    files = sorted(glob.glob(str(ROOT / "data/external/lade/pickup_*.parquet")))
+    files = [f for f in files if any(f"pickup_{c}-" in f for c in cities)]
+    for f in files:
         d = lade.load_city(f)
         X = lade.features(d)
         T, e = d["T"].to_numpy(), d.e.to_numpy()
         lead = X["lead"].to_numpy()
         y = (T > e).astype(int)
         city = d.city.iat[0]
+        k_elig = -1
         for day in pd.date_range("2022-05-16", "2022-10-30", freq="2D"):
             tau = day + pd.Timedelta(hours=12)
-            if ("lade_" + city, str(tau)) in done:
-                continue
             te = ((d.a >= tau) & (d.a < tau + pd.Timedelta(hours=lade.TEST_H))).to_numpy()
             yte = y[te]
             if yte.sum() < 5 or (1 - yte).sum() < 5:
+                continue
+            k_elig += 1
+            # 계산 시간 때문에 도시마다 판단 시점을 시간 순서로 세어 4번째마다만 쓴다(결과 전 규칙, docs/plan_E3_E8.md)
+            if k_elig % 4 != 0 or ("lade_" + city, str(tau)) in done:
                 continue
             C = (tau - d.a).dt.total_seconds().to_numpy() / 3600
             closed = (d.p <= tau).to_numpy()
@@ -47,11 +66,11 @@ def main():
             m1 = h.fit_dth(X[win], dur, closed[win], e[win], lead[win], rel=True)
             p = np.exp(h.log_surv(m1, X[te], e[te], e[te], lead[te], rel=True))
             parts.append(pd.DataFrame({"data": "lade_" + city, "tau": str(tau), "y": yte, "e": e[te], "dth_dl": p}))
-            pd.concat(parts).to_parquet(OUT, index=False)
+            pd.concat(parts).to_parquet(out, index=False)
             rows.append(dict(city=city, tau=str(tau), auc=roc_auc_score(yte, p)))
             print(f"{city} {tau} auc={rows[-1]['auc']:.3f} ({time.time()-t0:.0f}s)", flush=True)
-    pd.DataFrame(rows).to_csv(ROOT / "outputs/lade_dth_dl_check.csv", index=False)
+    pd.DataFrame(rows).to_csv(ROOT / f"outputs/lade_dth_dl_check_{'_'.join(cities)}.csv", index=False)
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:] or None)

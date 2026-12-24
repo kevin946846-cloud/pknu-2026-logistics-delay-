@@ -29,6 +29,9 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 OUT = ROOT / "outputs"
 FLOORS = (0.02, 0.01, 0.05)
+# R_ONLY=1: 분류기를 맞추지 않고 정리 1 의 건별 축소비 r 만 저장한다(outputs/e3_r_<data>.parquet; 정리 1 순위 검정용)
+import os
+R_ONLY = os.environ.get("R_ONLY") == "1"
 
 
 def _load(name, file):
@@ -52,8 +55,30 @@ def fit_pred(Xtr, ytr, Xte, w=None, leaves=63):
     return m.predict_proba(Xte)[:, 1]
 
 
+def thm1_r(Cw, Tw, closed_w, ew, ete):
+    """정리 1 의 건별 축소비 r_i (약속 기간 10분위별 KM F, 창의 경험 경과 분포)."""
+    dur = np.where(closed_w, Tw, Cw).clip(min=1e-6)
+    Fkm = rq1.km_cdf(dur, closed_w.astype(float))
+    edges = np.unique(np.quantile(ew, np.linspace(0, 1, 11)))
+    dw = np.clip(np.searchsorted(edges, ew, side="right") - 1, 0, len(edges) - 2)
+    dt = np.clip(np.searchsorted(edges, ete, side="right") - 1, 0, len(edges) - 2)
+    Cq = np.quantile(Cw, (np.arange(1000) + 0.5) / 1000)
+    r = np.ones(len(ete))
+    for d in np.unique(dt):
+        sel = dw == d
+        F = rq1.km_cdf(dur[sel], closed_w[sel].astype(float)) if sel.sum() > 30 else Fkm
+        FC = F(Cq)
+        idx = np.where(dt == d)[0]
+        before = Cq[None, :] < ete[idx][:, None]
+        PCge = 1 - before.mean(1)
+        r[idx] = PCge / np.maximum(PCge + (FC[None, :] * before).mean(1), 1e-12)
+    return r
+
+
 def models_at(Xw, yw, Cw, Tw, closed_w, ew, Xte, ete, leaves=63):
     """창 안 배열(Xw 등)에서 분류기들을 맞추고 테스트 예측과 정리 1 예측 비를 돌려준다."""
+    if R_ONLY:
+        return {"r": thm1_r(Cw, Tw, closed_w, ew, ete)}, {}, {}
     known = closed_w | (ew <= Cw)
     mature = ew <= Cw
     ylab = np.where(closed_w, Tw > ew, True) if yw is None else yw  # 확정 건의 라벨(미확정 건 값은 쓰지 않음)
@@ -71,20 +96,7 @@ def models_at(Xw, yw, Cw, Tw, closed_w, ew, Xte, ete, leaves=63):
     only = (ew[known] > Cw[known])  # 기한 전에 완료되어 확정된 건
     w[only] = 1 / np.clip(Fkm(Cw[known][only]), 0.05, 1)
     P["ipcw_C"] = fit_pred(Xw[known], yk, Xte, w=w, leaves=leaves)
-    # 정리 1 예측 비
-    edges = np.unique(np.quantile(ew, np.linspace(0, 1, 11)))
-    dw = np.clip(np.searchsorted(edges, ew, side="right") - 1, 0, len(edges) - 2)
-    dt = np.clip(np.searchsorted(edges, ete, side="right") - 1, 0, len(edges) - 2)
-    Cq = np.quantile(Cw, (np.arange(1000) + 0.5) / 1000)
-    r = np.ones(len(ete))
-    for d in np.unique(dt):
-        sel = dw == d
-        F = rq1.km_cdf(dur[sel], closed_w[sel].astype(float)) if sel.sum() > 30 else Fkm
-        FC = F(Cq)
-        idx = np.where(dt == d)[0]
-        before = Cq[None, :] < ete[idx][:, None]
-        PCge = 1 - before.mean(1)
-        r[idx] = PCge / np.maximum(PCge + (FC[None, :] * before).mean(1), 1e-12)
+    r = thm1_r(Cw, Tw, closed_w, ew, ete)
     pm = P["mature"]
     thm = dict(ratio_obs=float(P["known"].mean() / pm.mean()), ratio_pred=float((r * pm).sum() / pm.sum()),
                mean_r=float(r.mean()))
@@ -95,17 +107,19 @@ class Sink:
     def __init__(self, data):
         self.data = data
         self.csv, self.pq = OUT / f"e5_real_{data}.csv", OUT / f"e5_pred_{data}.parquet"
+        if R_ONLY:
+            self.csv, self.pq = OUT / f"e3_r_{data}.csv", OUT / f"e3_r_{data}.parquet"
         self.rows = pd.read_csv(self.csv).to_dict("records") if self.csv.exists() else []
         self.done = {(str(r["group"]), str(r["tau"])) for r in self.rows}
         self.preds = [pd.read_parquet(self.pq)] if self.pq.exists() else []
 
     def add(self, group, tau, yte, ete, P, thm, info):
         base = dict(data=self.data, group=group, tau=str(tau), n_test=len(yte), late_rate=float(yte.mean()), **info, **thm)
-        for k, p in P.items():
+        for k, p in ({} if R_ONLY else P).items():
             self.rows.append({**base, "model": k, "auc": roc_auc_score(yte, p), "brier": brier_score_loss(yte, np.clip(p, 0, 1)),
                               "pcoc": float(p.mean() / yte.mean())})
         self.preds.append(pd.DataFrame({"data": self.data, "group": group, "tau": str(tau), "y": yte, "e": ete, **P}))
-        pd.DataFrame(self.rows).to_csv(self.csv, index=False)
+        pd.DataFrame(self.rows or [base]).to_csv(self.csv, index=False)
         pd.concat(self.preds).to_parquet(self.pq, index=False)
 
 
