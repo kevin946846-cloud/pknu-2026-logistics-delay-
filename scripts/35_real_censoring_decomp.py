@@ -35,6 +35,7 @@ spec.loader.exec_module(p32)
 
 DRIFT = ("orders_prev_7d", "orders_prev_7d_to_customer_state")
 OUT = ROOT / "outputs"
+OUT.mkdir(parents=True, exist_ok=True)
 
 
 def main(out_name="real_censoring_decomp.csv", seeds=(0,), aft_base=False, only_aft=False):

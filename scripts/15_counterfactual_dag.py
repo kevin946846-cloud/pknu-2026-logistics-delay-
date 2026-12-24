@@ -41,6 +41,7 @@ from src.data import add_label, load_raw  # noqa: E402
 from src.features import build_features  # noqa: E402
 
 OUT = config.OUTPUT_DIR
+OUT.mkdir(parents=True, exist_ok=True)
 X_COLS = ["customer_state", "customer_region", "seller_state_main", "seller_region_main", "lane_region",
           "category_main", "same_state", "same_region", "distance_km", "multi_seller_state",
           "order_item_count", "seller_count", "price_total", "freight_value_total", "freight_ratio",

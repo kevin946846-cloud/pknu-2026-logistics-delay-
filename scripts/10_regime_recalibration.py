@@ -43,6 +43,7 @@ from src.survival import SurvivalDelayModel, late_threshold_days, survival_targe
 from src.validation import period_mask  # noqa: E402
 
 OUT = config.OUTPUT_DIR
+OUT.mkdir(parents=True, exist_ok=True)
 WINDOW, KAPPA, GATE_Z = 14, 2.0, 3.0
 DRIFT = ("orders_prev_7d", "orders_prev_7d_to_customer_state")
 

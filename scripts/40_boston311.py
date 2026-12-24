@@ -19,6 +19,7 @@ from sklearn.metrics import roc_auc_score, brier_score_loss
 
 SRC = Path(os.environ.get("BOSTON311_DIR", Path(__file__).resolve().parents[1] / "data/external/boston311"))
 OUT = Path(__file__).resolve().parents[1] / "outputs"
+OUT.mkdir(parents=True, exist_ok=True)
 CACHE = OUT / "boston311_clean.pkl"
 END = pd.Timestamp("2023-01-01")
 CATS = ["type", "reason", "subject", "department", "queue", "source", "neighborhood"]
