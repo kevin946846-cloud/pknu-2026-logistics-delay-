@@ -18,4 +18,5 @@ python scripts/44_cost_sim.py lade data/external/lade "$OUT/pred_lade.parquet"
 python scripts/44_cost_sim.py simulate "$OUT/pred_boston.parquet" "$OUT/cost_sim_boston.csv" censored,arrived,known   # Figure 3a
 python scripts/44_cost_sim.py simulate "$OUT/pred_lade.parquet" "$OUT/cost_sim_lade.csv" censored,arrived,known,dth,hybrid   # Figure 3b
 python scripts/45_stress_test.py "$OUT/stress_test.csv"                          # Table 7
+python scripts/46_lade_deadline_hazard.py data/external/lade "$OUT/lade_deadline_hazard.csv"   # 5.5 기한 상대 위험
 echo "완료: $OUT 와 outputs/ 의 결과를 results/followup/ 의 파일과 대조하세요."
