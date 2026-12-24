@@ -30,4 +30,8 @@ python scripts/50_cox_check.py lade outputs/cox_lade.csv data/external/lade
 python scripts/50_cox_check.py meituan outputs/cox_meituan.csv
 python scripts/51_informative_censoring.py outputs/informative_censoring.csv      # 6.7 정보적 중도절단
 python scripts/52_phi_sensitivity.py "$OUT/pred_boston.parquet" outputs/phi_boston.csv censored,arrived,known   # 6.7 φ 민감도
+MEITUAN_PRED_OUT=outputs/pred_meituan.parquet python scripts/49_meituan_prereg.py outputs/meituan_rerun.csv 2   # 건별 예측(비용·분해용)
+python scripts/44_cost_sim.py simulate outputs/pred_meituan.parquet outputs/cost_sim_meituan.csv censored,arrived,known   # 6.5 Meituan
+python scripts/53_scale_diag.py outputs/scale_diag.csv                            # 6.8 척도 진단
+python scripts/54_gain_decomposition.py                                           # 5.7 Table 5b (pred_boston, pred_lade, pred_meituan 필요)
 echo "완료: $OUT 와 outputs/ 의 결과를 results/followup/ 의 파일과 대조하세요."

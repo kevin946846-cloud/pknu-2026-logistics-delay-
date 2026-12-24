@@ -27,6 +27,7 @@ OUT = ROOT / "outputs"
 OUT.mkdir(parents=True, exist_ok=True)
 MIN_CLASS = int(os.environ.get("MEITUAN_MIN_CLASS", 5))
 TEST_MIN = 30
+PRED_OUT = os.environ.get("MEITUAN_PRED_OUT")  # 주 분석(L = 2h)의 건별 예측 저장(비용 시뮬레이션·층화 분석용)
 
 
 def load():
@@ -108,7 +109,7 @@ def main(out, Ls):
     X = features(d)
     T, e = d["T"].to_numpy(), d.e.to_numpy()
     y = (T > e).astype(int)
-    rows, t0 = [], time.time()
+    rows, preds_all, t0 = [], [], time.time()
     for day in pd.date_range("2022-10-18", "2022-10-24", freq="D"):
         for h in range(10, 22):
             tau = day + pd.Timedelta(hours=h)
@@ -137,8 +138,13 @@ def main(out, Ls):
                 for k, p in preds.items():
                     rows.append({**base, "model": k, "auc": roc_auc_score(yte, p), "brier": brier_score_loss(yte, p),
                                  "pcoc": float(p.mean() / yte.mean())})
+                if PRED_OUT and L == Ls[0]:
+                    preds_all.append(pd.DataFrame({"data": "meituan", "tau": str(tau), "y": yte, "e": ete,
+                                                   "group": d.da.to_numpy()[te], **preds}))
             print(f"{tau} n_test={int(te.sum())} ({time.time()-t0:.0f}s)", flush=True)
             pd.DataFrame(rows).to_csv(out, index=False)
+    if PRED_OUT:
+        pd.concat(preds_all).to_parquet(PRED_OUT, index=False)
     return pd.DataFrame(rows)
 
 
