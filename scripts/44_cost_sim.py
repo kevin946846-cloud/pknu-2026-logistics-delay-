@@ -137,3 +137,5 @@ if __name__ == "__main__":
         predict_boston(sys.argv[2], sys.argv[3])
     elif cmd == "lade":
         predict_lade(sys.argv[2], sys.argv[3])
+    elif cmd == "simulate":  # python 44_cost_sim.py simulate pred.parquet out.csv model1,model2,...
+        simulate(pd.read_parquet(sys.argv[2]), sys.argv[4].split(",")).to_csv(sys.argv[3], index=False)
