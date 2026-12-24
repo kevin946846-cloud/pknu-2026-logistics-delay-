@@ -38,6 +38,9 @@ if os.environ.get("OLIST_SKIP_CSV"):
     SKIP = set(zip(_k.scenario, _k.tau.astype(str)))
 # 같은 피처 분류기만 더할 때: 이 CSV 에 있는 (시나리오, 판단 시점)은 AFT 를 다시 맞추지 않고 분류기만 계산한다.
 CLF_ONLY = set()
+# 건별 예측 저장(비용 시뮬레이션용)과 시나리오 선택. 둘 다 사전 등록 결과에는 영향이 없다.
+PRED_OUT = os.environ.get("OLIST_PRED_OUT")
+SCENARIOS = os.environ.get("OLIST_SCENARIOS", "AB")
 if os.environ.get("OLIST_CLF_ONLY_CSV"):
     _k = pd.read_csv(os.environ["OLIST_CLF_ONLY_CSV"], usecols=["scenario", "tau"])
     CLF_ONLY = set(zip(_k.scenario, _k.tau.astype(str)))
@@ -63,8 +66,13 @@ def main(out_name="olist_future_prereg.csv"):
     df = add_label(df).sort_values("order_purchase_timestamp").reset_index(drop=True)
     y = df.is_late.values
     starts = list(pd.date_range("2018-04-02", "2018-08-27", freq="W-MON"))
-    rows, t0 = [], time.time()
-    for sc in "AB":
+    rows, preds_all, t0 = [], [], time.time()
+    if os.environ.get("OLIST_RESUME") and (OUT / out_name).exists():  # 이어 돌리기
+        rows = pd.read_csv(OUT / out_name).to_dict("records")
+        SKIP.update({(r["scenario"], str(r["tau"])) for r in rows})
+        if PRED_OUT and Path(PRED_OUT).exists():
+            preds_all = [pd.read_parquet(PRED_OUT)]
+    for sc in SCENARIOS:
         feats = build_features(df, sc, realtime=True)
         XS = feats[sum(feature_lists(sc, realtime=False, drop=DRIFT), [])]
         XL = feats[sum(feature_lists(sc, realtime=(sc == "B"), drop=DRIFT), [])]
@@ -96,6 +104,10 @@ def main(out_name="olist_future_prereg.csv"):
                 preds["clf_known_XS"] = clf2.predict_proba(XS[wk])[:, 1]
             het = heterogeneity(df, region, s)
             yt = y[wk]
+            if PRED_OUT:
+                preds_all.append(pd.DataFrame({"data": f"olist_{sc}", "tau": s.date().isoformat(), "y": yt,
+                                               "censored": preds["aft_censored"], "arrived": preds["aft_delivered_only"],
+                                               "known": preds["clf_known"]}))
             for k, p in preds.items():
                 rows.append(dict(scenario=sc, tau=s.date().isoformat(), model=k, n_test=int(wk.sum()),
                                  late_rate=float(yt.mean()), het_region=het, auc=roc_auc_score(yt, p),
@@ -104,6 +116,10 @@ def main(out_name="olist_future_prereg.csv"):
             print(f"{sc} {s.date()} late={yt.mean():.3f} AUC "
                   + "/".join(f"{r['auc']:.3f}" for r in rows[-len(preds):]) + f" ({time.time()-t0:.0f}s)", flush=True)
             pd.DataFrame(rows).to_csv(OUT / out_name, index=False)
+            if PRED_OUT:
+                pd.concat(preds_all).to_parquet(PRED_OUT, index=False)
+    if PRED_OUT:
+        pd.concat(preds_all).to_parquet(PRED_OUT, index=False)
     return pd.DataFrame(rows)
 
 

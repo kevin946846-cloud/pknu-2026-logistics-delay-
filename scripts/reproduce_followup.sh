@@ -35,3 +35,12 @@ python scripts/44_cost_sim.py simulate outputs/pred_meituan.parquet outputs/cost
 python scripts/53_scale_diag.py outputs/scale_diag.csv                            # 6.8 척도 진단
 python scripts/54_gain_decomposition.py                                           # 5.7 Table 5b (pred_boston, pred_lade, pred_meituan 필요)
 echo "완료: $OUT 와 outputs/ 의 결과를 results/followup/ 의 파일과 대조하세요."
+
+# --- 통일 프로토콜(시작점 = 관측 중앙값, 척도 = 참 σ) 반합성 재실행: 5.2 위상도, 표 8, 6.7, 6.8 ---
+python scripts/55_semisynthetic_unified.py outputs/semi_unified_phase.csv phase
+python scripts/55_semisynthetic_unified.py outputs/semi_unified_other.csv stress infcens scale
+python scripts/56_semi_unified_summary.py outputs/semi_unified_phase.csv outputs/semi_unified_other.csv
+python scripts/47_phase_tests.py block                                             # 겹치는 학습 창: 이동 블록 부트스트랩
+# Olist 비용 모의실험(6.5): 시나리오 A 예측 저장 후
+OLIST_SCENARIOS=A OLIST_PRED_OUT=outputs/pred_olist.parquet python scripts/41_olist_future_prereg.py olist_rerun_A.csv
+python scripts/44_cost_sim.py simulate outputs/pred_olist.parquet outputs/cost_sim_olist.csv censored,arrived,known

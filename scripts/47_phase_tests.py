@@ -149,3 +149,52 @@ if __name__ == "__main__" and len(__import__("sys").argv) > 1 and __import__("sy
                      for dm in DOMAINS])
     out.to_csv(OUT / "prereg_tests.csv", index=False)
     print(out.round(4).to_string())
+
+
+# ---------------------------------------------------------------------------
+# 학습 창이 겹치는 판단 시점의 의존을 반영한 민감도 (심사 의견 대응)
+#  - 이동 블록 부트스트랩: 층(도시·시나리오·날짜) 안에서 시간순으로 길이 b 의 연속 블록을 뽑는다.
+#    b 는 학습 창이 겹치는 판단 시점 수에 맞춘다: Boston 3(90일 창, 월별), Olist 5(확장 창, 주별),
+#    LaDe 1(24시간 창, 이틀 간격, 겹침 없음 → 2 도 함께), Meituan 3(2시간 창, 매시).
+#  - 겹치지 않는 부분집합: Boston 3개월마다, Meituan 2시간마다(창이 겹치지 않음).
+# 실행: python scripts/47_phase_tests.py block → outputs/prereg_tests_block.csv
+# ---------------------------------------------------------------------------
+BLOCKS = {"boston": (3,), "olist": (5,), "lade": (1, 2), "meituan": (3,)}
+
+
+def block_boot_tests(domain, b, rng, subset=None):
+    fname, (c, a, k), het, strat = DOMAINS[domain]
+    w = wide(pd.read_csv(RES / fname), het)
+    w = w[w.het.notna()] if domain == "lade" else w
+    if "L" in w:
+        w = w[w.L == w.L.min()]
+    w = w.sort_values([x for x in (strat, "tau") if x]).reset_index(drop=True)
+    if subset is not None:
+        w = subset(w).reset_index(drop=True)
+    strata = w[strat].to_numpy() if strat else np.zeros(len(w))
+    idx_by = [np.flatnonzero(strata == s) for s in np.unique(strata)]
+    est = prereg_stats(w, c, a, k)
+    bs = {t: [] for t in est}
+    for _ in range(B):
+        idx = []
+        for ix in idx_by:
+            n = len(ix)
+            bb = min(b, n)
+            starts = rng.integers(0, n - bb + 1, size=int(np.ceil(n / bb)))
+            idx.append(np.concatenate([ix[s:s + bb] for s in starts])[:n])
+        for t, v in prereg_stats(w.iloc[np.concatenate(idx)], c, a, k).items():
+            bs[t].append(v)
+    return pd.DataFrame([dict(domain=domain, block=b, subset=subset is not None, test=t, est=v,
+                              lo=np.nanquantile(bs[t], .025), hi=np.nanquantile(bs[t], .975), n_dates=len(w))
+                         for t, v in est.items()])
+
+
+if __name__ == "__main__" and len(__import__("sys").argv) > 1 and __import__("sys").argv[1] == "block":
+    rng = np.random.default_rng(0)
+    parts = [block_boot_tests(dm, b, rng) for dm, bs_ in BLOCKS.items() for b in bs_]
+    every3 = lambda w: w.iloc[::3]
+    every2h = lambda w: w[pd.to_datetime(w.tau).dt.hour % 2 == 0]
+    parts += [block_boot_tests("boston", 1, rng, subset=every3), block_boot_tests("meituan", 1, rng, subset=every2h)]
+    out = pd.concat(parts)
+    out.to_csv(OUT / "prereg_tests_block.csv", index=False)
+    print(out[out.test.str.startswith(("H3", "H2", "H1b"))].round(4).to_string())
