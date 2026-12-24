@@ -1,0 +1,33 @@
+# 원자료 목록과 SHA-256 (후속 연구)
+
+원자료는 라이선스·용량 때문에 저장소에 넣지 않는다. 아래 파일을 받아 `data/external/<폴더>/` 에 두고
+`sha256sum -c` 로 대조한다(Windows: `certutil -hashfile <파일> SHA256`). 크기는 바이트.
+
+| 폴더 | 출처 | 받은 곳 |
+|---|---|---|
+| olist | Brazilian E-Commerce Public Dataset by Olist (CC BY-NC-SA 4.0) | Kaggle `olistbr/brazilian-ecommerce` |
+| boston311 | Analyze Boston, 311 Service Requests (PDDL), 연도별 rvsd3 CSV 2018~2022 | data.boston.gov |
+| lade | Cainiao LaDe-P pickup, 5개 도시 parquet (Wu et al., 2024) | Hugging Face `Cainiao-AI/LaDe-P` |
+
+```
+sha256                                                            bytes      file
+983a422239e1712ded753b3bf9ecf47dc73f144d306029dcfa99e70a226883d2  9033957  olist/olist_customers_dataset.csv
+b514f6fc991b9566aeba02aa5d67e2c3630f034b60a0e05aa0d082a3b66d88d6  61273883  olist/olist_geolocation_dataset.csv
+0bc4d068c4fe38cbb01bd90e8746e3c613fe7b4baef75fab7b0e329701c3e279  15438671  olist/olist_order_items_dataset.csv
+4f713964f2815dbbaa40b9488268c55aac3627bfce5aa96cf58d1f3616de3cc0  5777138  olist/olist_order_payments_dataset.csv
+012b61c7593e34f51fa614efdf802b9c7056ce6aae5307ddb93236e7cfc797d7  14451670  olist/olist_order_reviews_dataset.csv
+8df58ef3d2d7e9944010f7beecd9b75367f5588ec6e3c91cec19ae3345ef9ecf  17654914  olist/olist_orders_dataset.csv
+3e6569628a17fbc75fd206ee357b59e20364b9afa90f5b6cd5b4d624c58aa9cc  2379446  olist/olist_products_dataset.csv
+1f643d2b950373b85735e7794b20986f528d7a000432e7c6f9bcbb44d0846a0e  174703  olist/olist_sellers_dataset.csv
+a81f0d1f27b27e7293f761bc79e3ce8f348ee39c4b3ed3e49bde38f478586278  2613  olist/product_category_name_translation.csv
+255c17263666ef37ef67a4eaf7769dbe21341a7e4fa23743d8cc49487df65961  139050171  boston311/lagan_311_open_data_2018_rvsd3.csv
+76ebd634ce3c92a894d951601599c052181b8aebe15e4c49387e292e2e2196ce  135852874  boston311/lagan_311_open_data_2019_rvsd3.csv
+739a1c689253087187967ef714586082838f7b2bbb290218a1a9a5a89f9774f8  133750649  boston311/lagan_311_open_data_2020_rvsd3.csv
+f22ab1e845dde506c685b8f27c265d9cd4ca276a08d0d116eaef85139777b3c2  156065195  boston311/lagan_311_open_data_2021_rvsd3.csv
+391d082b2d6503fc3ba454c0d6c723b862c42df83897879dd8965d01c0cfa160  157972014  boston311/lagan_311_open_data_2022_rvsd3.csv
+2aaf370433a6b0f346980493c9f4d145d6feda642d492282eb0b50a0b39fc212  87748263  lade/pickup_cq-00000-of-00001-a172031e5392f9d3.parquet
+89be9318ed7a7231cc66155df351e4d01c5c998f5c9b8eb372e691943b9cffdc  147333101  lade/pickup_hz-00000-of-00001-2641abebfe50648a.parquet
+043bdc91ff0c5906ac810e6097407226bc2c51da68bda6f40727f57aaf2737f9  20772658  lade/pickup_jl-00000-of-00001-9b430a56a935f284.parquet
+b2e52986c9e3f9c9b62bf966cfa54db2034337922a9b6baa2aede12a663179a2  98191560  lade/pickup_sh-00000-of-00001-79fabe8088e723a2.parquet
+4c0263b4f33d5c21cc057842d96d18fb893d0bf79356e6cc784edf4c27b07a21  89205786  lade/pickup_yt-00000-of-00001-6d21a4dccd28ee03.parquet
+```

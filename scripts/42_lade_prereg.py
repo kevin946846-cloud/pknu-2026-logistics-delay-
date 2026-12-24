@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import glob
+import os
 import sys
 import time
 from pathlib import Path
@@ -19,6 +20,10 @@ from sklearn.metrics import brier_score_loss, roc_auc_score
 COLS = ["order_id", "region_id", "city", "courier_id", "accept_time", "time_window_start", "time_window_end",
         "lng", "lat", "aoi_type", "pickup_time"]
 TEST_H = 5  # 변경 기록 12/24 11:58
+# 사전 등록 제외 규칙: 테스트 지연·정시가 각각 5건 미만이면 제외. 민감도 분석에서만 LADE_MIN_CLASS=1 로 바꾼다.
+MIN_CLASS = int(os.environ.get("LADE_MIN_CLASS", 5))
+# 민감도 분석용: 이 CSV 에 이미 있는 (도시, 판단 시점)은 건너뛴다(판단 시점마다 독립 학습이므로 결과는 같다).
+SKIP = os.environ.get("LADE_SKIP_CSV")
 
 
 def ts(s):
@@ -90,6 +95,13 @@ def heterogeneity(d, tau):
     return float(r.std()) if len(r) >= 3 else np.nan
 
 
+def _skip_keys():
+    if not hasattr(_skip_keys, "k"):
+        k = pd.read_csv(SKIP, usecols=["city", "tau"])
+        _skip_keys.k = set(zip(k.city, k.tau.astype(str)))
+    return _skip_keys.k
+
+
 def run_city(d, Ls, rows, t0):
     X = features(d)
     T, e = d["T"].to_numpy(), d.e.to_numpy()
@@ -99,7 +111,9 @@ def run_city(d, Ls, rows, t0):
         tau = day + pd.Timedelta(hours=12)
         te = ((d.a >= tau) & (d.a < tau + pd.Timedelta(hours=TEST_H))).to_numpy()
         yte = y[te]
-        if yte.sum() < 5 or (1 - yte).sum() < 5:
+        if SKIP and (city, str(tau)) in _skip_keys():
+            continue
+        if yte.sum() < MIN_CLASS or (1 - yte).sum() < MIN_CLASS:
             continue
         Xte, ete = X[te], e[te]
         C = (tau - d.a).dt.total_seconds().to_numpy() / 3600

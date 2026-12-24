@@ -6,6 +6,7 @@
 지표: 테스트 주 ROC-AUC, Brier, PCOC. 판단 시점 단위 쌍체 부트스트랩은 분석 셀에서.
 이질성 H4: 직전 30일 대비 권역(customer_region)별 중앙 소요시간 비율의 표준편차(판단 시점까지 수령 완료 건).
 """
+import os
 import sys
 import time
 import warnings
@@ -27,6 +28,9 @@ from src.survival import SurvivalDelayModel, survival_targets  # noqa: E402
 
 OUT = ROOT / "outputs"
 DRIFT = ("orders_prev_7d", "orders_prev_7d_to_customer_state")
+# 사전 등록 제외 규칙: 테스트 주문 50건 미만 또는 지연 5건 미만이면 제외. 민감도 분석에서만 환경변수로 바꾼다.
+MIN_N = int(os.environ.get("OLIST_MIN_N", 50))
+MIN_LATE = int(os.environ.get("OLIST_MIN_LATE", 5))
 
 
 def heterogeneity(df, region, tau):
@@ -60,7 +64,8 @@ def main(out_name="olist_future_prereg.csv"):
         for s in starts:
             e_ = s + pd.Timedelta(days=7)
             wk = ((df.order_purchase_timestamp >= s) & (df.order_purchase_timestamp < e_)).values
-            if wk.sum() < 50 or y[wk].sum() < 5:
+            if wk.sum() < MIN_N or y[wk].sum() < MIN_LATE or y[wk].sum() == wk.sum():
+                print(f"{sc} {s.date()} 제외: 테스트 {int(wk.sum())}건, 지연 {int(y[wk].sum())}건", flush=True)
                 continue
             preds = {}
             for sample in ("censored", "delivered_only", "settled"):
@@ -72,6 +77,9 @@ def main(out_name="olist_future_prereg.csv"):
                                      random_state=0)
             clf.fit(XL[use], y[use])
             preds["clf_known"] = clf.predict_proba(XL[wk])[:, 1]
+            if sc == "B":  # 같은 피처(XS) 비교: AFT 와 피처를 맞춘 확정 표본 분류기 (사전 등록 외)
+                clf2 = lgb.LGBMClassifier(**clf.get_params()).fit(XS[use], y[use])
+                preds["clf_known_XS"] = clf2.predict_proba(XS[wk])[:, 1]
             het = heterogeneity(df, region, s)
             yt = y[wk]
             for k, p in preds.items():
@@ -79,11 +87,11 @@ def main(out_name="olist_future_prereg.csv"):
                                  late_rate=float(yt.mean()), het_region=het, auc=roc_auc_score(yt, p),
                                  brier=brier_score_loss(yt, np.clip(p, 0, 1)),
                                  pcoc=float(np.mean(p) / yt.mean())))
-            print(f"{sc} {s.date()} late={yt.mean():.3f} AUC cens/deliv/settled/clf="
-                  + "/".join(f"{r['auc']:.3f}" for r in rows[-4:]) + f" ({time.time()-t0:.0f}s)", flush=True)
+            print(f"{sc} {s.date()} late={yt.mean():.3f} AUC "
+                  + "/".join(f"{r['auc']:.3f}" for r in rows[-len(preds):]) + f" ({time.time()-t0:.0f}s)", flush=True)
             pd.DataFrame(rows).to_csv(OUT / out_name, index=False)
     return pd.DataFrame(rows)
 
 
 if __name__ == "__main__":
-    main()
+    main(*sys.argv[1:2])

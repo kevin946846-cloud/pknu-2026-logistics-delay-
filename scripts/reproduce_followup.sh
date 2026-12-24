@@ -19,4 +19,9 @@ python scripts/44_cost_sim.py simulate "$OUT/pred_boston.parquet" "$OUT/cost_sim
 python scripts/44_cost_sim.py simulate "$OUT/pred_lade.parquet" "$OUT/cost_sim_lade.csv" censored,arrived,known,dth,hybrid   # Figure 3b
 python scripts/45_stress_test.py "$OUT/stress_test.csv"                          # Table 7
 python scripts/46_lade_deadline_hazard.py data/external/lade "$OUT/lade_deadline_hazard.csv"   # 5.5 기한 상대 위험
+python scripts/47_phase_tests.py                                                  # 5.2 위상도 검정(기본·시드 군집), Holm
+python scripts/47_phase_tests.py prereg                                           # 5.4~5.5 사전 등록 가설 검정(부트스트랩)
+python scripts/48_prop2_grid.py                                                   # 3.4 명제 2 격자, 보조정리 1(c) 표
+OLIST_MIN_N=1 OLIST_MIN_LATE=1 python scripts/41_olist_future_prereg.py olist_future_noexcl.csv   # 제외 규칙 없는 민감도 + 같은 피처 분류기
+LADE_MIN_CLASS=1 LADE_SKIP_CSV=results/followup/lade_rq1.csv python scripts/42_lade_prereg.py data/external/lade outputs/lade_excluded_dates.csv 24   # 제외된 판단 시점만
 echo "완료: $OUT 와 outputs/ 의 결과를 results/followup/ 의 파일과 대조하세요."
