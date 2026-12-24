@@ -28,7 +28,9 @@ def main():
     L = np.linspace(np.log(3), np.log(40), 400)
     H = np.array([hhat(l) for l in L])
     kap = np.gradient(H, L)
-    print(f"kappa on [log 3, log 40]: {kap.min():.3f}-{kap.max():.3f}")
+    inside = (L >= np.log(5)) & (L <= np.log(30))  # 본문 3.5절의 위치 범위
+    print(f"kappa on [log 5, log 30] (text): {kap[inside].min():.3f}-{kap[inside].max():.3f}; "
+          f"on the interpolation grid [log 3, log 40]: {kap.min():.3f}-{kap.max():.3f}")
     rng = np.random.default_rng(0)
     n, rows = 400_000, []
     for b, nu in [(0.0, 0.3), (0.5, 0.3), (1.0, 0.3), (1.0, 0.15)]:

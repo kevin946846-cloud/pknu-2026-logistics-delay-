@@ -8,6 +8,9 @@ Olist 주문·배송 데이터(2018-01 ~ 2018-03, 20,627건)로 **배송 예정�
 🌐 **English code review guide: [docs/code_review_guide_en.md](docs/code_review_guide_en.md)**  
 🔬 **후속 연구 (진행 중): [docs/followup_rq1.md](docs/followup_rq1.md)** — 라벨 지연·드리프트 하에서 배송 중 주문(중도절단) 학습의 이득 조건, 반합성 위상도와 실제 데이터 재현 (스크립트 30~39, 결과 `results/followup/`, 슬라이드 [docs/후속연구_발표자료.pptx](docs/후속연구_발표자료.pptx) R1~R6)
 
+   - 논문 재현: `bash scripts/reproduce_followup.sh` (원자료 필요), 원자료 없이 그림 1~4 는 `python scripts/61_figures.py`, 검정은 `scripts/47`·`48`·`56`·`59`·`60`·`62` 로 다시 계산할 수 있다.
+   - `scripts/45_stress_test.py`, `scripts/53_scale_diag.py` 는 구버전 진단이며 `scripts/55_semisynthetic_unified.py` 가 대체한다.
+
 ## 빠른 실행 (Windows / macOS / Linux 공용, `make` 불필요)
 
 ```bash

@@ -8,6 +8,7 @@
 사용: python scripts/62_mech_tests.py outputs/semi_mech.csv  →  outputs/semi_mech_tests.csv
 """
 import sys
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -59,11 +60,15 @@ def main(f):
     r = pd.DataFrame(rows)
     for m, g in r.groupby("metric"):
         r.loc[g.index, "p_holm"] = holm(g.p)
-    out = f.replace(".csv", "_tests.csv")
+    out = str(Path(f).with_name(Path(f).stem + "_tests.csv")) if "results/followup" not in f else "outputs/semi_mech_tests.csv"
     r.to_csv(out, index=False)
     with pd.option_context("display.width", 200):
         print(r.round(4).to_string(index=False))
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "outputs/semi_mech.csv")
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    default = next((str(p) for p in (root / "outputs/semi_mech.csv", root / "results/followup/semi_mech.csv") if p.exists()),
+                   str(root / "results/followup/semi_mech.csv"))
+    main(sys.argv[1] if len(sys.argv) > 1 else default)
