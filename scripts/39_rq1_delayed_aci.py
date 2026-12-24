@@ -73,10 +73,11 @@ def run(X, t, mu, promised, delta, s, seed, aff=None):
     ts, Ts, es, ys, ps, mus = t[stream], T[stream], e[stream], y[stream], p[si], mu_hat[si]
     days = np.floor(ts - t0).astype(int)
     rows = []
-    for method in ("static", "aci_delayed", "aci_surrogate", "aci_oracle"):
+    for method in ("static", "aci_delayed", "aci_surrogate", "aci_surrogate_bc", "aci_mix", "aci_oracle"):
         z = logit(np.clip(theta0, 1e-4, 1 - 1e-4))
         flag = np.zeros(len(ts), bool)
         daily = []
+        b_trace = []
         for d in range(H_DAYS):
             today = days == d
             th = expit(z)
@@ -90,16 +91,40 @@ def run(X, t, mu, promised, delta, s, seed, aff=None):
             yr = ys[recent]
             if method == "aci_oracle":
                 yhat, use = yr.astype(float), np.ones(recent.sum(), bool)
-            elif method == "aci_delayed":
+            elif method in ("aci_delayed", "aci_mix"):
                 yhat, use = yr.astype(float), revealed
             else:  # surrogate: 미확정은 S(e)/S(C)
-                S_e = 1 - norm.cdf((np.log(es[recent]) - mus[recent]) / sig)
-                S_c = 1 - norm.cdf((np.log(np.maximum(Cn, 1e-3)) - mus[recent]) / sig)
+                b = 0.0
+                if method == "aci_surrogate_bc":
+                    # 편향 보정: 최근 7일 안에 예정일이 지난 주문(라벨 전부 확정, 선택 편향 없음)에서
+                    # 평균 P(T>e | μ+b) 가 실제 지연률과 같아지는 위치 이동 b 를 찾음
+                    mat = (ts + es <= now) & (ts + es > now - 7)
+                    if mat.sum() >= 30:
+                        tgt = ys[mat].mean()
+                        f = lambda bb: (1 - norm.cdf((np.log(es[mat]) - mus[mat] - bb) / sig)).mean() - tgt
+                        lo_b, hi_b = -3.0, 3.0
+                        if f(lo_b) < 0 < f(hi_b):
+                            for _ in range(40):
+                                mid = (lo_b + hi_b) / 2
+                                lo_b, hi_b = (mid, hi_b) if f(mid) < 0 else (lo_b, mid)
+                            b = (lo_b + hi_b) / 2
+                    b_trace.append(b)
+                S_e = 1 - norm.cdf((np.log(es[recent]) - mus[recent] - b) / sig)
+                S_c = 1 - norm.cdf((np.log(np.maximum(Cn, 1e-3)) - mus[recent] - b) / sig)
                 yhat = np.where(revealed, yr, np.clip(S_e / np.maximum(S_c, 1e-9), 0, 1))
                 use = np.ones(recent.sum(), bool)
             fr = flag[recent]
-            den = (yhat * use).sum()
-            m_hat = ((yhat * use * (~fr)).sum() / den) if den > 1e-6 else ALPHA
+            def _m(yh, us):
+                den = (yh * us).sum()
+                return ((yh * us * (~fr)).sum() / den) if den > 1e-6 else ALPHA
+            if method == "aci_mix":
+                # 지연(드러난 라벨만, 놓침 과대) 과 편향 보정 대리(놓침 과소) 의 평균
+                S_e = 1 - norm.cdf((np.log(es[recent]) - mus[recent]) / sig)
+                S_c = 1 - norm.cdf((np.log(np.maximum(Cn, 1e-3)) - mus[recent]) / sig)
+                ysur = np.where(revealed, yr, np.clip(S_e / np.maximum(S_c, 1e-9), 0, 1))
+                m_hat = 0.5 * _m(yr.astype(float), revealed) + 0.5 * _m(ysur, np.ones(recent.sum(), bool))
+            else:
+                m_hat = _m(yhat, use)
             if method != "static":
                 z = z - GAMMA * (m_hat - ALPHA)
             # 실제(참) 일별 놓침률
@@ -113,7 +138,8 @@ def run(X, t, mu, promised, delta, s, seed, aff=None):
                          method=method, miss_all=float((~flag[late]).mean()),
                          miss_tail=float((~flag[late & tail]).mean()), flag_rate=float(flag.mean()),
                          late_rate=float(ys.mean()), days_over=int((dl.true_miss > ALPHA + 0.1).sum()),
-                         theta_end=float(dl.theta.iloc[-1])))
+                         theta_end=float(dl.theta.iloc[-1]),
+                         b_mean=float(np.mean(b_trace)) if b_trace else 0.0))
     return rows
 
 
