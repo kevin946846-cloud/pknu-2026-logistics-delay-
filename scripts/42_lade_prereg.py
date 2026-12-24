@@ -22,7 +22,7 @@ COLS = ["order_id", "region_id", "city", "courier_id", "accept_time", "time_wind
 TEST_H = 5  # 변경 기록 12/24 11:58
 # 사전 등록 제외 규칙: 테스트 지연·정시가 각각 5건 미만이면 제외. 민감도 분석에서만 LADE_MIN_CLASS=1 로 바꾼다.
 MIN_CLASS = int(os.environ.get("LADE_MIN_CLASS", 5))
-# 민감도 분석용: 이 CSV 에 이미 있는 (도시, 판단 시점)은 건너뛴다(판단 시점마다 독립 학습이므로 결과는 같다).
+# 민감도 분석용: 이 CSV(쉼표로 여러 개)에 이미 있는 (도시, 판단 시점)은 건너뛴다(판단 시점마다 독립 학습이므로 결과는 같다).
 SKIP = os.environ.get("LADE_SKIP_CSV")
 
 
@@ -97,7 +97,7 @@ def heterogeneity(d, tau):
 
 def _skip_keys():
     if not hasattr(_skip_keys, "k"):
-        k = pd.read_csv(SKIP, usecols=["city", "tau"])
+        k = pd.concat([pd.read_csv(f, usecols=["city", "tau"]) for f in SKIP.split(",")])
         _skip_keys.k = set(zip(k.city, k.tau.astype(str)))
     return _skip_keys.k
 

@@ -31,6 +31,16 @@ DRIFT = ("orders_prev_7d", "orders_prev_7d_to_customer_state")
 # 사전 등록 제외 규칙: 테스트 주문 50건 미만 또는 지연 5건 미만이면 제외. 민감도 분석에서만 환경변수로 바꾼다.
 MIN_N = int(os.environ.get("OLIST_MIN_N", 50))
 MIN_LATE = int(os.environ.get("OLIST_MIN_LATE", 5))
+# 이어 돌리기용: 이 CSV 에 이미 있는 (시나리오, 판단 시점)은 건너뛴다.
+SKIP = set()
+if os.environ.get("OLIST_SKIP_CSV"):
+    _k = pd.concat([pd.read_csv(f, usecols=["scenario", "tau"]) for f in os.environ["OLIST_SKIP_CSV"].split(",")])
+    SKIP = set(zip(_k.scenario, _k.tau.astype(str)))
+# 같은 피처 분류기만 더할 때: 이 CSV 에 있는 (시나리오, 판단 시점)은 AFT 를 다시 맞추지 않고 분류기만 계산한다.
+CLF_ONLY = set()
+if os.environ.get("OLIST_CLF_ONLY_CSV"):
+    _k = pd.read_csv(os.environ["OLIST_CLF_ONLY_CSV"], usecols=["scenario", "tau"])
+    CLF_ONLY = set(zip(_k.scenario, _k.tau.astype(str)))
 
 
 def heterogeneity(df, region, tau):
@@ -62,21 +72,25 @@ def main(out_name="olist_future_prereg.csv"):
         dcol = config.DECISION_COL[sc]
         st = config.SURVIVAL_SETTINGS[sc]
         for s in starts:
+            if (sc, s.date().isoformat()) in SKIP:
+                continue
             e_ = s + pd.Timedelta(days=7)
             wk = ((df.order_purchase_timestamp >= s) & (df.order_purchase_timestamp < e_)).values
             if wk.sum() < MIN_N or y[wk].sum() < MIN_LATE or y[wk].sum() == wk.sum():
                 print(f"{sc} {s.date()} 제외: 테스트 {int(wk.sum())}건, 지연 {int(y[wk].sum())}건", flush=True)
                 continue
             preds = {}
-            for sample in ("censored", "delivered_only", "settled"):
+            for sample in (() if (sc, s.date().isoformat()) in CLF_ONLY else ("censored", "delivered_only", "settled")):
                 m = SurvivalDelayModel(dcol, sample=sample, **st).fit(df, XS, s)
                 preds[f"aft_{sample}"] = m.predict_late_proba(df, XS[wk])
             use, *_ = survival_targets(df, dcol, s, "settled")
             clf = lgb.LGBMClassifier(n_estimators=300, learning_rate=0.05, num_leaves=31, min_child_samples=50,
                                      subsample=0.8, subsample_freq=1, colsample_bytree=0.8, verbose=-1,
                                      random_state=0)
-            clf.fit(XL[use], y[use])
-            preds["clf_known"] = clf.predict_proba(XL[wk])[:, 1]
+            clf_only = (sc, s.date().isoformat()) in CLF_ONLY
+            if not clf_only:  # CLF_ONLY 날짜는 사전 등록 결과에 이미 있으므로 다시 맞추지 않는다
+                clf.fit(XL[use], y[use])
+                preds["clf_known"] = clf.predict_proba(XL[wk])[:, 1]
             if sc == "B":  # 같은 피처(XS) 비교: AFT 와 피처를 맞춘 확정 표본 분류기 (사전 등록 외)
                 clf2 = lgb.LGBMClassifier(**clf.get_params()).fit(XS[use], y[use])
                 preds["clf_known_XS"] = clf2.predict_proba(XS[wk])[:, 1]
