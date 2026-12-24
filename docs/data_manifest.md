@@ -33,3 +33,12 @@ b2e52986c9e3f9c9b62bf966cfa54db2034337922a9b6baa2aede12a663179a2  98191560  lade
 4c0263b4f33d5c21cc057842d96d18fb893d0bf79356e6cc784edf4c27b07a21  89205786  lade/pickup_yt-00000-of-00001-6d21a4dccd28ee03.parquet
 38b51431a12dd7e73deb4fc750b1275067fbc29cfce2c4b4492339738c988ce2  38763754  meituan/all_waybill_info_meituan_0322.csv.zip
 ```
+
+## Boston 311 2023~2025 (docs/preregistration_boston2023.md 검증용, 분석 전 기록)
+사용자가 Analyze Boston(https://data.boston.gov/dataset/311-service-requests)에서 받아 올린 파일. 이 해시를 커밋·push 한 뒤에 분석을 시작한다.
+
+| 파일 | 바이트 | SHA-256 |
+|---|---|---|
+| lagan_311_open_data_2023_rvsd3.csv | 184129946 | 9f647c5ddb20d161c0f04d56985eae597b367fa8d8e0ccc8ca133f68ed34212b |
+| lagan_311_open_data_2024_rvsd3.csv | 182147317 | a3f80f43cc03e00a87fcb26bf2c66bc9ed63dc7ee349b8d3aa803ebac288502d |
+| lagan_311_open_data_2025_rvsd3.csv | 159465243 | 9924067503d044b376001f3fa3ddfc8d378f321e5da8c761d47e8a863a957a56 |
