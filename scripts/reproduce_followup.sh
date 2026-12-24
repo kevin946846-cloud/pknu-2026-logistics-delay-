@@ -68,4 +68,16 @@ BOSTON2023_DIR=data/external/boston311_2023 python scripts/63_boston2023_prereg.
 python scripts/64_boston2023_tests.py                                             # 5.8 G1~G4
 python scripts/65_olist_known_K.py all                                            # Olist 분류기 K 정정 재분석
 python scripts/66_boston_yearly.py                                                # 5.8 연도별 분류기 대비
+# 4차 심사 후속(E3~E8, docs/plan_E3_E8.md)
+python scripts/67_theory_vs_observed.py && python scripts/67_theory_vs_observed.py thm1   # E3
+for d in boston olist meituan lade; do python scripts/68_weighted_baseline_real.py $d; R_ONLY=1 python scripts/68_weighted_baseline_real.py $d; done
+python scripts/75_thm1_rank.py                                                    # 정리 1 수준·순위 검정
+python scripts/69_finite_sample.py outputs/e4_finite_sample.csv                   # E4
+PERMUTE_T=1 N_SEEDS=10 python scripts/69_finite_sample.py outputs/e4_permuted.csv 1 8
+python scripts/76_e4_summary.py
+python scripts/70_weighted_baseline_semi.py && python scripts/79_e5_semi_summary.py  # E5 반합성
+python scripts/77_meituan_nohour.py
+python scripts/71_prop2_test.py pop && python scripts/71_prop2_test.py exp && python scripts/78_e6_summary.py  # E6
+python scripts/73_lade_dth_preds.py cq && python scripts/73_lade_dth_preds.py         # LaDe 위험 모형 건별 예측(부분집합)
+python scripts/72_recalibration.py && python scripts/74_e5_summary.py               # E8, E5 요약
 echo "완료: $OUT 와 outputs/ 의 결과를 results/followup/ 의 파일과 대조하세요."

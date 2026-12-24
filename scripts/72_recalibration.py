@@ -7,6 +7,7 @@
 
 사용: python scripts/72_recalibration.py  →  outputs/e8_recal.csv, outputs/e8_recal_by_tau.csv
 """
+import os
 from pathlib import Path
 
 import numpy as np
@@ -48,13 +49,33 @@ def load():
     m = pd.read_parquet(O / "pred_all_meituan.parquet")
     e5 = pd.read_parquet(O / "e5_pred_meituan.parquet").assign(data="meituan")
     sets["meituan"] = align(m.drop(columns=["e"]), e5, ["e", "wK_02"])
+    if os.environ.get("SKIP_LADE") == "1":
+        return sets
     la = pd.read_parquet(O / "pred_lade.parquet")
-    dl = pd.read_parquet(O / "pred_lade_dth_dl.parquet")
-    la = align(la, dl, ["e", "dth_dl"])
     e5 = pd.read_parquet(O / "e5_pred_lade.parquet")
     e5["data"] = "lade_" + e5.group
-    sets["lade"] = align(la, e5, ["wK_02"])
+    la = align(la, e5, ["e", "wK_02"])
+    # 위험 모형(dth_dl)은 도시마다 적격 판단 시점의 4번째마다만 있다(docs/plan_E3_E8.md). 그 부분집합의 값만 붙이고 나머지는 NaN.
+    dl = pd.read_parquet(O / "pred_lade_dth_dl.parquet")
+    sub = lade_subset(e5)
+    la["dth_dl"] = np.nan
+    for (data, tau), g in la.groupby(["data", "tau"]):
+        if (data, tau) not in sub:
+            continue
+        h = dl[(dl.data == data) & (dl.tau == tau)]
+        if len(h) == len(g) and np.array_equal(h.y.to_numpy(), g.y.to_numpy()):
+            la.loc[g.index, "dth_dl"] = h.dth_dl.to_numpy()
+    sets["lade"] = la
     return sets
+
+
+def lade_subset(e5):
+    """도시마다 적격 판단 시점을 시간 순서로 세어 0, 4, 8, ... 번째."""
+    keep = set()
+    for data, g in e5[["data", "tau"]].drop_duplicates().groupby("data"):
+        taus = sorted(g.tau, key=pd.Timestamp)
+        keep |= {(data, t) for i, t in enumerate(taus) if i % 4 == 0}
+    return keep
 
 
 def fit_int(z, y):
@@ -92,15 +113,18 @@ def main():
             taus = sorted(g.ts.unique())
             info = {t: (g[g.ts == t], t + pd.Timedelta(tw, unit=unit) + pd.Timedelta(g[g.ts == t].e.max(), unit=unit)) for t in taus}
             for t in taus:
-                ready = [s for s in taus if s < t and info[s][1] <= t][-LAST:]
-                if not ready:
-                    continue
-                cal = pd.concat([info[s][0] for s in ready])
+                ready_all = [s for s in taus if s < t and info[s][1] <= t]
                 cur = info[t][0]
-                y, yc = cur.y.to_numpy(), cal.y.to_numpy()
-                if y.sum() == 0:
+                y = cur.y.to_numpy()
+                if not ready_all or y.sum() == 0:
                     continue
                 for mname in models:
+                    # 그 모형의 예측이 있는 코호트만 보정에 쓴다(LaDe 위험 모형은 부분집합에만 있음)
+                    ready = [s for s in ready_all if not info[s][0][mname].isna().any()][-LAST:]
+                    if cur[mname].isna().any() or not ready:
+                        continue
+                    cal = pd.concat([info[s][0] for s in ready])
+                    yc = cal.y.to_numpy()
                     zc = logit(np.clip(cal[mname].to_numpy(), 1e-4, 1 - 1e-4))
                     z = logit(np.clip(cur[mname].to_numpy(), 1e-4, 1 - 1e-4))
                     variants = {"none": cur[mname].to_numpy(), "intercept": expit(z + fit_int(zc, yc))}

@@ -28,7 +28,15 @@ def main(cities=None):
     if cities is None:
         fs = [OUT] if OUT.exists() else []
         fs += sorted(OUT.parent.glob("pred_lade_dth_dl_*.parquet"))
-        allp = pd.concat([pd.read_parquet(f) for f in fs]).drop_duplicates(["data", "tau", "y", "e", "dth_dl"])
+        # 같은 (data, tau) 가 여러 파일에 있으면 첫 파일의 묶음만 쓴다(행 단위 중복 제거는 같은 값을 가진 다른 건까지 지운다)
+        seen, keep = set(), []
+        for f in fs:
+            q = pd.read_parquet(f)
+            for key, g in q.groupby(["data", "tau"], sort=False):
+                if key not in seen:
+                    seen.add(key)
+                    keep.append(g)
+        allp = pd.concat(keep, ignore_index=True)
         allp.to_parquet(OUT, index=False)
         print(allp.groupby("data").tau.nunique())
         return

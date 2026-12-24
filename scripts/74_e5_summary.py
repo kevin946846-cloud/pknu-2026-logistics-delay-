@@ -36,11 +36,11 @@ def sets():
     out["meituan"] = r72.align(m.drop(columns=["known"]), e5, ["known", "mature", "wK_02", "ipcw_C"])
     if os.environ.get("SKIP_LADE") == "1":
         return out
-    la = pd.read_parquet(O / "pred_lade.parquet").drop(columns=["known"])
-    la = r72.align(la, pd.read_parquet(O / "pred_lade_dth_dl.parquet"), ["dth_dl"])
+    # LaDe: 위험 모형은 도시마다 적격 판단 시점의 4번째마다만(72번 load 와 같은 규칙), 나머지 모형은 모든 판단 시점
+    la = r72.load()["lade"].drop(columns=["known"])
     e5 = pd.read_parquet(O / "e5_pred_lade.parquet")
     e5["data"] = "lade_" + e5.group
-    out["lade"] = r72.align(la, e5, ["known", "mature", "wK_02", "ipcw_C"])
+    out["lade"] = r72.align(la, e5, ["known", "mature", "ipcw_C"])
     return out
 
 
@@ -60,6 +60,8 @@ def main():
         for (data, tau), g in d.groupby(["data", "tau"], sort=True):
             y = g.y.to_numpy()
             for m in MODELS:
+                if g[m].isna().any():
+                    continue
                 p = g[m].to_numpy()
                 rows.append(dict(set=name, data=data, tau=tau, model=m, auc=roc_auc_score(y, p),
                                  brier=brier_score_loss(y, np.clip(p, 0, 1)), pcoc=float(p.mean() / y.mean())))
@@ -74,7 +76,9 @@ def main():
             for ref in ("known", "censored", "mature"):
                 if m == ref:
                     continue
-                v = (piv[m] - piv[ref]).to_numpy()
+                v = (piv[m] - piv[ref]).dropna().to_numpy()
+                if len(v) < 3:
+                    continue
                 lo, hi = boot(v, block=(name != "lade"))
                 r[f"dauc_vs_{ref}"], r[f"dauc_vs_{ref}_lo"], r[f"dauc_vs_{ref}_hi"] = v.mean(), lo, hi
                 r[f"wins_vs_{ref}"] = int((v > 0).sum())
