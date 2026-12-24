@@ -21,6 +21,9 @@ rq1 = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(rq1)
 rq1.AFT_BASE, rq1.AFT_SCALE, rq1.SIGMA_FROM = "obs_median", rq1.SIGMA, "scale"
 SIG = rq1.SIGMA
+# PERMUTE_T=1 (사후 점검): 창 안에서 접수 시각을 피처와 무관하게 섞어, 피처가 경과 시간의 대리 변수가 되는 경로를 끊는다
+import os
+PERMUTE = os.environ.get("PERMUTE_T") == "1"
 
 
 def run(out, mults, seeds=range(20)):
@@ -44,7 +47,7 @@ def run(out, mults, seeds=range(20)):
                 n = int(round(m * len(win_idx)))
                 idx = rng.choice(win_idx, n, replace=True)
                 T = np.exp(mu[idx] + SIG * rng.standard_normal(n))
-                C = tau_d - t[idx]
+                C = tau_d - (t[rng.permutation(idx)] if PERMUTE else t[idx])
                 closed = T <= C
                 lo = np.where(closed, T, C).clip(min=0.01)
                 hi = np.where(closed, T, np.inf)
@@ -55,7 +58,7 @@ def run(out, mults, seeds=range(20)):
                 need = n
                 idx2 = rng.choice(win_idx, int(np.ceil(need / max(closed.mean(), 0.05) * 1.1)), replace=True)
                 T2 = np.exp(mu[idx2] + SIG * rng.standard_normal(len(idx2)))
-                c2 = T2 <= (tau_d - t[idx2])
+                c2 = T2 <= (tau_d - (t[rng.permutation(idx2)] if PERMUTE else t[idx2]))
                 sel = np.where(c2)[0][:need]
                 X2 = X.iloc[idx2[sel]].reset_index(drop=True)
                 p_m = rq1.aft_fit_predict(X2, T2[sel], T2[sel], X[te], e_all[te], seed=seed)
@@ -67,4 +70,6 @@ def run(out, mults, seeds=range(20)):
 
 
 if __name__ == "__main__":
-    run(sys.argv[1], [float(x) for x in sys.argv[2:]] or [0.5, 1.0, 2.0, 4.0, 8.0])
+    args = sys.argv[2:]
+    seeds = range(int(os.environ.get("N_SEEDS", 20)))
+    run(sys.argv[1], [float(x) for x in args] or [0.5, 1.0, 2.0, 4.0, 8.0], seeds=seeds)
