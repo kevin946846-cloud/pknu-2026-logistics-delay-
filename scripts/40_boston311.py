@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import glob
+import os
 import time
 from pathlib import Path
 
@@ -16,7 +17,7 @@ import xgboost as xgb
 from scipy.stats import norm
 from sklearn.metrics import roc_auc_score, brier_score_loss
 
-SRC = Path("/mnt/user-data/uploads/경진대회/Boston311")
+SRC = Path(os.environ.get("BOSTON311_DIR", Path(__file__).resolve().parents[1] / "data/external/boston311"))
 OUT = Path(__file__).resolve().parents[1] / "outputs"
 CACHE = OUT / "boston311_clean.pkl"
 END = pd.Timestamp("2023-01-01")
