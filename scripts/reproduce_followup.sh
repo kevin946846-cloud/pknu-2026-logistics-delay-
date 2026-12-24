@@ -7,6 +7,15 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT=results/repro; mkdir -p "$OUT"
+# --- 반합성 초기 실험(5.1 Table 2, 6.1~6.4): 대회 Olist CSV(data/raw/) 필요 ---
+python scripts/30_rq1_semisynthetic.py                # 5.1 Table 2 균일 드리프트 본실험
+python scripts/31_rq1_baselines.py                    # 5.1 광고식 기준선(FSIW, 의사 라벨)
+python scripts/32_rq1_propC_hazard.py                 # 5.2 위상도(균일), 6.1 달력 시각 피처
+python scripts/33_rq1_aft_diag.py                     # 6.2 부스팅 AFT 시작점
+python scripts/36_rq1_fsiw_dthfix.py                  # 5.1 FSIW·이산시간 위험 보정
+python scripts/37_rq1_hybrid.py                       # 6.3 Table 7 하이브리드
+python scripts/38_rq1_recency_aft.py                  # 6.3 Table 7 최근 가중 AFT
+python scripts/39_rq1_delayed_aci.py                  # 6.4 지연 ACI
 python scripts/34_rq1_hetero_drift.py                 # 반합성 지역 드리프트 (Figure 1 아래 줄)
 python scripts/35_real_censoring_decomp.py            # Table 3
 python scripts/40_boston311.py                        # Table 4, Figure 2 (outputs/boston311_rq1.csv)
@@ -34,7 +43,6 @@ MEITUAN_PRED_OUT=outputs/pred_meituan.parquet python scripts/49_meituan_prereg.p
 python scripts/44_cost_sim.py simulate outputs/pred_meituan.parquet outputs/cost_sim_meituan.csv censored,arrived,known   # 6.5 Meituan
 python scripts/53_scale_diag.py outputs/scale_diag.csv                            # 6.8 척도 진단
 python scripts/54_gain_decomposition.py                                           # 5.7 Table 5b (pred_boston, pred_lade, pred_meituan 필요)
-echo "완료: $OUT 와 outputs/ 의 결과를 results/followup/ 의 파일과 대조하세요."
 
 # --- 통일 프로토콜(시작점 = 관측 중앙값, 척도 = 참 σ) 반합성 재실행: 5.2 위상도, 표 8, 6.7, 6.8 ---
 python scripts/55_semisynthetic_unified.py outputs/semi_unified_phase.csv phase
@@ -53,3 +61,7 @@ for d in boston meituan olist; do python scripts/44_cost_sim.py simulate outputs
 python scripts/58_scale_rule_check.py
 python scripts/59_variable_e_corollary.py
 python scripts/55_semisynthetic_unified.py outputs/semi_unified_other.csv scale   # 척도 0.6σ 추가 칸
+python scripts/55_semisynthetic_unified.py outputs/semi_mech.csv mech            # 3.5 기제 분리(공통/건별 e × 드리프트)
+python scripts/62_mech_tests.py outputs/semi_mech.csv                             # 기제 분리 검정
+python scripts/61_figures.py                                                      # Figure 1~4 (results/followup 만으로)
+echo "완료: $OUT 와 outputs/ 의 결과를 results/followup/ 의 파일과 대조하세요."

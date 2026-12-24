@@ -45,8 +45,10 @@ def protocol(scale=None):
     rq1.SIGMA_FROM = "scale"
 
 
-def cell(G, delta, s, seed, ramp_days=14.0, mask=None, noise="normal", rate=0.0):
+def cell(G, delta, s, seed, ramp_days=14.0, mask=None, noise="normal", rate=0.0, common_e=False):
     X, t, mu, promised, resid = G["X"], G["t"], G["mu"], G["promised"], G["resid"]
+    if common_e:  # 기제 분리: 모든 건에 같은 약속 기간(관측 약속 기간의 중앙값)
+        promised = np.full(len(promised), float(np.median(promised)))
     rng = np.random.default_rng(seed)
     t0 = (rq1.T0 - pd.Timestamp("2018-01-01")).days
     eps = rq1.SIGMA * rng.standard_normal(len(t)) if noise == "normal" else rng.choice(resid, len(t))
@@ -109,12 +111,17 @@ def main(out, exps):
             for scale_name, scale in (("true_sigma", None), ("scale_1.0", 1.0), ("scale_0.6sigma", 0.6 * rq1.SIGMA)):
                 plan.append(("scale", dict(drift=drift, delta=delta, s=1.0, scale_rule=scale_name), dict(mask=mask),
                              range(5), scale))
+    if "mech" in exps:  # 기제 분리(3차 심사 대응): 약속 기간(건별/공통) × 드리프트(없음/균일/지역), δ = 2, s = 1, 시드 10
+        for e_mode in ("per_case", "common"):
+            for drift, delta, mask in (("none", 1.0, None), ("uniform", 2.0, None), ("regional", 2.0, aff)):
+                plan.append(("mech", dict(drift=drift, delta=delta, s=1.0, e_mode=e_mode),
+                             dict(mask=mask, common_e=(e_mode == "common")), range(10), None))
     rows, t0 = [], time.time()
     done = set()
     if Path(out).exists():  # 이어 돌리기: 이미 끝난 칸은 건너뛴다
         old = pd.read_csv(out)
         rows = old.to_dict("records")
-        kcols = [c for c in ("exp", "drift", "scenario", "delta", "s", "rate", "scale_rule") if c in old]
+        kcols = [c for c in ("exp", "drift", "scenario", "delta", "s", "rate", "scale_rule", "e_mode") if c in old]
         done = {tuple(str(r.get(c)) for c in kcols) for r in rows}
     for exp, key, kw, seeds, scale in plan:
         rec = {"exp": exp, **key}
