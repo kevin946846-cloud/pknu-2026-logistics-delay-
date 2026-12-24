@@ -1,0 +1,89 @@
+"""사전 등록 검증 (docs/preregistration_rq1.md): Olist 전체, 2018-04-02 ~ 08-27 매주 월요일 판단, 재튜닝 없음.
+
+학습 규칙은 대회 생존 모델 그대로(워밍업 이후 판단 시점까지 확장 창, SURVIVAL_SETTINGS). 학습 표본 3종만 바꿈:
+  censored(배송 중 = 중도절단) / delivered_only(도착만) / settled(예정일 경과만, 분류와 같은 표본)
++ known 분류: LightGBM, 예정일 경과 주문(라벨 확정)만, 대회 LightGBM 피처(시나리오별)와 같은 피처.
+지표: 테스트 주 ROC-AUC, Brier, PCOC. 판단 시점 단위 쌍체 부트스트랩은 분석 셀에서.
+이질성 H4: 직전 30일 대비 권역(customer_region)별 중앙 소요시간 비율의 표준편차(판단 시점까지 수령 완료 건).
+"""
+import sys
+import time
+import warnings
+from pathlib import Path
+
+import lightgbm as lgb
+import numpy as np
+import pandas as pd
+from sklearn.metrics import roc_auc_score, brier_score_loss
+
+warnings.filterwarnings("ignore")
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from src import config  # noqa: E402
+from src.data import add_label  # noqa: E402
+from src.external import build_competition_format, load_tables  # noqa: E402
+from src.features import build_features, feature_lists  # noqa: E402
+from src.survival import SurvivalDelayModel, survival_targets  # noqa: E402
+
+OUT = ROOT / "outputs"
+DRIFT = ("orders_prev_7d", "orders_prev_7d_to_customer_state")
+
+
+def heterogeneity(df, region, tau):
+    T = (df.order_delivered_customer_date - df.order_purchase_timestamp).dt.total_seconds() / 86400
+    ts = df.order_purchase_timestamp
+    done = df.order_delivered_customer_date < tau
+    cur = (ts >= tau - pd.Timedelta(days=30)) & (ts < tau) & done
+    prev = (ts >= tau - pd.Timedelta(days=60)) & (ts < tau - pd.Timedelta(days=30)) & done
+    a = T[cur].groupby(region[cur]).median()
+    b = T[prev].groupby(region[prev]).median()
+    n = cur.groupby(region).sum()
+    r = np.log((a / b).dropna())
+    r = r[n.reindex(r.index).fillna(0) >= 30]
+    return float(r.std()) if len(r) >= 3 else np.nan
+
+
+def main(out_name="olist_future_prereg.csv"):
+    OUT.mkdir(exist_ok=True)
+    df = build_competition_format(load_tables(), start="2018-01-01", end="2018-09-03")
+    df = add_label(df).sort_values("order_purchase_timestamp").reset_index(drop=True)
+    y = df.is_late.values
+    starts = list(pd.date_range("2018-04-02", "2018-08-27", freq="W-MON"))
+    rows, t0 = [], time.time()
+    for sc in "AB":
+        feats = build_features(df, sc, realtime=True)
+        XS = feats[sum(feature_lists(sc, realtime=False, drop=DRIFT), [])]
+        XL = feats[sum(feature_lists(sc, realtime=(sc == "B"), drop=DRIFT), [])]
+        region = feats["customer_region"].astype(str)
+        dcol = config.DECISION_COL[sc]
+        st = config.SURVIVAL_SETTINGS[sc]
+        for s in starts:
+            e_ = s + pd.Timedelta(days=7)
+            wk = ((df.order_purchase_timestamp >= s) & (df.order_purchase_timestamp < e_)).values
+            if wk.sum() < 50 or y[wk].sum() < 5:
+                continue
+            preds = {}
+            for sample in ("censored", "delivered_only", "settled"):
+                m = SurvivalDelayModel(dcol, sample=sample, **st).fit(df, XS, s)
+                preds[f"aft_{sample}"] = m.predict_late_proba(df, XS[wk])
+            use, *_ = survival_targets(df, dcol, s, "settled")
+            clf = lgb.LGBMClassifier(n_estimators=300, learning_rate=0.05, num_leaves=31, min_child_samples=50,
+                                     subsample=0.8, subsample_freq=1, colsample_bytree=0.8, verbose=-1,
+                                     random_state=0)
+            clf.fit(XL[use], y[use])
+            preds["clf_known"] = clf.predict_proba(XL[wk])[:, 1]
+            het = heterogeneity(df, region, s)
+            yt = y[wk]
+            for k, p in preds.items():
+                rows.append(dict(scenario=sc, tau=s.date().isoformat(), model=k, n_test=int(wk.sum()),
+                                 late_rate=float(yt.mean()), het_region=het, auc=roc_auc_score(yt, p),
+                                 brier=brier_score_loss(yt, np.clip(p, 0, 1)),
+                                 pcoc=float(np.mean(p) / yt.mean())))
+            print(f"{sc} {s.date()} late={yt.mean():.3f} AUC cens/deliv/settled/clf="
+                  + "/".join(f"{r['auc']:.3f}" for r in rows[-4:]) + f" ({time.time()-t0:.0f}s)", flush=True)
+            pd.DataFrame(rows).to_csv(OUT / out_name, index=False)
+    return pd.DataFrame(rows)
+
+
+if __name__ == "__main__":
+    main()
