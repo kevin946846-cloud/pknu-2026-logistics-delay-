@@ -27,7 +27,7 @@
 
 ## 2. 등록과 결과의 순서 (GitHub 서버 push 시각, KST)
 
-docs/push_log_github.txt 는 GitHub 저장소 Activity API 에서 다시 받았다(54건, 강제 push 없음).
+docs/push_log_github.txt 는 GitHub 저장소 Activity API 에서 다시 받았다(2026-12-26 기준 63건, 강제 push 없음).
 
 | 검증 | 등록·계획 커밋 | push | 결과 커밋 | push |
 |---|---|---|---|---|
@@ -61,3 +61,6 @@ Philly311 의 등록 뒤 수정(fde15bd, 10:41:31)은 결과 커밋보다 앞서
 ## 5. E11 표본 분해(등록 외)
 - 계획: docs/plan_E11_sample_decomp.md (3095c57), 결과 전 변경 기록 두 번(620b73b, 65ebfce). 스크립트 scripts/90, 91.
 - 결과: results/followup/e11_summary.csv, e11_by_tau.csv. 비교 1(전체 − K) 구간 하한 > 0: 5곳 중 3곳(Boston, Boston 2023~2025, Meituan), 비교 2(K − 완료 건만): 4곳.
+
+## 6. 범위의 한계(심사 지적)
+이 보고서가 다시 실행한 것은 요약·검정 스크립트(47, 48, 56, 59, 60, 89, 91, 92)이며, 모형 학습 스크립트(예: 55 반합성 통합 실행, 40~42·49 실데이터 학습)는 다시 실행하지 않았다. 학습 단계의 재현은 저장된 예측과 결과 CSV 에 기댄다.
