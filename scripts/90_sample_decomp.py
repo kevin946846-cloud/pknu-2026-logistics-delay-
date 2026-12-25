@@ -65,6 +65,9 @@ def run57(data):
     if THIN and data == "boston":
         pairs.append(('    for tau in pd.date_range("2018-07-01", "2022-12-01", freq="MS"):',
                       '    for tau in pd.date_range("2018-07-01", "2022-12-01", freq="MS")[::3]:'))
+    if THIN and data == "olist":  # 변경 기록 1: 4주 간격(계산 시간)
+        pairs.append(('    for s in pd.date_range("2018-04-02", "2018-08-27", freq="W-MON"):',
+                      '    for s in pd.date_range("2018-04-02", "2018-08-27", freq="W-MON")[::4]:'))
     if THIN and data == "meituan":
         pairs.append(("        for h in range(10, 22):", "        for h in range(10, 22, 2):"))
     src = patch(src, pairs)
