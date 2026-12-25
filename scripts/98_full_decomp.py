@@ -29,9 +29,9 @@ def _load(name, file):
 h = _load("h57", "57_deadline_hazard_all.py")
 
 
-def order(x):
+def order(x, passes=(0, 2, 1, 3)):
     x = list(x)
-    return [t for o in (0, 2, 1, 3) for t in x[o::4]]
+    return [t for o in passes for t in x[o::4]]
 
 
 def city311(name):
@@ -146,7 +146,7 @@ def run_std(name, gen):
         print(name, tau, f"{time.time()-t0:.0f}s", flush=True)
 
 
-def run_lade():
+def run_lade(passes):
     L = _load("l46", "46_lade_deadline_hazard.py")
     L.lgbm = lambda seed=0: h.lgbm(seed)
     lade = L.lade
@@ -156,7 +156,7 @@ def run_lade():
         T, e, lead = d["T"].to_numpy(), d.e.to_numpy(), X["lead"].to_numpy()
         y = (T > e).astype(int)
         city = d.city.iat[0]
-        for day in order(pd.date_range("2022-05-16", "2022-10-30", freq="2D")):
+        for day in order(pd.date_range("2022-05-16", "2022-10-30", freq="2D"), passes):
             tau = day + pd.Timedelta(hours=12)
             f = DST / f"lade__{city}_{tau.date()}.parquet"
             if f.exists():
@@ -185,7 +185,8 @@ if __name__ == "__main__":
     data = sys.argv[1]
     REFIT_W = len(sys.argv) > 2 and sys.argv[2] == "refitW"
     if data == "lade":
-        run_lade()
+        for o in (0, 2, 1, 3):  # 바퀴 단위로 모든 도시를 돈다
+            run_lade((o,))
     else:
         run_std(data, {"meituan": meituan, "olist2017": olist2017, "olist2018": olist2018}[data]()
                 if data in ("meituan", "olist2017", "olist2018") else city311(data))
