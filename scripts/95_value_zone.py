@@ -44,3 +44,20 @@ rho = spearmanr(r.V_bin, r.V_obs)[0]
 z = r[r.V_bin < 0.005]
 print(f"Q1 Spearman(V_bin, V_obs) = {rho:.3f} over {len(r)} cells; MAE = {np.abs(r.V_bin - r.V_obs).mean():.4f}")
 print(f"Q2 cells with V_bin < 0.005: {len(z)}, of which V_obs < 0.01: {(z.V_obs < 0.01).sum()}")
+
+# 판단 시점별 값(결과를 본 뒤 추가한 기술 통계, 판정 없음): 확률 임계 정책의 절감률과 두 자명 정책 중 나은 쪽.
+c = 0.05
+per = []
+for name, (f, col) in SRC.items():
+    d = pd.read_parquet(f, columns=["tau", "y", col]).dropna()
+    for tau, x in d.groupby("tau"):
+        pi = x.y.mean()
+        if pi == 0:
+            continue
+        a = PHI * x[col] > c
+        model = 1 - (c * a + x.y * (1 - PHI * a)).mean() / pi
+        per.append(dict(data=name, tau=tau, late_rate=pi, model=model, all=(PHI * pi - c) / pi))
+p = pd.DataFrame(per)
+p["best_trivial"] = p["all"].clip(lower=0)
+p.to_csv("results/followup/e13_per_date.csv", index=False)
+print(p.groupby("data")[["late_rate", "model", "all", "best_trivial"]].mean().round(4))
