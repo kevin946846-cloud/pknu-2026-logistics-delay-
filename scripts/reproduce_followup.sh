@@ -83,4 +83,7 @@ python scripts/72_recalibration.py && python scripts/74_e5_summary.py           
 # E7 제3자 등록 확증(OSF osf.io/62dqc): Philly311
 python scripts/80_philly_eligibility.py && python scripts/81_philly_prereg.py && python scripts/82_philly_tests.py
 python scripts/83_philly_block_sensitivity.py                                    # 사후 블록 길이 민감도(등록 외)
+# E9 배송 도메인 확증(OSF osf.io/3h95d): Olist 2017
+python scripts/84_olist2017_eligibility.py && python scripts/85_olist2017_prereg.py && python scripts/86_olist2017_tests.py
+python scripts/87_olist2017_sensitivity.py                                       # 사후 블록 길이·분기 민감도(등록 외)
 echo "완료: $OUT 와 outputs/ 의 결과를 results/followup/ 의 파일과 대조하세요."
