@@ -42,3 +42,15 @@ b2e52986c9e3f9c9b62bf966cfa54db2034337922a9b6baa2aede12a663179a2  98191560  lade
 | lagan_311_open_data_2023_rvsd3.csv | 184129946 | 9f647c5ddb20d161c0f04d56985eae597b367fa8d8e0ccc8ca133f68ed34212b |
 | lagan_311_open_data_2024_rvsd3.csv | 182147317 | a3f80f43cc03e00a87fcb26bf2c66bc9ed63dc7ee349b8d3aa803ebac288502d |
 | lagan_311_open_data_2025_rvsd3.csv | 159465243 | 9924067503d044b376001f3fa3ddfc8d378f321e5da8c761d47e8a863a957a56 |
+
+## Philly311 Service and Information Requests 2022~2025 (E7 확증 검증)
+
+출처: https://opendataphilly.org/datasets/311-service-and-information-requests/ 연도별 CSV, 2026-12-25 KST 내려받음.
+파일 이름은 내려받은 그대로이며 연도는 접수 시각으로 확인했다(적격성 확인, outputs/e7_philly_eligibility.txt).
+
+| 파일 | 접수 연도 | 바이트 | SHA-256 |
+|---|---|---|---|
+| public_cases_fc-3.csv | 2022 | 132093922 | 147c77b2dec5df024ab054295c52e9c11a824be8b6d0221c72c4dcbd60bce392 |
+| public_cases_fc-2.csv | 2023 | 121631870 | 24f2fd58bb788f24c9f488d51c5ed0c48318a1d2caf9dc3ab59c118b75709bbd |
+| public_cases_fc-1.csv | 2024 | 126459467 | 953968d50796754fb5a8671baf393bf0d67474b87c601bc0c1dd8d4541c86363 |
+| public_cases_fc.csv | 2025 | 119320071 | 13877a9e0f6e2701c6f42e50216b583989fa2fe1f5cde8c7ca85c4bb58296490 |
