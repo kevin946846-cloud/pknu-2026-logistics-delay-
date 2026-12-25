@@ -80,4 +80,7 @@ python scripts/77_meituan_nohour.py
 python scripts/71_prop2_test.py pop && python scripts/71_prop2_test.py exp && python scripts/78_e6_summary.py  # E6
 python scripts/73_lade_dth_preds.py cq && python scripts/73_lade_dth_preds.py         # LaDe 위험 모형 건별 예측(부분집합)
 python scripts/72_recalibration.py && python scripts/74_e5_summary.py               # E8, E5 요약
+# E7 제3자 등록 확증(OSF osf.io/62dqc): Philly311
+python scripts/80_philly_eligibility.py && python scripts/81_philly_prereg.py && python scripts/82_philly_tests.py
+python scripts/83_philly_block_sensitivity.py                                    # 사후 블록 길이 민감도(등록 외)
 echo "완료: $OUT 와 outputs/ 의 결과를 results/followup/ 의 파일과 대조하세요."
