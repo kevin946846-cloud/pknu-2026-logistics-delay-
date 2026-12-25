@@ -45,3 +45,10 @@
 - 판단 시점 제외 규칙(테스트 50건·지연 5건 미만)을 풀고 다시 계산한 민감도: `OLIST_MIN_N=1 OLIST_MIN_LATE=1` → `olist_future_noexcl.csv`. 위 결과 표의 판정은 바꾸지 않는다.
 - 시나리오 B 에서 확정 표본 분류기의 피처를 AFT 와 같게 맞춘 비교(`clf_known_XS`).
 - 가설 검정 코드를 `scripts/47_phase_tests.py prereg` 로 옮겼다(결과 표의 추정값과 같음, 신뢰구간은 난수 시드 차이로 셋째 자리에서 다를 수 있음).
+
+## 정정 기록 (2026-12-26, 기존 문장은 지우지 않음)
+- Olist 2018-04-02~08-26 기간은 이 등록(2026-12-24) 전에 대회 모형으로 평가한 적이 있다(scripts/13_external_validation.py,
+  results/ext_validation.csv·ext_summary.json; 재현 기록 docs/reproducibility.md 의 실행일 2026-12-02, 저장소 커밋 05c4ea2 2026-12-09).
+  그때 계산한 것은 대회 LightGBM 분류기(AUC 0.667)와 중도절단 생존모형(AUC 0.703), 월별 지연률이며,
+  H1~H4 의 비교(확정 표본 분류의 PCOC, censored 대 arrived AFT 의 Brier·AUC, 그룹 이질성 상관)는 그 스크립트에 없다.
+- 따라서 Olist 기간의 결과는 사전 등록 검증이 아니라 규칙을 고정한 재분석으로 해석한다(원고 5.4절, Table 1·4·A3).

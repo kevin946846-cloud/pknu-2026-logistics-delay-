@@ -12,3 +12,4 @@ joblib==1.6.0
 pytest==9.1.1
 pyflakes==4.1.0
 streamlit==1.68.0
+pyarrow==27.0.0
