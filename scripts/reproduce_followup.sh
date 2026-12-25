@@ -96,3 +96,5 @@ echo "완료: $OUT 와 outputs/ 의 결과를 results/followup/ 의 파일과 �
 for d in boston meituan; do python scripts/93_clock_proxy.py $d; cp outputs/e12_$d.csv results/followup/; done
 python scripts/94_e12_summary.py
 python scripts/95_value_zone.py
+for d in boston meituan; do python scripts/96_equal_tuning.py $d; done
+python scripts/97_e14_summary.py

@@ -1,3 +1,6 @@
+12dc779 2026-12-26 02:34:25 +0900 E14 results (equal-budget chronological tuning) and summary script
+b8c0084 2026-12-26 02:21:13 +0900 E14 plan and script (equal-budget chronological tuning), committed before running
+91536e4 2026-12-26 02:12:36 +0900 Verification report: E12/E13 sections; reproduce script lines; commit log
 b9cec1f 2026-12-26 02:05:23 +0900 E13: per-date descriptive values (added after results; no decision rule)
 9c70091 2026-12-26 01:59:22 +0900 E12 results (clock-proxy injection/removal) and E13 results (value zone)
 9a7460a 2026-12-26 01:58:56 +0900 E13 plan (value zone identity, binormal prediction, decision rules) and script; E12 summary script; committed before running E13
