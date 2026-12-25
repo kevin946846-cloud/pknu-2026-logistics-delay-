@@ -94,7 +94,9 @@ def main():
             print(f"{tau.date()} 제외", flush=True)
             continue
         lo = np.where(closed_before[win], T[win], C[win]).clip(min=1e-3)
-        hi = np.where(closed_before[win], T[win], np.inf)
+        # 등록 뒤 수정(결과 전, docs/registration_E7_record.md): 접수와 동시에 종료된 건(T = 0)은 하한만 1e-3 으로 잘려 하한 > 상한이 되어
+        # 중도절단 AFT 예측이 모두 NaN 이 되므로, 상한도 같은 값으로 자른다. 다른 모형·규칙은 바꾸지 않는다.
+        hi = np.where(closed_before[win], np.clip(T[win], 1e-3, None), np.inf)
         scale = float(np.std(np.log(np.clip(T[closed_before], 1e-3, None))) * 0.5)
         preds = {"censored": b.aft_late(b.fit_aft(X[win], lo, hi, scale), Xte, ete, scale)}
         Ta = T[closed_before].clip(min=1e-3)
