@@ -178,8 +178,8 @@ def oot(D):
 def strata(D, rng):
     rows = []
     for name, d in D.items():
-        if WIN[name] is None:  # Olist 2018 은 확장 창: 창 길이 = 판단 시점 - 2018-01-15
-            w = (pd.to_datetime(d.tau) - pd.Timestamp("2018-01-15")).dt.days
+        if WIN[name] is None:  # Olist 2018 은 확장 창: 창 길이 = 판단 시점 - 2018-01-08
+            w = (pd.to_datetime(d.tau) - pd.Timestamp("2018-01-08")).dt.days
         else:
             w = WIN[name]
         d = d.assign(lng=(d.e / w) >= .25)

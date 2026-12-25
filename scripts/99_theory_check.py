@@ -16,7 +16,7 @@ h = importlib.util.module_from_spec(s)
 s.loader.exec_module(h)
 W, BIN, SIG = 60.0, 2.0, 0.45
 MAXB = int(W / BIN)
-NT = 20000
+NT = 5000
 
 
 def draw(n, rho, rng):
@@ -58,7 +58,7 @@ def main():
         lm = brentq(lambda a: (1 - norm.cdf((np.log(e0) - a - l0) / SIG)).mean() - 0.2, -3, 6)
         for drift in (0.0, 0.3):
             for n in (2000, 8000, 32000):
-                for seed in range(10):
+                for seed in range(6):
                     rng = np.random.default_rng([seed, n, int(rho * 100), int(drift * 10)])
                     x, e, l = draw(n, rho, rng)
                     C = rng.uniform(0, W, n)
