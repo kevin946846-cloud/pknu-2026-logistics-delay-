@@ -1,0 +1,52 @@
+# 재현성 점검 기록 (2026-12-25)
+
+심사 의견(코드·결과 CSV 직접 검증)에 따라 요약 스크립트를 다시 실행해 저장소의 결과 파일과 대조하고,
+등록·결과 커밋의 순서를 GitHub 서버 기록과 맞춰 보았다. 점검은 저장소의 followup-rq1 가지에서 했다.
+
+## 1. 요약 스크립트 재실행
+
+각 스크립트를 그대로 실행해 outputs/ 에 새로 쓴 파일을 results/followup/ 의 커밋된 파일과 비교했다
+(숫자 열은 최대 절대 차이, 글자 열은 값 일치 여부).
+
+| 스크립트 | 결과 파일 | 행 × 열 | 숫자 열 최대 차이 | 글자 열 |
+|---|---|---|---|---|
+| 47_phase_tests.py | phase_tests.csv | 96 × 11 | 0 | 같음 |
+| 47_phase_tests.py | prereg_tests.csv | 72 × 8 | 0 | 같음 |
+| 47_phase_tests.py | prereg_tests_block.csv | 42 × 8 | 0 | 같음 |
+| 48_prop2_grid.py | prop2_grid.csv | 108 × 10 | 0 | 같음 |
+| 48_prop2_grid.py | lemma1_scale.csv | 8 × 5 | 0 | 같음 |
+| 48_prop2_grid.py | theorem4_local.csv | 27 × 11 | 0 | 같음 |
+| 56_semi_unified_summary.py | semi_unified_summary.csv | 54 × 17 | 0 | 같음(빈칸 표기만 다름) |
+| 59_variable_e_corollary.py | variable_e_corollary.csv | 4 × 7 | 0 | 같음 |
+| 60_deadline_hazard_summary.py | deadline_hazard_summary.csv | 4 × 12 | 0 | 같음 |
+
+56 은 입력 파일 두 개(outputs/semi_unified_phase.csv, outputs/semi_unified_other.csv)를 인자로 받는다(reproduce_followup.sh 50행).
+반합성 원자료를 만드는 55(시드별 학습, 수 시간)는 이번에 다시 돌리지 않았다. 대신 E10 실험(scripts/88)이 등록 스크립트
+85 를 그대로 다시 실행했을 때 Olist 2017 의 판단 시점 39회 모두에서 위험 모형과 기한 경과 분류기의 AUC 가 등록 결과와
+소수점 끝자리까지 같았다(최대 차이 0).
+
+## 2. 등록과 결과의 순서 (GitHub 서버 push 시각, KST)
+
+docs/push_log_github.txt 는 GitHub 저장소 Activity API 에서 다시 받았다(54건, 강제 push 없음).
+
+| 검증 | 등록·계획 커밋 | push | 결과 커밋 | push |
+|---|---|---|---|---|
+| Boston 311·Olist 미래 기간 | 2e5f8d6 | 12-24 11:12:16 | 1cee84e | 12-24 11:20:15 |
+| LaDe-P | b9c5f9e | 12-24 11:52:30 | 8017ff7 | 12-24 12:09:31 |
+| Meituan | 9448bd7 | 12-24 17:04:58 | 87fed66 | 12-24 17:34:15 |
+| Boston 311 2023~2025 | 406a73e | 12-24 23:34:11 | 425a3a6 | 12-25 00:35:11 |
+| 후속 실험 E3~E8 | 2398ff8 | 12-25 01:13:36 | 47a97f8 | 12-25 03:51:31 |
+| Philly311 (OSF 62dqc, 01:27:51 UTC 업로드) | d986587 | 12-25 10:13:57 | dda51c6 | 12-25 12:31:40 |
+| Olist 2017 (OSF 3h95d, 16:47 KST 제출) | e6aa722 | 12-25 14:07:21 | 5289607 | 12-25 16:55:54 |
+| E10 분해 실험 | 90d56c8 | 12-25 21:04:57 | (실행 후 추가) | |
+
+모든 쌍에서 등록·계획이 결과보다 먼저 공개되었고, 원고의 Table A3 시각과 일치한다.
+Philly311 의 등록 뒤 수정(fde15bd, 10:41:31)은 결과 커밋보다 앞서며 docs/registration_E7_record.md 에 기록되어 있다.
+
+## 3. 원고 서술과 코드의 대응 점검
+
+- 판단 시점 제외 규칙: Olist(scripts/41 MIN_N·MIN_LATE), LaDe(scripts/42), Philly·Olist 2017(MIN_CLASS = 5)의 상수가 원고와 같다.
+  제외 없이 다시 계산한 민감도는 prereg_tests_block.csv 와 5.4~5.5절에 있다.
+- 반합성 프로토콜: scripts/55 의 시작점(완료 건 소요시간 중앙값)과 척도(참 σ) 규칙이 Table B3 설명과 같다.
+- 정보 누수: 모든 등록 스크립트에서 학습 창은 판단 시점 이전 접수 건, 라벨은 판단 시점까지 관측된 완료·기한 경과만 쓴다.
+  테스트 라벨은 성능 계산에만 쓰고, 수준 보정(scripts/72)은 기한이 모두 지난 과거 코호트만 쓴다.
