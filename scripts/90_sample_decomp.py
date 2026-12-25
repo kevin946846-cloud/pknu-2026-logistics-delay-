@@ -95,6 +95,18 @@ def run_registered(data):
     else:  # olist2017
         pairs.append(("        m, _ = h.fit_dth(X[win].reset_index(drop=True), lo, closed_before[win], e[win], 1.0, W_DAYS)",
                       "        m = None"))
+    if THIN and data == "olist2017":  # 변경 기록 2: 4주 간격, 이미 끝난 판단 시점은 이어 쓴다
+        pairs += [('    for tau in pd.date_range("2017-04-03", "2017-12-25", freq="W-MON"):',
+                   '    for tau in pd.date_range("2017-04-03", "2017-12-25", freq="W-MON")[::4]:\n'
+                   '        if tau.date().isoformat() in _DONE:\n            continue'),
+                  ("    rows, preds_all, t0 = [], [], time.time()",
+                   "    rows, preds_all, t0 = [], [], time.time()\n"
+                   "    _prev = OUT / 'e11_olist2017.csv'\n"
+                   "    if _prev.exists():\n"
+                   "        _p = pd.read_csv(_prev)\n"
+                   "        _p = _p[pd.to_datetime(_p.tau).isin(pd.date_range('2017-04-03', '2017-12-25', freq='W-MON')[::4])]\n"
+                   "        rows = _p.to_dict('records')\n"
+                   "    _DONE = {str(pd.Timestamp(r['tau']).date()) for r in rows}")]
     if data == "boston2023":
         pairs += [("        a = {r[\"model\"]: r[\"auc\"] for r in rows[-4:]}\n", ""),
                   ("        print(f\"{tau.date()} late={yte.mean():.3f} AUC c/a/k/h={a['censored']:.3f}/{a['arrived']:.3f}/\"\n"
