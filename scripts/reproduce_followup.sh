@@ -86,4 +86,8 @@ python scripts/83_philly_block_sensitivity.py                                   
 # E9 배송 도메인 확증(OSF osf.io/3h95d): Olist 2017
 python scripts/84_olist2017_eligibility.py && python scripts/85_olist2017_prereg.py && python scripts/86_olist2017_tests.py
 python scripts/87_olist2017_sensitivity.py                                       # 사후 블록 길이·분기 민감도(등록 외)
+# E10 원인 분해(등록 외, docs/plan_E10_closed_hazard.md): 완료 건만 학습한 위험 모형
+python scripts/88_closed_hazard.py olist && python scripts/88_closed_hazard.py olist2017
+for d in boston meituan boston2023 philly; do THIN=1 SKIP_DL=1 python scripts/88_closed_hazard.py $d; done
+python scripts/89_e10_summary.py
 echo "완료: $OUT 와 outputs/ 의 결과를 results/followup/ 의 파일과 대조하세요."
