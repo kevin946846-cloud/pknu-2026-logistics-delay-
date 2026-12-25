@@ -47,7 +47,8 @@ def city311(name):
         W, H, maxb = o.W_DAYS, o.TEST_DAYS, 60
     else:
         o = _load("b63", "63_boston2023_prereg.py")
-        d, a, end = o.load(), "open_dt", o.END
+        d, a = o.load(), "open_dt"
+        end = d.open_dt.max().normalize() + pd.Timedelta(days=1)
         taus = pd.date_range("2023-04-01", "2025-12-01", freq="MS")
         W, H, maxb = o.b.W_DAYS, o.b.TEST_DAYS, 60
     X = (o if hasattr(o, "features") else o.b).features(d)
@@ -60,7 +61,7 @@ def city311(name):
             C = (tau - t).dt.total_seconds().to_numpy() / 86400
             cl = win & np.isfinite(T) & (T <= C)
             y = np.where(np.isfinite(T), (T > e).astype(float), np.where(Cend > e, 1.0, np.nan))
-            te &= np.isfinite(y)
+            te = te & np.isfinite(y)
             return X, np.where(cl, T, C).clip(min=1e-3), cl, e, win, C, te, y, 1.0, maxb
         yield tau.date().isoformat(), go
 
