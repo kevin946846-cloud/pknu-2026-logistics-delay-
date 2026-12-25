@@ -57,3 +57,7 @@ Philly311 의 등록 뒤 수정(fde15bd, 10:41:31)은 결과 커밋보다 앞서
 - 스크립트: scripts/88_closed_hazard.py (등록 스크립트 57·63·81·85 를 문자열 치환으로만 바꿔 실행), scripts/89_e10_summary.py.
 - dth_dl 재현: Olist 2018(20개), Olist 2017(39개) 판단 시점에서 다시 적합한 dth_dl AUC 가 등록 결과와 최대 차 0.
 - 결과: results/followup/e10_summary.csv, e10_by_tau.csv, e10_<data>.csv.
+
+## 5. E11 표본 분해(등록 외)
+- 계획: docs/plan_E11_sample_decomp.md (3095c57), 결과 전 변경 기록 두 번(620b73b, 65ebfce). 스크립트 scripts/90, 91.
+- 결과: results/followup/e11_summary.csv, e11_by_tau.csv. 비교 1(전체 − K) 구간 하한 > 0: 5곳 중 3곳(Boston, Boston 2023~2025, Meituan), 비교 2(K − 완료 건만): 4곳.
