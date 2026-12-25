@@ -13,11 +13,12 @@ OUT = 'results/followup'
 OLD_DL = {'boston': 'deadline_hazard_boston.csv', 'meituan': 'deadline_hazard_meituan.csv',
           'boston2023': 'boston2023_prereg.csv', 'philly': 'philly_prereg.csv'}
 SETS = {  # name: (e10 file, e5 set or None, block)
-    'boston': ('outputs/e10_boston.csv', 'boston', 3),
+    # boston, meituan, boston2023, philly: non-overlapping date subsets (THIN=1) -> block 1
+    'boston': ('outputs/e10_boston.csv', 'boston', 1),
     'olist': ('outputs/e10_olist.csv', 'olist_A', 5),
-    'meituan': ('outputs/e10_meituan.csv', 'meituan', 3),
-    'boston2023': ('outputs/e10_boston2023.csv', None, 3),
-    'philly': ('outputs/e10_philly.csv', None, 3),
+    'meituan': ('outputs/e10_meituan.csv', 'meituan', 1),
+    'boston2023': ('outputs/e10_boston2023.csv', None, 1),
+    'philly': ('outputs/e10_philly.csv', None, 1),
     'olist2017': ('outputs/e10_olist2017.csv', None, 3),
 }
 B, SEED = 4000, 20261225
@@ -78,12 +79,13 @@ def main():
         t.insert(0, 'data', name)
         by.append(t)
     s = pd.DataFrame(rows)
-    pos = int((s.lo > 0).sum())
-    nul = int((s.lo <= 0).sum())
+    v = s[s.data != 'philly']  # Philly stopped at 2 dates (change log 2): reference only
+    pos = int((v.lo > 0).sum())
+    nul = int((v.lo <= 0).sum())
     verdict = ('in-progress cases raise the hazard ranking' if pos >= 4 else
                'mainly model form' if nul >= 4 else 'differs by data')
     print(s.round(4).to_string())
-    print('CI>0:', pos, ' CI<=0:', nul, ' verdict:', verdict, '(rule applies when all 6 data present)')
+    print('CI>0:', pos, ' CI<=0:', nul, ' verdict:', verdict, '(5 data; Philly reference only)')
     s.to_csv(f'{OUT}/e10_summary.csv', index=False)
     pd.concat(by).to_csv(f'{OUT}/e10_by_tau.csv', index=False)
 

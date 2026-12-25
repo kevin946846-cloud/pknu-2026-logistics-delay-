@@ -50,3 +50,10 @@ Philly311 의 등록 뒤 수정(fde15bd, 10:41:31)은 결과 커밋보다 앞서
 - 반합성 프로토콜: scripts/55 의 시작점(완료 건 소요시간 중앙값)과 척도(참 σ) 규칙이 Table B3 설명과 같다.
 - 정보 누수: 모든 등록 스크립트에서 학습 창은 판단 시점 이전 접수 건, 라벨은 판단 시점까지 관측된 완료·기한 경과만 쓴다.
   테스트 라벨은 성능 계산에만 쓰고, 수준 보정(scripts/72)은 기한이 모두 지난 과거 코호트만 쓴다.
+
+## 4. E10 원인 분해(등록 외)
+
+- 계획과 판정 규칙: docs/plan_E10_closed_hazard.md (커밋 90d56c8), 결과를 보기 전 변경 기록 두 번(a54f5df, c194cde).
+- 스크립트: scripts/88_closed_hazard.py (등록 스크립트 57·63·81·85 를 문자열 치환으로만 바꿔 실행), scripts/89_e10_summary.py.
+- dth_dl 재현: Olist 2018(20개), Olist 2017(39개) 판단 시점에서 다시 적합한 dth_dl AUC 가 등록 결과와 최대 차 0.
+- 결과: results/followup/e10_summary.csv, e10_by_tau.csv, e10_<data>.csv.
