@@ -46,7 +46,7 @@ Philly311 의 등록 뒤 수정(fde15bd, 10:41:31)은 결과 커밋보다 앞서
 ## 3. 원고 서술과 코드의 대응 점검
 
 - 판단 시점 제외 규칙: Olist(scripts/41 MIN_N·MIN_LATE), LaDe(scripts/42), Philly·Olist 2017(MIN_CLASS = 5)의 상수가 원고와 같다.
-  제외 없이 다시 계산한 민감도는 prereg_tests_block.csv 와 5.4~5.5절에 있다.
+  제외 없이 다시 계산한 민감도는 prereg_tests_block.csv 와 원고 부록 B.14~B.16 에 있다.
 - 반합성 프로토콜: scripts/55 의 시작점(완료 건 소요시간 중앙값)과 척도(참 σ) 규칙이 Table B3 설명과 같다.
 - 정보 누수: 모든 등록 스크립트에서 학습 창은 판단 시점 이전 접수 건, 라벨은 판단 시점까지 관측된 완료·기한 경과만 쓴다.
   테스트 라벨은 성능 계산에만 쓰고, 수준 보정(scripts/72)은 기한이 모두 지난 과거 코호트만 쓴다.
@@ -61,6 +61,15 @@ Philly311 의 등록 뒤 수정(fde15bd, 10:41:31)은 결과 커밋보다 앞서
 ## 5. E11 표본 분해(등록 외)
 - 계획: docs/plan_E11_sample_decomp.md (3095c57), 결과 전 변경 기록 두 번(620b73b, 65ebfce). 스크립트 scripts/90, 91.
 - 결과: results/followup/e11_summary.csv, e11_by_tau.csv. 비교 1(전체 − K) 구간 하한 > 0: 5곳 중 3곳(Boston, Boston 2023~2025, Meituan), 비교 2(K − 완료 건만): 4곳.
+
+## 7. E12 접수 시각 주입·대리 피처 제거(등록 외)
+- 계획과 예측: docs/plan_E12_clock_proxy.md (bac0e6c, 실행 전). 스크립트 scripts/93, 94. 결과 9c70091.
+- 결과: results/followup/e12_summary.csv. 주입 시 완료 건만 위험 모형의 평균 AUC: Boston 0.764 → 0.499, Meituan 0.575 → 0.518;
+  간극 변화 Boston +0.252 [+0.230, +0.272], Meituan +0.066 [+0.057, +0.075]; 대리 피처 제거(Boston) −0.015 [−0.023, −0.010].
+
+## 8. E13 예측의 운영 가치 구간(등록 외)
+- 식과 판정 규칙: docs/plan_E13_value_zone.md (9a7460a, 계산 전). 스크립트 scripts/95. 결과 9c70091, 판단 시점별 기술 통계 b9cec1f(결과 뒤 추가).
+- 결과: results/followup/e13_value_zone.csv (28칸), e13_per_date.csv. Spearman(V_bin, V_obs) = 0.940, MAE 0.0075; V_bin < 0.005 인 10칸 중 8칸에서 V_obs < 0.01(LaDe 두 칸 불일치).
 
 ## 6. 범위의 한계(심사 지적)
 이 보고서가 다시 실행한 것은 요약·검정 스크립트(47, 48, 56, 59, 60, 89, 91, 92)이며, 모형 학습 스크립트(예: 55 반합성 통합 실행, 40~42·49 실데이터 학습)는 다시 실행하지 않았다. 학습 단계의 재현은 저장된 예측과 결과 CSV 에 기댄다.

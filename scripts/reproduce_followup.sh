@@ -93,3 +93,6 @@ for d in boston meituan boston2023 olist2017 olist; do THIN=1 python scripts/90_
 python scripts/91_e11_summary.py
 python scripts/89_e10_summary.py
 echo "완료: $OUT 와 outputs/ 의 결과를 results/followup/ 의 파일과 대조하세요."
+for d in boston meituan; do python scripts/93_clock_proxy.py $d; cp outputs/e12_$d.csv results/followup/; done
+python scripts/94_e12_summary.py
+python scripts/95_value_zone.py
