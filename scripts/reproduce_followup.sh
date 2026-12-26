@@ -102,8 +102,9 @@ python scripts/97_e14_summary.py
 export OMP_NUM_THREADS=1
 for d in boston boston2023 meituan olist2018 olist2017 philly lade; do python scripts/98_full_decomp.py $d; done          # Table 3, Figure 2
 python scripts/99_theory_check.py; python scripts/102_e17_summary.py                                                  # Table 2
-for d in boston boston2023 meituan olist2018 olist2017 philly lade; do python scripts/103_clf_and_check.py $d; done       # Table 8 의 분류기
-python scripts/100_e15_summary.py; python scripts/104_support.py; python scripts/105_beyond_window.py                 # Table 3~5, 8~10
+for d in boston boston2023 meituan olist2018 olist2017 philly lade; do python scripts/103_clf_and_check.py $d; done       # Table 9
+python scripts/100_e15_summary.py; python scripts/104_support.py; python scripts/105_beyond_window.py                 # Table 3~5, 10, 11
 for d in boston boston2023 philly; do python scripts/106_window_length.py $d; done                                    # Table 6
 for d in lade meituan; do python scripts/107_proxy_removal.py $d; done                                                # Table 7
 python scripts/108_e18_e19_summary.py
+for d in boston boston2023 meituan olist2017 lade; do python scripts/109_size_ipcw.py $d; done; python scripts/110_e20_summary.py  # Table 8
