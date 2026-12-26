@@ -57,6 +57,8 @@ def survival_targets(df, decision_col, T, sample="censored"):
         use &= done
     elif sample == "settled":
         use &= df["order_estimated_delivery_date"] < T.normalize()
+    elif sample == "known":  # K = 완료 또는 기한 경과 (사전 등록 정의, docs/correction_olist_known.md)
+        use &= done | (df["order_estimated_delivery_date"] < T.normalize())
     elif sample != "censored":
         raise ValueError(sample)
     dur = (delivered - t).dt.total_seconds() / 86400

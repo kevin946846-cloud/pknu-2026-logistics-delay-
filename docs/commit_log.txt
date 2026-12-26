@@ -1,0 +1,77 @@
+12dc779 2026-12-26 02:34:25 +0900 E14 results (equal-budget chronological tuning) and summary script
+b8c0084 2026-12-26 02:21:13 +0900 E14 plan and script (equal-budget chronological tuning), committed before running
+91536e4 2026-12-26 02:12:36 +0900 Verification report: E12/E13 sections; reproduce script lines; commit log
+b9cec1f 2026-12-26 02:05:23 +0900 E13: per-date descriptive values (added after results; no decision rule)
+9c70091 2026-12-26 01:59:22 +0900 E12 results (clock-proxy injection/removal) and E13 results (value zone)
+9a7460a 2026-12-26 01:58:56 +0900 E13 plan (value zone identity, binormal prediction, decision rules) and script; E12 summary script; committed before running E13
+bac0e6c 2026-12-26 01:46:28 +0900 E12 plan and script (clock-proxy injection/removal), committed before running
+b5799a8 2026-12-26 01:28:58 +0900 Fairness checks from stored CSVs (Meituan no-hour, aligned decomposition); verification report scope
+db7544d 2026-12-26 00:54:04 +0900 Refresh commit and push logs
+464aa73 2026-12-26 00:50:03 +0900 E11 results: in-progress-before-deadline share CI>0 in 3/5, past-deadline-open share in 4/5
+65ebfce 2026-12-26 00:10:34 +0900 E11 change log 2 (before opening any result): Olist 2017 4-weekly subset; summary script
+620b73b 2026-12-25 23:53:40 +0900 E11 change log 1 (before results): Olist 2018 4-weekly subset
+0a52d36 2026-12-25 23:43:20 +0900 Disclose prior evaluation of Olist 2018-04~08 (correction note); pin pyarrow; fix E11 plan time label
+3095c57 2026-12-25 23:34:23 +0900 E11 plan (before running): split closed-only gap into in-progress-before-deadline vs past-deadline-open shares
+e5b4cd5 2026-12-25 21:56:11 +0900 E10 results: closed-only hazard vs deadline-relative hazard (5/5 CI>0; Philly reference)
+c194cde 2026-12-25 21:49:51 +0900 E10 change log 2: Philly stopped at 2 dates (runtime), excluded from verdict count
+a54f5df 2026-12-25 21:34:04 +0900 E10: change log before remaining results (skip dth_dl refit, non-overlapping date subsets)
+ba22aee 2026-12-25 21:22:49 +0900 E10 script (closed-only hazard) and verification report
+90d56c8 2026-12-25 21:04:57 +0900 E10 계획: 완료 건만으로 학습한 위험 모형(분해 실험), 실행 전
+5289607 2026-12-25 16:55:52 +0900 E9 Olist 2017 확증 검증 결과(등록대로), 사후 민감도
+f3312d1 2026-12-25 16:49:03 +0900 E9 OSF 등록 기록(osf.io/3h95d), 실행 전
+e6aa722 2026-12-25 14:07:18 +0900 E9 Olist 2017 배송 도메인 확증 검증: 등록 문서, 적격성 확인, 분석·판정 코드(등록 전, 결과 없음)
+ab2f20f 2026-12-25 13:47:54 +0900 Philly 블록 길이 민감도(83), 재현 스크립트에 80~83 추가
+dda51c6 2026-12-25 12:31:38 +0900 E7 Philly311 확증 검증 결과(등록대로)
+40d3881 2026-12-25 11:03:19 +0900 E7 등록 URL 기록, 판정 스크립트(결과 전)
+fde15bd 2026-12-25 10:41:29 +0900 E7 등록 뒤 버그 수정: T=0 건의 AFT 구간 상한(결과 전)
+4b228e7 2026-12-25 10:38:52 +0900 E7 OSF 등록 기록(실행 전)
+d986587 2026-12-25 10:13:54 +0900 E7 Philly311: 데이터 해시, 적격성 확인, 등록 문서와 분석 코드(등록 전, 결과 없음)
+e2e85d4 2026-12-25 03:55:02 +0900 커밋·push 기록 갱신
+47a97f8 2026-12-25 03:51:28 +0900 E3~E8 결과(이론 대 관측, 정리 1 정량 검정, 유한 표본, 가중 기준선, 명제 2, 수준 보정)
+3d85cd3 2026-12-25 03:11:48 +0900 LaDe 위험 모형 부분집합 규칙(결과 전), E3~E6 요약 스크립트
+0fef753 2026-12-25 02:35:36 +0900 E4 사후 점검(접수 시각 섞기) 계획
+dda6b7c 2026-12-25 01:40:26 +0900 E8 스크립트와 보정 코호트 규칙(결과 전)
+49d9127 2026-12-25 01:38:35 +0900 E3~E6 스크립트, E6 영향 비중 변경 기록(실험 전)
+2398ff8 2026-12-25 01:13:34 +0900 E3~E8 설계와 판정 기준 (결과 전 커밋)
+8cc5fc1 2026-12-25 01:03:22 +0900 커밋·push 기록 갱신
+de77ed5 2026-12-25 01:03:18 +0900 Olist K 정정 결과·Figure 3/4 갱신, Boston 연도별 비교(66), 재현 스크립트에 63~66 추가, prereg 검정에 Meituan 포함
+00bea7b 2026-12-25 00:53:08 +0900 정정 재분석 코드: survival_targets 에 K 표본 추가, Olist 분류기 K 재학습 스크립트(65), 실행 전
+42234e2 2026-12-25 00:52:12 +0900 정정 재분석 계획(Olist 분류기 표본 이탈) 실행 전 커밋, 누락된 64번 스크립트 추가
+c10a700 2026-12-25 00:35:16 +0900 커밋 기록 갱신
+425a3a6 2026-12-25 00:35:08 +0900 Boston 311 2023~2025 사전 등록 검증 결과: G1~G4 모두 지지
+779e9ab 2026-12-25 00:22:10 +0900 Boston 311 2023~2025 사전 등록 검증 스크립트 (실행 전)
+7e24622 2026-12-25 00:21:25 +0900 Boston 311 2023~2025 원자료 해시 기록 (분석 전)
+533db3a 2026-12-24 23:59:46 +0900 커밋 기록 갱신
+48dfb71 2026-12-24 23:59:40 +0900 심사 대응 6: κ 구간 표기, 62 기본 경로, 구버전 스크립트 표시, README 재현 안내
+4f39f28 2026-12-24 23:34:17 +0900 커밋 기록 갱신
+406a73e 2026-12-24 23:34:08 +0900 심사 대응 5: 기제 분리 실험(55 mech, 62), 그림 재생성 스크립트(61), 재현 스크립트에 30~39 추가, Boston 2023~2025 검증 사전 등록(자료 확보 전)
+9782e00 2026-12-24 22:25:42 +0900 커밋 기록 갱신
+72d31de 2026-12-24 22:25:33 +0900 심사 대응 4: 기한 상대 위험 모형 네 데이터 확장(57·60), 척도 규칙 점검(58), 따름정리 3.1 수치 확인(59), 척도 0.6σ 반합성 칸
+040bd24 2026-12-24 21:02:31 +0900 커밋 기록 갱신
+a320871 2026-12-24 21:02:21 +0900 심사 대응 3: 반합성 통일 프로토콜 재실행(55·56), 겹치는 창 블록 부트스트랩(47 block), Olist 비용 모의실험
+e7d46ec 2026-12-24 19:33:28 +0900 커밋 기록 갱신
+df6ec16 2026-12-24 19:33:28 +0900 심사 대응 2: 순위 이득 원천 분해(54), 척도 진단(53), Meituan 비용 시뮬레이션, GitHub push 기록
+3c3dd31 2026-12-24 18:10:48 +0900 커밋 기록 갱신
+70ac484 2026-12-24 18:10:48 +0900 강건성: Cox(Boston·LaDe·Meituan), 정보적 중도절단, φ 민감도 결과; 재현 스크립트·원자료 목록에 Meituan 추가
+87fed66 2026-12-24 17:34:13 +0900 Meituan 사전 등록 검증 결과(H1~H3 지지, H4·H5 지지 안 됨), 정리 4 국소 기울기, Cox·정보적 중도절단·φ 스크립트
+9448bd7 2026-12-24 17:04:56 +0900 사전 등록: Meituan 음식 배달 검증 가설과 판정 기준 (결과 확인 전)
+d644157 2026-12-24 16:53:50 +0900 커밋 기록(작성자 정보 없음) 추가
+9a8b292 2026-12-24 16:53:50 +0900 심사 대응: 제외 규칙 민감도(Olist 21·LaDe 362 판단 시점), Olist B 같은 피처 분류기 결과
+248699c 2026-12-24 15:05:50 +0900 심사 대응: 검정 스크립트(47), 명제 2 격자·보조정리 1 표(48), 제외 규칙 민감도 옵션, 같은 피처 분류기, 원자료 해시
+e73a6d9 2026-12-24 14:29:29 +0900 재현성: outputs 폴더가 없을 때 만들도록 (깨끗한 클론에서 발견)
+cecd23c 2026-12-24 14:02:50 +0900 재현 스크립트에 46 추가
+b261ff9 2026-12-24 14:02:31 +0900 LaDe 탐색: 기한 상대 위험 모형(수준 PCOC 1.08, Brier 최저), 증류
+77536ec 2026-12-24 13:41:16 +0900 비용 시뮬레이션 CLI(simulate) 추가
+87413bd 2026-12-24 13:41:06 +0900 재현성: Boston 경로를 환경변수로, 재현 스크립트 추가, 마감 기준 위험 탐색 스크립트
+229de01 2026-12-24 13:32:52 +0900 가정 위반 스트레스 테스트(급변·분포 오지정·급변 지역), 학습·추론 시간 측정
+5a56996 2026-12-24 13:05:03 +0900 비용 민감 조기 개입 시뮬레이션: Boston 311·LaDe (임계·예산 정책)
+ce43115 2026-12-24 12:44:01 +0900 LaDe 탐색 분석(사전 등록 외): 척도 선택 AFT·이산시간 위험·결합 모형
+8017ff7 2026-12-24 12:09:29 +0900 LaDe 사전 등록 검증 결과: H3 지지, H1·H2·H5 기각(반대 방향), H4 지지 안 됨
+033e23f 2026-12-24 11:53:22 +0900 LaDe 사전 등록 변경 기록: 판단 시각 12:00·테스트 5시간 (본 분석 전, 모델 성능 미확인)
+b9c5f9e 2026-12-24 11:52:28 +0900 사전 등록: LaDe-P(Cainiao 픽업) 검증 가설과 판정 기준 (결과 확인 전)
+1cee84e 2026-12-24 11:20:13 +0900 사전 등록 검증 결과: Boston 311(H1~H4 지지), Olist 2018-04~08(H3만 지지)
+2e5f8d6 2026-12-24 11:12:13 +0900 사전 등록: Boston 311 · Olist 전체 검증 가설과 판정 기준 (결과 확인 전)
+13853f5 2026-12-24 10:07:24 +0900 정리 3(명제 4) 증명, 편향 보정·결합형 지연 ACI 추가
+2067a8c 2026-12-24 10:00:31 +0900 후속 연구 슬라이드 R1~R6 추가 (결선 자료 사본 뒤에 부록으로)
+066807b 2026-12-24 09:56:32 +0900 후속 연구 RQ1: 중도절단 학습의 이득 조건 실험(30~39), 이론 메모, 결과 요약
+05c4ea2 2026-12-09 20:56:43 +0900 재현 기록 갱신: 17e4b70, CI 48296242734
