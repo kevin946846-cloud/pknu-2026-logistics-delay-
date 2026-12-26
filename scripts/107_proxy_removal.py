@@ -5,8 +5,10 @@ import numpy as np, pandas as pd
 from sklearn.metrics import roc_auc_score as A
 s = importlib.util.spec_from_file_location("s98", Path(__file__).parent / "98_full_decomp.py"); F = importlib.util.module_from_spec(s); s.loader.exec_module(F)
 out = []
+def rec10(y, p):  # 상위 10% 포착률(scripts/100 과 같은 규칙)
+    ix = np.argsort(-p, kind="stable")[:max(1, int(np.ceil(len(y) * .1)))]; return y[ix].sum() / y.sum()
 def rec(key, y, p):
-    out.append({**key, "late": y.mean(), **{"auc_" + k: A(y, v) for k, v in p.items()}, **{"mean_" + k: v.mean() for k, v in p.items()}})
+    out.append({**key, "late": y.mean(), **{"auc_" + k: A(y, v) for k, v in p.items()}, **{"rec_" + k: rec10(y, v) for k, v in p.items()}, **{"mean_" + k: v.mean() for k, v in p.items()}})
     pd.DataFrame(out).to_csv(f"results/followup/e19_{sys.argv[1]}.csv", index=False); print(out[-1], flush=True)
 if sys.argv[1] == "lade":
     L = F._load("l46", "46_lade_deadline_hazard.py"); L.lgbm = lambda seed=0: F.h.lgbm(seed); lade = L.lade

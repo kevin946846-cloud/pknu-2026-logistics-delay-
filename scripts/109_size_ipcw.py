@@ -33,15 +33,23 @@ if name == "lade":
 else:
     if name == "meituan": gen = [g for i, g in enumerate(F.meituan()) if i % 2 == 0]
     elif name == "olist2017": gen = list(F.olist2017())
+    elif name == "olist2018":
+        gen = list(F.olist2018())
+        from src import config
+        from src.external import build_competition_format, load_tables
+        _d = build_competition_format(load_tables(), start="2018-01-01", end="2018-09-03").sort_values("order_purchase_timestamp").reset_index(drop=True); AP = _d[config.DECISION_COL["A"]]
+    elif name == "philly": want = {t.date().isoformat() for t in pd.date_range("2022-07-04", "2025-12-22", freq="12W-MON")}; gen = ((t, g) for t, g in F.city311(name) if t in want)
     else:
         want = pd.date_range("2018-07-01" if name == "boston" else "2023-07-01", "2022-12-01" if name == "boston" else "2025-12-01", freq="3MS"); want = {t.date().isoformat() for t in want}
         gen = ((t, g) for t, g in F.city311(name) if t in want)
     for tau, go in gen:
-        X, dur, cl, e, win, C, te, y, BIN, MAXB = go(); K = win & (cl | (e <= C)); nM = int((win & (e <= C)).sum()); p = {}
-        sub = np.zeros(len(e), bool); sub[rng.choice(np.flatnonzero(win), nM, replace=False)] = True
+        X, dur, cl, e, win, C, te, y, BIN, MAXB, *km = go()
+        if km: K, nM = km[0], int(km[1].sum()); C = (pd.Timestamp(tau) - AP).dt.total_seconds().to_numpy() / 86400
+        else: K = win & (cl | (e <= C)); nM = int((win & (e <= C)).sum())
+        p = {}; sub = np.zeros(len(e), bool); sub[rng.choice(np.flatnonzero(win), nM, replace=False)] = True
         w = weight(C, win, np.minimum(np.where(cl, dur, np.inf), e))[K]
         jobs = [("Ws", sub, None, X), ("Kw", K, w, X)]
-        if name != "olist2017":
+        if name not in ("olist2017", "olist2018"):
             Z = X.copy(); Z["clock"] = -C; jobs.append(("Kz", K, None, Z))
         for nm, s_, ww, V in jobs:
             h.lgbm = _mk if ww is None else (lambda seed=0, ww=ww: WFit(ww))
