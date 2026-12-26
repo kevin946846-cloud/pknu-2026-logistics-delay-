@@ -16,7 +16,7 @@ def concept(out):
     # (접수, 소요, 기한): 판단 시점 0, 접수는 음수
     rows = [(-54, 14, 30, "on time"), (-47, 41, 28, "late"), (-41, 60, 27, "late, open"), (-20, 9, 30, "on time"),
             (-16, 11, 27, "on time"), (-14, 40, 28, "in progress"), (-7, 33, 26, "in progress")]
-    inc = {"F": [1] * 7, "S": [1, 1, 1, 1, 1, 0, 0], "P": [1, 1, 1, 0, 0, 0, 0], "C": [1, 1, 0, 1, 1, 0, 0]}
+    inc = {"Full": [1] * 7, "Settled": [1, 1, 1, 1, 1, 0, 0], "Past": [1, 1, 1, 0, 0, 0, 0], "Done": [1, 1, 0, 1, 1, 0, 0]}
     for i, (a, T, e, lab) in enumerate(rows):
         y = -i
         end = min(a + T, 0)
@@ -28,15 +28,15 @@ def concept(out):
             ax.plot(end, y, "o", ms=4, color="#333")
         ax.plot([a + e] * 2, [y - .28, y + .28], color=COL["K"], lw=1.6)
         ax.text(a - 1.2, y, lab, ha="right", va="center", fontsize=7)
-        for j, k in enumerate("FSPC"):
-            ax.text(27 + 6.5 * j, y, "●" if inc[k][i] else "–", ha="center", va="center", fontsize=8, family="DejaVu Sans",
+        for j, k in enumerate(["Full", "Settled", "Past", "Done"]):
+            ax.text(27 + 10.5 * j, y, "●" if inc[k][i] else "–", ha="center", va="center", fontsize=8, family="DejaVu Sans",
                     color="#222" if inc[k][i] else "#aaa")
     ax.axvline(0, ymax=.9, color="k", lw=.8, ls=(0, (3, 2)))
     ax.text(0, .95, "decision date", ha="center", fontsize=7)
-    for j, k in enumerate("FSPC"):
-        ax.text(27 + 6.5 * j, .95, k, ha="center", fontsize=8, fontweight="bold")
+    for j, k in enumerate(["Full", "Settled", "Past", "Done"]):
+        ax.text(27 + 10.5 * j, .95, k, ha="center", fontsize=6.8, fontweight="bold")
     ax.axhspan(-6.45, -2.5, xmin=0, xmax=1, color="#f3ece4", zorder=-5, lw=0)
-    ax.set_xlim(-73, 50); ax.set_ylim(-6.6, 1.5)
+    ax.set_xlim(-73, 64); ax.set_ylim(-6.6, 1.5)
     ax.set_yticks([]); ax.spines["left"].set_visible(False)
     ax.set_xticks([-60, -40, -20, 0, 20]); ax.set_xlabel("days from the decision date")
     fig.tight_layout(pad=.3); fig.savefig(f"{out}/fig_concept.pdf"); fig.savefig(f"{out}/fig_concept.png")
@@ -48,8 +48,8 @@ def decomp(out):
              ("olist2018", "Olist 2018"), ("olist2017", "Olist 2017"), ("lade", "LaDe-P")]
     m = pd.read_csv("results/followup/e15_meta.csv").set_index("contrast")
     fig, axs = plt.subplots(1, 3, figsize=(7.0, 2.35), sharey=True)
-    for ax, (c, t, k) in zip(axs, [("WK", "F − S  (settled sample loses)", "K"), ("MK", "P − S  (past-deadline remedy)", "M"),
-                                   ("WM", "F − P  (difference of the two remedies)", "W")]):
+    for ax, (c, t, k) in zip(axs, [("WK", "Full − Settled (settled sample loses)", "K"), ("MK", "Past − Settled (past-deadline remedy)", "M"),
+                                   ("WM", "Full − Past (the two remedies)", "W")]):
         if c == "WM":
             ax.axvspan(-.01, .01, color="#e4e9ef", lw=0, zorder=-3)
         for i, (n, lab) in enumerate(names):
