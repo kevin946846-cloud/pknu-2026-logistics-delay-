@@ -1,7 +1,8 @@
 """E23 확증 검증: 워싱턴 DC 311 (docs/preregistration_E23_dc311.md). 등록 뒤 이 파일 그대로 실행한다.
-데이터: data/external/dc311/*.csv (2022~2025 접수분, opendata.dc.gov, CC BY 4.0)
+데이터: data/external/dc311/*.csv (2023~2025 접수분, opendata.dc.gov, CC BY 4.0)
 사용: OMP_NUM_THREADS=1 python scripts/121_dc311_prereg.py            → outputs/e23/<tau>.parquet
       SELFTEST=1 ...   → 가짜 자료를 만들어 끝까지 도는지만 확인(실제 자료를 읽지 않음)
+      ALL=1 ...        → 민감도(제외 없이)
       DRY_RUN=1 ...    → 실제 자료의 첫 판단 시점 크기만 출력(라벨·성능 출력 없음)"""
 import glob, importlib.util, os, time
 from pathlib import Path
@@ -11,6 +12,7 @@ TZ, W_DAYS, TEST_DAYS, MIN_CLASS, TOPK = "America/New_York", 90, 7, 5, 150
 CATS = ["SERVICECODEDESCRIPTION", "SERVICETYPECODEDESCRIPTION", "ORGANIZATIONACRONYM", "WARD", "ZIPCODE"]
 DATES = ["ADDDATE", "SERVICEDUEDATE", "RESOLUTIONDATE"]
 TAUS = pd.date_range("2023-04-03", "2025-12-22", freq="2W-MON", tz=TZ)
+ALL = os.environ.get("ALL") == "1"  # 민감도: 취소·중복·이관 건을 빼지 않음
 DRY, TEST = os.environ.get("DRY_RUN") == "1", os.environ.get("SELFTEST") == "1"
 s = importlib.util.spec_from_file_location("h57", HERE / "57_deadline_hazard_all.py"); h = importlib.util.module_from_spec(s); s.loader.exec_module(h)
 
@@ -33,7 +35,7 @@ def read_raw():
 
 def load():
     d = read_raw(); d = d[d.ADDDATE.notna() & d.SERVICEDUEDATE.notna()]
-    d = d[~d.SERVICEORDERSTATUS.fillna("").str.contains("cancel|duplicate|void", case=False)]
+    if not ALL: d = d[~d.SERVICEORDERSTATUS.fillna("").str.contains("cancel|duplicate|void|transferred", case=False)]
     d["e"] = (d.SERVICEDUEDATE - d.ADDDATE).dt.total_seconds() / 86400; d = d[d.e > 1 / 24]
     d["T"] = (d.RESOLUTIONDATE - d.ADDDATE).dt.total_seconds() / 86400; d.loc[d["T"] < 0, "T"] = np.nan
     return d.sort_values("ADDDATE").reset_index(drop=True)
@@ -50,7 +52,7 @@ def features(d):
 def main():
     d = load(); X = features(d); T, e, a = d["T"].to_numpy(), d.e.to_numpy(), d.ADDDATE
     END = pd.concat([d.ADDDATE, d.RESOLUTIONDATE]).max().normalize(); Cend = (END - a).dt.total_seconds().to_numpy() / 86400
-    dst = OUT / ("e23_selftest" if TEST else "e23"); dst.mkdir(parents=True, exist_ok=True)
+    dst = OUT / ("e23_selftest" if TEST else "e23_all" if ALL else "e23"); dst.mkdir(parents=True, exist_ok=True)
     for tau in TAUS:
         f = dst / f"{tau.date()}.parquet"
         if f.exists() or (TEST and tau > pd.Timestamp("2023-05-10", tz=TZ)): continue

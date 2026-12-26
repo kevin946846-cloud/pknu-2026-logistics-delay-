@@ -1,0 +1,107 @@
+rows 1,288,164, unique ids 1,288,164
+
+requests by month
+ADDDATE
+2023-01    31062
+2023-02    26772
+2023-03    33318
+2023-04    35677
+2023-05    42053
+2023-06    39676
+2023-07    41981
+2023-08    44044
+2023-09    34931
+2023-10    37338
+2023-11    30026
+2023-12    28335
+2024-01    35233
+2024-02    29599
+2024-03    33984
+2024-04    37282
+2024-05    40847
+2024-06    38580
+2024-07    37993
+2024-08    38522
+2024-09    36778
+2024-10    37187
+2024-11    28592
+2024-12    27715
+2025-01    36995
+2025-02    29865
+2025-03    36709
+2025-04    37681
+2025-05    42122
+2025-06    41746
+2025-07    45137
+2025-08    41344
+2025-09    37944
+2025-10    35998
+2025-11    28682
+2025-12    26378
+2026-01       38
+
+missing share
+SERVICEREQUESTID              0.0000
+ZIPCODE                       0.0024
+WARD                          0.0001
+SERVICECODEDESCRIPTION        0.0000
+SERVICETYPECODEDESCRIPTION    0.0448
+ORGANIZATIONACRONYM           0.0002
+ADDDATE                       0.0000
+RESOLUTIONDATE                0.0052
+SERVICEDUEDATE                0.0000
+SERVICEORDERSTATUS            0.0000
+
+status
+SERVICEORDERSTATUS
+Closed                  1239989
+Closed (Duplicate)        29428
+Canceled                   9408
+In-Progress                3447
+Open                       3142
+Closed (Transferred)       2653
+Open (Duplicate)             48
+In Progress                  41
+Canceled (Duplicate)          8
+
+promise length (days)
+count    1288105.000
+mean          32.742
+std           88.931
+min            0.400
+1%             1.000
+5%             1.000
+25%            3.000
+50%            7.000
+75%           17.000
+90%           45.000
+95%          190.000
+99%          392.000
+max          720.000
+
+due before request 0.0000; promise > 90 days 0.0776
+
+share of due times at local 00:00: 0.0001; at UTC 00:00: 0.0004
+
+overwrite signal: due == resolution exactly 0.0000
+
+latest request 2026-01-01 04:55:33+00:00, latest resolution 2026-12-24 14:51:12+00:00
+
+top 15 services (count, median promise)
+                                          size  median
+SERVICECODEDESCRIPTION                                
+Bulk Collection                         202369     7.4
+Parking Enforcement                     172596     1.0
+Scheduled Yard Waste                     95330     8.5
+Trash Collection - Missed                62626     2.0
+Rodent Inspection and Treatment          51398     7.0
+Illegal Dumping                          49780    19.0
+DC Government Information                48658     1.0
+Sanitation Enforcement                   44988     7.0
+Residential Parking Permit Violation     44671     1.0
+Recycling Collection - Missed            35047     2.0
+Roadway Signs                            33056   189.0
+Out of State Parking Violation (ROSA)    26579    43.0
+Streetlight Repair Investigation         26366    10.0
+Abandoned Vehicle - On Public Property   22875    19.0
+Tree Inspection                          20580     7.0
