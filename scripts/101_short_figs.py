@@ -56,11 +56,9 @@ def decomp(out):
             r = s.loc[n]
             ax.plot([r[c + "_lo"], r[c + "_hi"]], [-i, -i], color=COL[k], lw=1.4)
             ax.plot(r[c], -i, "o", ms=4.2, color=COL[k])
-        r = m.loc[c]
-        ax.plot([r.lo, r.hi], [-7.2, -7.2], color="k", lw=1.4); ax.plot(r["mean"], -7.2, "D", ms=4.4, color="k")
         ax.axvline(0, color="k", lw=.7); ax.set_title(t, fontsize=8, loc="left"); ax.set_xlabel("difference in AUC")
         ax.grid(axis="x", color="#ddd", lw=.5, zorder=-4)
-    axs[0].set_yticks([-i for i in range(7)] + [-7.2]); axs[0].set_yticklabels([n[1] for n in names] + ["Pooled (random effects)"])
+    axs[0].set_yticks([-i for i in range(7)]); axs[0].set_yticklabels([n[1] for n in names])
     fig.tight_layout(pad=.4, w_pad=1.2); fig.savefig(f"{out}/fig_decomp.pdf"); fig.savefig(f"{out}/fig_decomp.png")
 
 
