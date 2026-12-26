@@ -4,6 +4,7 @@
 #   data/external/olist/      Olist 원본 CSV (Kaggle)
 #   data/external/boston311/  Boston 311 연도별 CSV (BOSTON311_DIR 로 바꿀 수 있음)
 #   data/external/lade/       LaDe-P pickup_*.parquet 5개
+# 표 번호: 이 줄부터 "본문(2단 원고)의 실험" 앞까지의 주석은 보충자료의 번호, 그 뒤는 본문의 번호다.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT=results/repro; mkdir -p "$OUT"
@@ -106,7 +107,7 @@ python scripts/111_mechanism_sim.py                                             
 for d in $ALL; do python scripts/98_full_decomp.py $d; done
 python scripts/103_clf_and_check.py $ALL; python scripts/112_clf_recall.py $ALL                               # Table 9, S2 의 분류기
 python scripts/100_e15_summary.py; python scripts/104_support.py; python scripts/105_beyond_window.py         # Table 4, 5, 9, S1~S3
-python scripts/132_brier.py                                                                                    # Table S4
+python scripts/132_brier.py; python scripts/137_holm.py   # Table S4, 5.2절 Holm 보정
 for d in boston boston2023 philly; do python scripts/106_window_length.py $d; done                            # Table 6
 for d in lade meituan; do python scripts/107_proxy_removal.py $d; done; python scripts/108_e18_e19_summary.py
 for f in hour dow load2h; do python scripts/107_proxy_removal.py lade $f; done; python scripts/116_e22_summary.py # Table 7
