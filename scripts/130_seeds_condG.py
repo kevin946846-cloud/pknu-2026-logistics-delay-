@@ -35,7 +35,7 @@ if name == "lade":
             one(city + "|" + ts, y[te], dict(W=win, K=win & (cl | (e <= C)), M=win & (e <= C)), C, win, np.minimum(np.where(cl, T, np.inf), e), X[KEY], fitp)
 else:
     if name == "olist2018":
-        from src import config
+        sys.path.insert(0, str(F.ROOT)); from src import config
         gen = list(F.olist2018()); from src.external import build_competition_format, load_tables
         AP = build_competition_format(load_tables(), start="2018-01-01", end="2018-09-03").sort_values("order_purchase_timestamp").reset_index(drop=True)[config.DECISION_COL["A"]]
     elif name == "olist2017": gen = list(F.olist2017())

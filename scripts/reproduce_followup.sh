@@ -115,3 +115,4 @@ python scripts/123_long_promise_calib.py; python scripts/124_ipcw_check.py; pyth
 for d in boston boston2023 philly; do python scripts/127_window_same_n.py $d; done; for d in meituan olist2017; do python scripts/126_incomplete_orders.py $d; done
 python scripts/128_calib_all.py; python scripts/129_e27_summary.py
 # 사전 등록 검증(DC 311, 등록 뒤 실행): scripts/120~122, docs/preregistration_E23_dc311.md
+for d in boston boston2023 meituan olist2017 olist2018 lade; do python scripts/130_seeds_condG.py $d; done; python scripts/131_e28_summary.py  # 난수·조건부 G·한계 민감도(5.2, 5.5절)
