@@ -48,8 +48,8 @@ def decomp(out):
              ("olist2018", "Olist 2018"), ("olist2017", "Olist 2017"), ("lade", "LaDe-P")]
     m = pd.read_csv("results/followup/e15_meta.csv").set_index("contrast")
     fig, axs = plt.subplots(1, 3, figsize=(7.0, 2.35), sharey=True, sharex=True)
-    for ax, (c, t, k) in zip(axs, [("WK", "Full − Settled (settled sample loses)", "K"), ("MK", "Past − Settled (past-deadline remedy)", "M"),
-                                   ("WM", "Full − Past (the two remedies)", "W")]):
+    for ax, (c, t, k) in zip(axs, [("WK", "Full − Settled (settled sample loses)", "K"), ("MK", "Past − Settled (past-deadline alternative)", "M"),
+                                   ("WM", "Full − Past (the two alternatives)", "W")]):
         if c == "WM":
             ax.axvspan(-.01, .01, color="#e4e9ef", lw=0, zorder=-3)
         for i, (n, lab) in enumerate(names):
