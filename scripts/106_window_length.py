@@ -8,7 +8,7 @@ DST = F.OUT / "e18"; DST.mkdir(exist_ok=True)
 name = sys.argv[1]; D1 = pd.Timedelta(days=1)
 if name == "philly":
     o = F._load("p81", "81_philly_prereg.py"); d, a, end, H = o.load(), "requested_datetime", o.END, o.TEST_DAYS
-    taus = pd.date_range("2022-07-04", "2025-12-22", freq="24W-MON", tz="UTC")
+    taus = pd.date_range("2022-07-04", "2025-12-22", freq="12W-MON", tz="UTC")
 elif name == "boston":
     o = F._load("b40", "40_boston311.py"); d, a, end, H = o.load(), "open_dt", o.END, o.TEST_DAYS
     taus = pd.date_range("2018-07-01", "2022-12-01", freq="3MS")
