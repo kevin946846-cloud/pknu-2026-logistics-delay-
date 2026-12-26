@@ -120,3 +120,4 @@ python scripts/128_calib_all.py; python scripts/129_e27_summary.py
 # 사전 등록 검증(DC 311, 등록 뒤 실행): scripts/120~122, docs/preregistration_E23_dc311.md
 for d in boston boston2023 meituan olist2017 olist2018 lade; do python scripts/130_seeds_condG.py $d; done; python scripts/131_e28_summary.py  # 난수·조건부 G·한계 민감도(5.2, 5.5절)
 for d in boston boston2023 olist2018 lade w180_boston w180_boston2023; do python scripts/133_bin_cap.py $d; done; for d in olist2018 lade; do python scripts/135_exclusion.py $d; done; python scripts/136_e29_summary.py  # Table S5
+for d in meituan olist2018; do python scripts/138_censored_bin.py $d; done; python scripts/139_e30_summary.py  # Table S6, S7
