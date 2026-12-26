@@ -4,17 +4,18 @@ from pathlib import Path
 import numpy as np, pandas as pd
 from sklearn.metrics import roc_auc_score as A
 s = importlib.util.spec_from_file_location("s98", Path(__file__).parent / "98_full_decomp.py"); F = importlib.util.module_from_spec(s); s.loader.exec_module(F)
+DROP = sys.argv[2].split(",") if len(sys.argv) > 2 else ["hour", "dow", "load2h"]; TAG = "_" + "_".join(DROP) if len(sys.argv) > 2 else ""
 out = []
 def rec10(y, p):  # 상위 10% 포착률(scripts/100 과 같은 규칙)
     ix = np.argsort(-p, kind="stable")[:max(1, int(np.ceil(len(y) * .1)))]; return y[ix].sum() / y.sum()
 def rec(key, y, p):
     out.append({**key, "late": y.mean(), **{"auc_" + k: A(y, v) for k, v in p.items()}, **{"rec_" + k: rec10(y, v) for k, v in p.items()}, **{"mean_" + k: v.mean() for k, v in p.items()}})
-    pd.DataFrame(out).to_csv(f"results/followup/e19_{sys.argv[1]}.csv", index=False); print(out[-1], flush=True)
+    pd.DataFrame(out).to_csv(f"results/followup/e19_{sys.argv[1]}{TAG}.csv", index=False); print(out[-1], flush=True)
 if sys.argv[1] == "lade":
     L = F._load("l46", "46_lade_deadline_hazard.py"); L.lgbm = lambda seed=0: F.h.lgbm(seed); lade = L.lade
     pick = [Path(f).stem.split("__")[1].split("_") for f in sorted(glob.glob("outputs/e15/lade__*.parquet"))[::5]]
     for f0 in sorted(glob.glob("data/external/lade/pickup_*.parquet")):
-        d = lade.load_city(f0); city = d.city.iat[0]; X = lade.features(d); lead = X["lead"].to_numpy(); Z = X.drop(columns=["hour", "dow", "load2h"])
+        d = lade.load_city(f0); city = d.city.iat[0]; X = lade.features(d); lead = X["lead"].to_numpy(); Z = X.drop(columns=DROP)
         T, e = d["T"].to_numpy(), d.e.to_numpy(); y = (T > e).astype(int)
         for c, day in pick:
             if c != city: continue
