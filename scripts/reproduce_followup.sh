@@ -54,6 +54,7 @@ OLIST_SCENARIOS=A OLIST_PRED_OUT=outputs/pred_olist.parquet python scripts/41_ol
 python scripts/44_cost_sim.py simulate outputs/pred_olist.parquet outputs/cost_sim_olist.csv censored,arrived,known
 # --- 3차 심사 대응: 기한 상대 위험 모형 네 데이터(5.5·7절, Table 9), 척도 규칙 점검(4절), 따름정리 3.1 ---
 python scripts/57_deadline_hazard_all.py boston outputs/deadline_hazard_boston.csv outputs/pred_dth_boston.parquet
+python scripts/134_merge_boston_preds.py                                            # outputs/pred_all_boston.parquet
 python scripts/57_deadline_hazard_all.py meituan outputs/deadline_hazard_meituan.csv outputs/pred_dth_meituan.parquet
 python scripts/57_deadline_hazard_all.py olist outputs/deadline_hazard_olist.csv outputs/pred_dth_olist.parquet
 python scripts/60_deadline_hazard_summary.py
@@ -117,3 +118,4 @@ for d in boston boston2023 philly; do python scripts/127_window_same_n.py $d; do
 python scripts/128_calib_all.py; python scripts/129_e27_summary.py
 # 사전 등록 검증(DC 311, 등록 뒤 실행): scripts/120~122, docs/preregistration_E23_dc311.md
 for d in boston boston2023 meituan olist2017 olist2018 lade; do python scripts/130_seeds_condG.py $d; done; python scripts/131_e28_summary.py  # 난수·조건부 G·한계 민감도(5.2, 5.5절)
+for d in boston boston2023 olist2018 lade w180_boston w180_boston2023; do python scripts/133_bin_cap.py $d; done; for d in olist2018 lade; do python scripts/135_exclusion.py $d; done; python scripts/136_e29_summary.py  # Table S5
