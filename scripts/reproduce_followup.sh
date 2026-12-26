@@ -98,13 +98,15 @@ python scripts/94_e12_summary.py
 python scripts/95_value_zone.py
 for d in boston meituan; do python scripts/96_equal_tuning.py $d; done
 python scripts/97_e14_summary.py
-# 본문(2단 원고)의 실험 E15~E19. 스레드 경합 때문에 OMP_NUM_THREADS=1 로 돌린다(2코어에서 모두 약 6시간).
-export OMP_NUM_THREADS=1
-for d in boston boston2023 meituan olist2018 olist2017 philly lade; do python scripts/98_full_decomp.py $d; done          # Table 3, Figure 2
-python scripts/99_theory_check.py; python scripts/102_e17_summary.py                                                  # Table 2
-for d in boston boston2023 meituan olist2018 olist2017 philly lade; do python scripts/103_clf_and_check.py $d; done       # Table 9
-python scripts/100_e15_summary.py; python scripts/104_support.py; python scripts/105_beyond_window.py                 # Table 3~5, 10, 11
-for d in boston boston2023 philly; do python scripts/106_window_length.py $d; done                                    # Table 6
-for d in lade meituan; do python scripts/107_proxy_removal.py $d; done                                                # Table 7
-python scripts/108_e18_e19_summary.py
-for d in boston boston2023 meituan olist2017 lade; do python scripts/109_size_ipcw.py $d; done; python scripts/110_e20_summary.py  # Table 8
+# 본문(2단 원고)의 실험 E15~E21. 스레드 경합 때문에 OMP_NUM_THREADS=1 로 돌린다(2코어에서 모두 약 8시간).
+export OMP_NUM_THREADS=1; ALL="boston boston2023 meituan olist2018 olist2017 philly lade"
+python scripts/99_theory_check.py; python scripts/102_e17_summary.py                                          # Table 2
+python scripts/111_mechanism_sim.py                                                                           # Table 3
+for d in $ALL; do python scripts/98_full_decomp.py $d; done
+python scripts/103_clf_and_check.py $ALL; python scripts/112_clf_recall.py $ALL                               # Table 10, 11 의 분류기
+python scripts/100_e15_summary.py; python scripts/104_support.py; python scripts/105_beyond_window.py         # Table 4, 5, 6, 10, 12
+for d in boston boston2023 philly; do python scripts/106_window_length.py $d; done                            # Table 7
+for d in lade meituan; do python scripts/107_proxy_removal.py $d; done; python scripts/108_e18_e19_summary.py # Table 8
+for d in $ALL; do python scripts/109_size_ipcw.py $d; done; python scripts/110_e20_summary.py                 # Table 9
+python scripts/114_e21_summary.py; python scripts/113_philly_top10.py                                         # Table 11
+for f in concept decomp; do python scripts/101_short_figs.py $f results/figures 2>/dev/null || python scripts/101_short_figs.py $f .; done
