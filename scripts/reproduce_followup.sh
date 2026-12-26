@@ -26,7 +26,7 @@ python scripts/44_cost_sim.py boston outputs/boston311_clean.pkl "$OUT/pred_bost
 python scripts/44_cost_sim.py lade data/external/lade "$OUT/pred_lade.parquet"
 python scripts/44_cost_sim.py simulate "$OUT/pred_boston.parquet" "$OUT/cost_sim_boston.csv" censored,arrived,known   # Figure 3a
 python scripts/44_cost_sim.py simulate "$OUT/pred_lade.parquet" "$OUT/cost_sim_lade.csv" censored,arrived,known,dth,hybrid   # Figure 3b
-python scripts/45_stress_test.py "$OUT/stress_test.csv"                          # Table 7
+python scripts/45_stress_test.py "$OUT/stress_test.csv"                          # Table 6
 python scripts/46_lade_deadline_hazard.py data/external/lade "$OUT/lade_deadline_hazard.csv"   # 5.5 기한 상대 위험
 python scripts/47_phase_tests.py                                                  # 5.2 위상도 검정(기본·시드 군집), Holm
 python scripts/47_phase_tests.py prereg                                           # 5.4~5.5 사전 등록 가설 검정(부트스트랩)
@@ -103,11 +103,13 @@ export OMP_NUM_THREADS=1; ALL="boston boston2023 meituan olist2018 olist2017 phi
 python scripts/99_theory_check.py; python scripts/102_e17_summary.py                                          # Table 2
 python scripts/111_mechanism_sim.py                                                                           # Table 3
 for d in $ALL; do python scripts/98_full_decomp.py $d; done
-python scripts/103_clf_and_check.py $ALL; python scripts/112_clf_recall.py $ALL                               # Table 10, 11 의 분류기
-python scripts/100_e15_summary.py; python scripts/104_support.py; python scripts/105_beyond_window.py         # Table 4, 5, 6, 10, 12
-for d in boston boston2023 philly; do python scripts/106_window_length.py $d; done                            # Table 7
+python scripts/103_clf_and_check.py $ALL; python scripts/112_clf_recall.py $ALL                               # Table 9, S2 의 분류기
+python scripts/100_e15_summary.py; python scripts/104_support.py; python scripts/105_beyond_window.py         # Table 4, 5, 9, S1~S3
+for d in boston boston2023 philly; do python scripts/106_window_length.py $d; done                            # Table 6
 for d in lade meituan; do python scripts/107_proxy_removal.py $d; done; python scripts/108_e18_e19_summary.py
-for f in hour dow load2h; do python scripts/107_proxy_removal.py lade $f; done; python scripts/116_e22_summary.py # Table 8
-for d in $ALL; do python scripts/109_size_ipcw.py $d; done; python scripts/110_e20_summary.py                 # Table 9
-python scripts/114_e21_summary.py; python scripts/113_philly_top10.py; python scripts/115_precision.py                                         # Table 11
+for f in hour dow load2h; do python scripts/107_proxy_removal.py lade $f; done; python scripts/116_e22_summary.py # Table 7
+for d in $ALL; do python scripts/109_size_ipcw.py $d; done; python scripts/110_e20_summary.py                 # Table 8
+python scripts/114_e21_summary.py; python scripts/113_philly_top10.py; python scripts/115_precision.py                                         # Table 9
 for f in concept decomp; do python scripts/101_short_figs.py $f results/figures 2>/dev/null || python scripts/101_short_figs.py $f .; done
+python scripts/123_long_promise_calib.py; python scripts/124_ipcw_check.py; python scripts/125_auc_loss.py
+# 사전 등록 검증(DC 311, 등록 뒤 실행): scripts/120~122, docs/preregistration_E23_dc311.md
