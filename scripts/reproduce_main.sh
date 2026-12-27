@@ -10,5 +10,8 @@ $PY scripts/148_patch_fixed.py                      # 보조 실험용 사본에
 $PY scripts/140_weight_diag.py; $PY scripts/141_e31_summary.py   # Table 9 의 모형 없는 지연률
 bash scripts/150_run_e34.sh A; bash scripts/152_run_lade.sh; bash scripts/150_run_e34.sh B; bash scripts/150_run_e34.sh C
 cp scripts/154_long_path_sim.py fixed/scripts/; (cd fixed; TUNE_CFG=3 $PY scripts/154_long_path_sim.py)          # Table 3 의 긴 약속
+cp scripts/107_proxy_removal.py scripts/157_drop_routing.py scripts/158_lade_2x2.py fixed/scripts/
+(cd fixed; ALL84=1 TUNE_CFG=4 $PY scripts/107_proxy_removal.py meituan; TUNE_CFG=4 $PY scripts/157_drop_routing.py boston; TUNE_CFG=0 $PY scripts/157_drop_routing.py boston2023; TUNE_CFG=4 $PY scripts/157_drop_routing.py philly
+ for c in 12 24; do for w in all part; do TUNE_CFG=5 $PY scripts/158_lade_2x2.py $c $w; done; done)          # E36
 bash scripts/151_tuned_tables.sh all                # results/tuned/main, results/tuned/fixed
-$PY scripts/155_review_checks.py; $PY scripts/156_print_tables.py
+$PY scripts/155_review_checks.py; $PY scripts/159_e36_summary.py; $PY scripts/156_print_tables.py
