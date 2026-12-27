@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# 본문의 표를 만든다. 저장소 최상위에서
+#   bash scripts/reproduce_main.sh all      원자료부터(2코어에서 약 12시간)
+#   bash scripts/reproduce_main.sh tables   원자료 없이 results/tuned 의 CSV 로 본문 표의 값을 다시 출력
+set -euo pipefail; cd "$(dirname "$0")/.."; PY=${PY:-python}; export PY OMP_NUM_THREADS=1
+if [ "${1:-tables}" = tables ]; then $PY scripts/156_print_tables.py; exit; fi
+for d in boston boston2023 meituan olist2018 olist2017 lade philly; do $PY scripts/146_tuned_main.py $d; done   # 여섯 후보 설정으로 네 표본과 분류기 학습
+$PY scripts/147_tuned_select.py                     # 시간순 설정 선택, 작업 폴더 tuned/ fixed/ (Table 5, A1, A4)
+$PY scripts/148_patch_fixed.py                      # 보조 실험용 사본에 새 구간 처리 적용
+$PY scripts/140_weight_diag.py; $PY scripts/141_e31_summary.py   # Table 9 의 모형 없는 지연률
+bash scripts/150_run_e34.sh A; bash scripts/152_run_lade.sh; bash scripts/150_run_e34.sh B; bash scripts/150_run_e34.sh C
+cp scripts/154_long_path_sim.py fixed/scripts/; (cd fixed; TUNE_CFG=3 $PY scripts/154_long_path_sim.py)          # Table 3 의 긴 약속
+bash scripts/151_tuned_tables.sh all                # results/tuned/main, results/tuned/fixed
+$PY scripts/155_review_checks.py; $PY scripts/156_print_tables.py

@@ -1,0 +1,24 @@
+"""본문 표의 값을 results/tuned 의 CSV 에서 다시 출력한다(원자료 불필요). 시점별 AUC 의 평균에서 Table 4 의 점추정도 다시 계산해 요약과 비교한다."""
+import pandas as pd
+M, F, T = "results/tuned/main/", "results/tuned/fixed/", "results/tuned/"
+pd.set_option("display.width", 220); pd.set_option("display.max_columns", 40)
+
+
+def ci(d, k, m=1, n=3): return [f"{m*a:+.{n}f} [{m*b:+.{n}f}, {m*c:+.{n}f}]" for a, b, c in zip(d[k], d[k + "_lo"], d[k + "_hi"])]
+
+
+def show(title, d): print("\n== " + title); print(d.to_string(index=False))
+
+
+s = pd.read_csv(M + "e15_summary.csv"); t = pd.read_csv(M + "e15_by_tau.csv")
+show("Table 3 (e21_sim, e35_sim)", pd.concat([pd.read_csv(F + f"{f}_sim_summary.csv").assign(run=f) for f in ("e21", "e35")]).pipe(lambda d: pd.DataFrame({"run": d.run, "cond": d.cond, "W": d.lvl_W.round(2), "M": d.lvl_M.round(2), "K": d.lvl_K.round(2), "Kw": d.lvl_Kw.round(2), "W-M": d.WM.round(3), "W-K": ci(d, "WK")})))
+show("Table 4", pd.DataFrame({"set": s.set, **{"auc_" + a: s["auc_" + a].round(3) for a in "WMKD"}, **{"lvl_" + a: s["pcoc_" + a].round(2) for a in "WMKD"}, "W-K": ci(s, "WK"), "W-M": ci(s, "WM"), "verdict": s.WM_verdict}))
+m = t.groupby("set")[["auc_W", "auc_M", "auc_K"]].mean(); d = (m.auc_W - m.auc_K - s.set_index("set").WK).abs().max(); assert d < 1e-9; print("시점별 AUC 에서 다시 계산한 W-K 와의 최대 차이:", d)
+q = pd.concat([pd.read_csv(T + f) for f in ("e33_sens.csv", "e33_sens_philly.csv")]); show("Table 5", pd.DataFrame({"set": q.set, "rule": q.rule, "W-K": ci(q, "WK"), "W-M": ci(q, "WM")}))
+show("Table 6", pd.read_csv(M + "e15_beyond.csv").round(3))
+w = pd.read_csv(F + "e18_summary.csv"); show("Table 7", pd.DataFrame({"set": w.set, "L": w.L, "beyond": w.beyond.round(3), "W": w.auc_W.round(3), "W-K": ci(w, "WK"), "W-M": ci(w, "WM")}))
+show("Table 8", pd.read_csv(F + "e19_summary.csv").round(3)); show("Table 8, one feature at a time", pd.read_csv(F + "e22_summary.csv").round(3))
+z = pd.read_csv(F + "e20_summary.csv"); show("Table 9", pd.DataFrame({"set": z.set, **{k: z[k].round(3) for k in ("W", "Ws", "M", "K", "Kw")}, "Ws-M": ci(z, "WsM"), "Kw-K": ci(z, "KwK")})); show("Table 9, no model", pd.read_csv("results/followup/e31_rates.csv").round(2))
+c = pd.read_csv(M + "e16_capacity.csv"); show("Table 10", pd.DataFrame({"set": c.set, "q": c.q, "W": (100 * c.W).round(1), "K": (100 * c.K).round(1), "M": (100 * c.M).round(1), "W-K": ci(c, "WK", 100, 1), "W-M": ci(c, "WM", 100, 1)}))
+v = pd.read_csv(T + "e35_clf_capture.csv"); show("Table 10, against classifiers", pd.DataFrame({"set": v.set, "W-cK": ci(v, "WcK", 100, 1), "W-cM": ci(v, "WcM", 100, 1), "per 1,000 interventions": ci(v, "p1000", 1, 1)}))
+for f in ("e35_meta_hk", "e35_lade_days", "e35_lade_bins"): show(f, pd.read_csv(T + f + ".csv").round(4))

@@ -4,7 +4,7 @@
 #   data/external/olist/      Olist 원본 CSV (Kaggle)
 #   data/external/boston311/  Boston 311 연도별 CSV (BOSTON311_DIR 로 바꿀 수 있음)
 #   data/external/lade/       LaDe-P pickup_*.parquet 5개
-# 표 번호: 이 줄부터 "본문(2단 원고)의 실험" 앞까지의 주석은 보충자료의 번호, 그 뒤는 본문의 번호다.
+# 표 번호: 이 줄부터 "본문(2단 원고)의 실험" 앞까지의 주석은 보충자료의 번호, 그 뒤는 처음 설정의 표(보충자료 제1부)다. 현재 본문의 표는 이 파일 끝의 reproduce_main.sh 가 만든다.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT=results/repro; mkdir -p "$OUT"
@@ -100,7 +100,7 @@ python scripts/94_e12_summary.py
 python scripts/95_value_zone.py
 for d in boston meituan; do python scripts/96_equal_tuning.py $d; done
 python scripts/97_e14_summary.py
-# 본문(2단 원고)의 실험 E15~E21. 스레드 경합 때문에 OMP_NUM_THREADS=1 로 돌린다(2코어에서 모두 약 8시간).
+# 처음 설정의 표본 비교 E15~E21(보충자료 제1부 1.3절). 2코어에서 약 8시간.
 export OMP_NUM_THREADS=1; ALL="boston boston2023 meituan olist2018 olist2017 philly lade"
 python scripts/99_theory_check.py; python scripts/102_e17_summary.py                                          # Table 2
 python scripts/111_mechanism_sim.py                                                                           # Table 3
@@ -121,3 +121,4 @@ python scripts/128_calib_all.py; python scripts/129_e27_summary.py
 for d in boston boston2023 meituan olist2017 olist2018 lade; do python scripts/130_seeds_condG.py $d; done; python scripts/131_e28_summary.py  # 난수·조건부 G·한계 민감도(5.2, 5.5절)
 for d in boston boston2023 olist2018 lade w180_boston w180_boston2023; do python scripts/133_bin_cap.py $d; done; for d in olist2018 lade; do python scripts/135_exclusion.py $d; done; python scripts/136_e29_summary.py  # Table S5
 for d in meituan olist2018; do python scripts/138_censored_bin.py $d; done; python scripts/139_e30_summary.py  # Table S6, S7
+bash scripts/reproduce_main.sh all   # 현재 본문의 주 분석과 보조 실험(E33~E35)
