@@ -32,4 +32,5 @@ sub("106_*.py", ("mb = L if name == \"philly\" else min(L, 60)", "mb = L"), ("to
 for f in ("109_*.py", "111_*.py"):
     sub(f, ("def fit(self, P, y):", "def fit(self, P, y, sample_weight=1.):"), ("sample_weight=self.w[np.cumsum(P[\"k\"].to_numpy() == 0) - 1]", "sample_weight=sample_weight * self.w[np.cumsum(P[\"k\"].to_numpy() == 0) - 1]"))
 sub("109_*.py", ('"2022-07-04"', '"2022-07-11"'))
+sub("107_*.py", ('.split("__")[1].split("_") for', '.split("__")[1].split("_")[:2] for'))
 print("patched")
