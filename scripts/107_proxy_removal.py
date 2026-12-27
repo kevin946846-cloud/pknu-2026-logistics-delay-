@@ -1,5 +1,5 @@
 """E19(docs/plan_E19_proxy_removal.md). 사용: OMP_NUM_THREADS=1 python scripts/107_proxy_removal.py {lade|meituan}; 출력: results/followup/e19_<data>.csv"""
-import glob, importlib.util, sys
+import glob, importlib.util, os, sys
 from pathlib import Path
 import numpy as np, pandas as pd
 from sklearn.metrics import roc_auc_score as A
@@ -27,7 +27,7 @@ if sys.argv[1] == "lade":
             rec({"data": city, "tau": str(tau)}, y[te], p)
 else:
     for i, (tau, go) in enumerate(F.meituan()):
-        if i % 2: continue
+        if i % 2 and not os.environ.get("ALL84"): continue
         X, dur, cl, e, win, C, te, y, BIN, MAXB = go(); Z = X.drop(columns=["load30", "weekend"]); p = {}
         for nm, s in (("W", win), ("K", win & (cl | (e <= C))), ("M", win & (e <= C))):
             m, _ = F.h.fit_dth(Z[s].reset_index(drop=True), dur[s], cl[s], e[s], BIN, MAXB); p[nm] = F.h.late_prob(m, Z[te], e[te], BIN, MAXB)
