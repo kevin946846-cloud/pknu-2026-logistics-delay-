@@ -28,6 +28,7 @@ else:
         sys.path.insert(0, "."); from src import config; from src.external import build_competition_format, load_tables
         AP = build_competition_format(load_tables(), start="2018-01-01", end="2018-09-03").sort_values("order_purchase_timestamp").reset_index(drop=True)[config.DECISION_COL["A"]]
     is311 = name in ("boston", "boston2023", "philly")
+    if is311: WP = pd.read_parquet(f"outputs/{dict(boston='pred_all_boston', boston2023='pred_boston2023', philly='pred_philly')[name]}.parquet", columns=["tau", "y", "dth_dl"]); WP["tau"] = WP.tau.astype(str)
     want = set(pd.read_csv(f"results/followup/e20_{name}.csv").tau.astype(str)); gen = F.city311(name) if is311 else getattr(F, name)()
     for tau, go in gen:
         f = Path(f"outputs/e15/{name}__{re.sub('[^0-9A-Za-z-]', '_', str(tau))}.parquet")
@@ -38,7 +39,7 @@ else:
             else: K, M = win & (cl | (e <= C)), win & (e <= C)
             rates(str(tau), C, win, cl, dur, e, y, K, M)
         if is311:
-            q = dict(zip(go.__code__.co_freevars, [c.cell_contents for c in go.__closure__])); p = pd.read_parquet(f); assert len(p) == te.sum() and np.allclose(p.e, e[te])
+            q = dict(zip(go.__code__.co_freevars, [c.cell_contents for c in go.__closure__])); p = pd.read_parquet(f); assert len(p) == te.sum() and np.allclose(p.e, e[te]); v = WP[WP.tau == str(tau)]; assert (v.y.to_numpy() == p.y.to_numpy()).all(); p["W"] = v.dth_dl.to_numpy()
             bad = e[te] >= q["Cend"][te]; g = p[~bad]; r = dict(data=name, tau=str(tau), n=len(p), drop=int(bad.sum()), late0=p.y.mean(), late1=g.y.mean() if len(g) else np.nan)
             if len(g) and min(g.y.sum(), (1 - g.y).sum()) >= 5:
                 for k in "WKMD": r["auc0_" + k] = A(p.y, p[k]); r["auc1_" + k] = A(g.y, g[k]); r["lvl1_" + k] = g[k].mean() / g.y.mean(); r["brier1_" + k] = ((g.y - g[k]) ** 2).mean()
