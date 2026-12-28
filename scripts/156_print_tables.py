@@ -25,4 +25,5 @@ c = pd.read_csv(M + "e16_capacity.csv"); show("Table 11", pd.DataFrame({"set": c
 v = pd.read_csv(T + "e35_clf_capture.csv"); show("Table 11, against classifiers", pd.DataFrame({"set": v.set, "W-cK": ci(v, "WcK", 100, 1), "W-cM": ci(v, "WcM", 100, 1), "per 1,000 interventions": ci(v, "p1000", 1, 1)}))
 x = pd.read_csv(T + "e36_sample_model.csv"); show("Table 10", pd.DataFrame({"set": x.set, "cK": x.cK.round(3), "cM": x.cM.round(3), "cM-cK": ci(x, "cMcK"), "W-cK": ci(x, "WcK"), "W-cM": ci(x, "WcM"), "M-cM": ci(x, "McM")}))
 show("Table 2", pd.read_csv(F + "e17_summary.csv").round(3))
-for f in ("e36_routing", "e36_lade_2x2", "e36_capture_auc", "e35_meta_hk", "e35_lade_days", "e35_lade_bins"): show(f, pd.read_csv(T + f + ".csv").round(4))
+y = pd.read_csv(T + "e37_cost.csv"); show("Table 12", pd.DataFrame({"set": y.set, "m": y.m, "kappa": y.k.round(2), "W-cK": ci(y, "WcK", 1, 1)}))
+for f in ("e37_loss_summary", "e37_loss_sim", "e37_loss_diag", "e36_routing", "e36_lade_2x2", "e36_capture_auc", "e35_meta_hk", "e35_lade_days", "e35_lade_bins"): show(f, pd.read_csv(T + f + ".csv").round(4))

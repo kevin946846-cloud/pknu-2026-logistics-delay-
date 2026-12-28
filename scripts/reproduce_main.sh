@@ -14,4 +14,4 @@ cp scripts/107_proxy_removal.py scripts/157_drop_routing.py scripts/158_lade_2x2
 (cd fixed; ALL84=1 TUNE_CFG=4 $PY scripts/107_proxy_removal.py meituan; TUNE_CFG=4 $PY scripts/157_drop_routing.py boston; TUNE_CFG=0 $PY scripts/157_drop_routing.py boston2023; TUNE_CFG=4 $PY scripts/157_drop_routing.py philly
  for c in 12 24; do for w in all part; do TUNE_CFG=5 $PY scripts/158_lade_2x2.py $c $w; done; done)          # E36
 bash scripts/151_tuned_tables.sh all                # results/tuned/main, results/tuned/fixed
-$PY scripts/155_review_checks.py; $PY scripts/159_e36_summary.py; $PY scripts/156_print_tables.py
+$PY scripts/155_review_checks.py; $PY scripts/159_e36_summary.py; $PY scripts/160_loss_theory.py; $PY scripts/161_cost_grid.py; $PY scripts/156_print_tables.py
