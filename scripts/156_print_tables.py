@@ -16,6 +16,13 @@ l = pd.read_csv(T + "e36_levels.csv").set_index("set").loc[s.set]
 for a in "WMKD": s["pcoc_" + a] = l["lvl_" + a].to_numpy()
 show("Table 3", pd.DataFrame({"set": s.set, **{"auc_" + a: s["auc_" + a].round(3) for a in "WMKD"}, **{"lvl_" + a: s["pcoc_" + a].round(2) for a in "WMKD"}, "W-K": ci(s, "WK"), "W-M": ci(s, "WM"), "verdict": s.WM_verdict}))
 m = t.groupby("set")[["auc_W", "auc_M", "auc_K"]].mean(); d = (m.auc_W - m.auc_K - s.set_index("set").WK).abs().max(); assert d < 1e-9; print("시점별 AUC 에서 다시 계산한 W-K 와의 최대 차이:", d)
+import importlib.util; _s = importlib.util.spec_from_file_location("s100", "scripts/100_e15_summary.py"); S = importlib.util.module_from_spec(_s); _s.loader.exec_module(S); S.BLOCK["philly"] = 7
+import numpy as np; rows = []
+for n_, g_ in t.groupby("set", sort=False):
+    o_ = dict(set=n_)
+    for a_, b_ in (("W", "K"), ("W", "M")): o_[f"{a_}-{b_}"] = "%+.3f [%+.3f, %+.3f]" % tuple(S.ci(g_.assign(x=g_["auc_" + a_] - g_["auc_" + b_]), "x", S.BLOCK[n_], np.random.default_rng(1))[:3])
+    rows.append(o_)
+show("Table 3 의 차이와 95% 구간을 시점별 AUC 에서 다시 계산(난수가 달라 끝자리는 다를 수 있음)", pd.DataFrame(rows))
 q = pd.concat([pd.read_csv(T + f) for f in ("e33_sens.csv", "e33_sens_philly.csv")]); show("Table P13", pd.DataFrame({"set": q.set, "rule": q.rule, "W-K": ci(q, "WK"), "W-M": ci(q, "WM")}))
 show("Table 4", pd.read_csv(M + "e15_beyond.csv").round(3))
 w = pd.read_csv(F + "e18_summary.csv"); show("Table 5", pd.DataFrame({"set": w.set, "L": w.L, "beyond": w.beyond.round(3), "W": w.auc_W.round(3), "W-K": ci(w, "WK"), "W-M": ci(w, "WM")}))

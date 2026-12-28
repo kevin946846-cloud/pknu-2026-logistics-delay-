@@ -43,10 +43,10 @@ def concept(out):
 
 
 def decomp(out):
-    s = pd.read_csv("results/followup/e15_summary.csv").set_index("set")
+    import os; R = "results/tuned/main" if os.path.exists("results/tuned/main/e15_summary.csv") else "results/followup"  # 본문 그림은 현재 주 분석의 결과로 그린다
+    s = pd.read_csv(f"{R}/e15_summary.csv").set_index("set")
     names = [("boston", "Boston 2018–22"), ("boston2023", "Boston 2023–25"), ("philly", "Philadelphia"), ("meituan", "Meituan"),
              ("olist2018", "Olist 2018"), ("olist2017", "Olist 2017"), ("lade", "LaDe-P")]
-    m = pd.read_csv("results/followup/e15_meta.csv").set_index("contrast")
     fig, axs = plt.subplots(1, 3, figsize=(7.0, 2.35), sharey=True, sharex=True)
     for ax, (c, t, k) in zip(axs, [("WK", "Full − Settled (settled sample loses)", "K"), ("MK", "Past − Settled (past-deadline alternative)", "M"),
                                    ("WM", "Full − Past (the two alternatives)", "W")]):

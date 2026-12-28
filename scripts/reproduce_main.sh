@@ -3,7 +3,8 @@
 #   bash scripts/reproduce_main.sh all      원자료부터(2코어에서 약 12시간)
 #   bash scripts/reproduce_main.sh tables   원자료 없이 results/tuned 의 CSV 로 본문 표의 값을 다시 출력
 set -euo pipefail; cd "$(dirname "$0")/.."; PY=${PY:-python}; export PY OMP_NUM_THREADS=1
-if [ "${1:-tables}" = tables ]; then $PY scripts/156_print_tables.py; exit; fi
+if [ "${1:-tables}" = tables ]; then $PY scripts/156_print_tables.py; $PY scripts/164_checks.py; mkdir -p outputs/figs; for f in concept decomp year; do $PY scripts/101_short_figs.py $f outputs/figs; done; exit; fi   # 표, t 구간, 그림 1~3
+$PY scripts/98_full_decomp.py lade   # LaDe의 평가 시점 목록(146번이 이 산출물의 이름을 읽는다)
 for d in boston boston2023 meituan olist2018 olist2017 lade philly; do $PY scripts/146_tuned_main.py $d; done   # 여섯 후보 설정으로 네 표본과 분류기 학습
 $PY scripts/147_tuned_select.py                     # 시간순 설정 선택, 작업 폴더 tuned/ fixed/ (Table P13, P1, P4)
 $PY scripts/148_patch_fixed.py                      # 보조 실험용 사본에 새 구간 처리 적용
@@ -17,4 +18,5 @@ cp scripts/162_unexplained.py fixed/scripts/
 (cd fixed; TUNE_CFG=4 $PY scripts/162_unexplained.py olist2017; TUNE_CFG=2 $PY scripts/162_unexplained.py lade; TUNE_CFG=4 $PY scripts/162_unexplained.py olist2017 fast; TUNE_CFG=2 $PY scripts/162_unexplained.py lade fast
  TUNE_CFG=0 $PY scripts/157_drop_routing.py boston2023 all; TUNE_CFG=4 $PY scripts/157_drop_routing.py boston all; TUNE_CFG=4 $PY scripts/157_drop_routing.py philly all)          # E38
 bash scripts/151_tuned_tables.sh all                # results/tuned/main, results/tuned/fixed
-$PY scripts/155_review_checks.py; $PY scripts/159_e36_summary.py; $PY scripts/160_loss_theory.py; $PY scripts/161_cost_grid.py; $PY scripts/163_e38_summary.py; $PY scripts/156_print_tables.py
+$PY scripts/155_review_checks.py; $PY scripts/159_e36_summary.py; $PY scripts/160_loss_theory.py; $PY scripts/161_cost_grid.py; $PY scripts/163_e38_summary.py; $PY scripts/164_checks.py; $PY scripts/156_print_tables.py
+mkdir -p outputs/figs; for f in concept decomp year; do $PY scripts/101_short_figs.py $f outputs/figs; done   # Figure 1~3
