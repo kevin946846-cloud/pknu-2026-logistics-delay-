@@ -8,10 +8,10 @@ name, out = sys.argv[1], []
 DROP = ["agency_responsible"] if name == "philly" else ["department", "queue", "subject"]
 base = pd.read_csv(f"results/followup/e20_{name}.csv"); want = set(base.tau.astype(str))
 for tau, go in F.city311(name):
-    if str(tau) not in want: continue
+    if str(tau) not in want and "all" not in sys.argv: continue
     X, dur, cl, e, win, C, te, y, BIN, MAXB = go(); Z = X.drop(columns=DROP); r = dict(data=name, tau=tau, n=int(te.sum()), late=y[te].mean())
     for nm, m in (("W", win), ("K", win & (cl | (e <= C))), ("M", win & (e <= C))):
         for tag, V in (("", X), ("_d", Z)):
             if tag == "" : continue
             mod, _ = F.h.fit_dth(V[m].reset_index(drop=True), dur[m], cl[m], e[m], BIN, MAXB); p = F.h.late_prob(mod, V[te], e[te], BIN, MAXB); r["auc_" + nm + tag] = A(y[te], p); r["mean_" + nm + tag] = p.mean()
-    out.append(r); pd.DataFrame(out).to_csv(f"results/followup/e36_routing_{name}.csv", index=False); print(r, flush=True)
+    out.append(r); pd.DataFrame(out).to_csv(f"results/followup/{'e38_routing_all' if 'all' in sys.argv else 'e36_routing'}_{name}.csv", index=False); print(r, flush=True)

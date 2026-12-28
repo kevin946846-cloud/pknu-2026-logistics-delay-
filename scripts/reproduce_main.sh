@@ -5,13 +5,16 @@
 set -euo pipefail; cd "$(dirname "$0")/.."; PY=${PY:-python}; export PY OMP_NUM_THREADS=1
 if [ "${1:-tables}" = tables ]; then $PY scripts/156_print_tables.py; exit; fi
 for d in boston boston2023 meituan olist2018 olist2017 lade philly; do $PY scripts/146_tuned_main.py $d; done   # 여섯 후보 설정으로 네 표본과 분류기 학습
-$PY scripts/147_tuned_select.py                     # 시간순 설정 선택, 작업 폴더 tuned/ fixed/ (Table 5, A1, A4)
+$PY scripts/147_tuned_select.py                     # 시간순 설정 선택, 작업 폴더 tuned/ fixed/ (Table P13, P1, P4)
 $PY scripts/148_patch_fixed.py                      # 보조 실험용 사본에 새 구간 처리 적용
-$PY scripts/140_weight_diag.py; $PY scripts/141_e31_summary.py   # Table 9 의 모형 없는 지연률
+$PY scripts/140_weight_diag.py; $PY scripts/141_e31_summary.py   # Table P15 의 모형 없는 지연률
 bash scripts/150_run_e34.sh A; bash scripts/152_run_lade.sh; bash scripts/150_run_e34.sh B; bash scripts/150_run_e34.sh C
-cp scripts/154_long_path_sim.py fixed/scripts/; (cd fixed; TUNE_CFG=3 $PY scripts/154_long_path_sim.py)          # Table 3 의 긴 약속
+cp scripts/154_long_path_sim.py fixed/scripts/; (cd fixed; TUNE_CFG=3 $PY scripts/154_long_path_sim.py)          # Table 2 의 긴 약속
 cp scripts/107_proxy_removal.py scripts/157_drop_routing.py scripts/158_lade_2x2.py fixed/scripts/
 (cd fixed; ALL84=1 TUNE_CFG=4 $PY scripts/107_proxy_removal.py meituan; TUNE_CFG=4 $PY scripts/157_drop_routing.py boston; TUNE_CFG=0 $PY scripts/157_drop_routing.py boston2023; TUNE_CFG=4 $PY scripts/157_drop_routing.py philly
  for c in 12 24; do for w in all part; do TUNE_CFG=5 $PY scripts/158_lade_2x2.py $c $w; done; done)          # E36
+cp scripts/162_unexplained.py fixed/scripts/
+(cd fixed; TUNE_CFG=4 $PY scripts/162_unexplained.py olist2017; TUNE_CFG=2 $PY scripts/162_unexplained.py lade; TUNE_CFG=4 $PY scripts/162_unexplained.py olist2017 fast; TUNE_CFG=2 $PY scripts/162_unexplained.py lade fast
+ TUNE_CFG=0 $PY scripts/157_drop_routing.py boston2023 all; TUNE_CFG=4 $PY scripts/157_drop_routing.py boston all; TUNE_CFG=4 $PY scripts/157_drop_routing.py philly all)          # E38
 bash scripts/151_tuned_tables.sh all                # results/tuned/main, results/tuned/fixed
-$PY scripts/155_review_checks.py; $PY scripts/159_e36_summary.py; $PY scripts/160_loss_theory.py; $PY scripts/161_cost_grid.py; $PY scripts/156_print_tables.py
+$PY scripts/155_review_checks.py; $PY scripts/159_e36_summary.py; $PY scripts/160_loss_theory.py; $PY scripts/161_cost_grid.py; $PY scripts/163_e38_summary.py; $PY scripts/156_print_tables.py

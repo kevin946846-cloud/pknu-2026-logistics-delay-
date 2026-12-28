@@ -62,5 +62,21 @@ def decomp(out):
     fig.tight_layout(pad=.4, w_pad=1.2); fig.savefig(f"{out}/fig_decomp.pdf"); fig.savefig(f"{out}/fig_decomp.png")
 
 
+def year(out):
+    d = pd.read_csv("../results/tuned/e38_year.csv") if not __import__("os").path.exists("results/tuned/e38_year.csv") else pd.read_csv("results/tuned/e38_year.csv")
+    fig, ax = plt.subplots(figsize=(3.4, 2.5)); ax.plot([0, .2], [0, .2], color="#999", lw=.8, ls=(0, (4, 3)), zorder=0)
+    for n, lab, c, mk in (("boston", "Boston 2018–22", COL["W"], "o"), ("boston2023", "Boston 2023–25", COL["M"], "s"), ("philly", "Philadelphia", COL["K"], "^")):
+        g = d[d.set == n]; ax.plot(g.pred, g.WK, mk, color=c, ms=5, label=lab)
+        for _, r in g.iterrows():
+            if n == "boston2023" or (n, r.year) in (("boston", 2020),): continue
+            dx, dy, ha = (-5, 1, "right") if n == "boston" and r.year != 2018 else (5, -3, "left")
+            if (n, r.year) == ("boston", 2018): dx, dy, ha = 6, -8, "left"
+            if (n, r.year) == ("boston", 2022): dx, dy, ha = 2, 8, "left"
+            if (n, r.year) == ("philly", 2024): dx, dy, ha = -5, -3, "right"
+            ax.annotate("2018, 2020" if (n, r.year) == ("boston", 2018) else f"{int(r.year)}", (r.pred, r.WK), xytext=(dx, dy), textcoords="offset points", fontsize=7, ha=ha, color="#333")
+    ax.set_xlim(0, .205); ax.set_ylim(0, .18); ax.set_xticks([0, .05, .1, .15, .2]); ax.set_xlabel("loss predicted without labels"); ax.set_ylabel("observed loss in AUC, Full − Settled"); ax.legend(frameon=False, fontsize=7, loc="upper left", handletextpad=.2)
+    fig.tight_layout(pad=.3); fig.savefig(f"{out}/fig_year.pdf"); fig.savefig(f"{out}/fig_year.png")
+
+
 if __name__ == "__main__":
-    {"concept": concept, "decomp": decomp}[sys.argv[1]](sys.argv[2])
+    {"concept": concept, "decomp": decomp, "year": year}[sys.argv[1]](sys.argv[2])
