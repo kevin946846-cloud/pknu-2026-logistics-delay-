@@ -68,3 +68,11 @@ b2e52986c9e3f9c9b62bf966cfa54db2034337922a9b6baa2aede12a663179a2  98191560  lade
     3e6569628a17fbc75fd206ee357b59e20364b9afa90f5b6cd5b4d624c58aa9cc  olist_products_dataset.csv
     1f643d2b950373b85735e7794b20986f528d7a000432e7c6f9bcbb44d0846a0e  olist_sellers_dataset.csv
     a81f0d1f27b27e7293f761bc79e3ce8f348ee39c4b3ed3e49bde38f478586278  product_category_name_translation.csv
+
+## 워싱턴 DC 311 (등록한 검증, 본문 5.9절)
+
+Open Data DC, 311 City Service Requests in 2023 / 2024 / 2025(CC BY 4.0). `data/external/dc311/`에 둔다. 내려받은 주소는 `docs/preregistration_E23_dc311.md` 2절에 있다. 1,288,164건, 2026-12-26 내려받음.
+
+    412b950addb666ffab6cd0d292395db3028f4fa48e704a2b9a5246587ce6d8f0  All_Service_Requests_-_2023.csv
+    003a76d29c0d5370ebd62ffcc9b4c53e5cbe6e8b030fd74aa2e2fc9e8588052d  311_City_Service_Requests_in_2024.csv
+    34637f194bb093d6021b6d90332c566b867dcd07c3af4f64f8816d9457739a90  311_City_Service_Requests_in_2025.csv

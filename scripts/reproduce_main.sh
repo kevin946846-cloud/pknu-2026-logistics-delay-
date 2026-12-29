@@ -19,4 +19,6 @@ cp scripts/162_unexplained.py fixed/scripts/
  TUNE_CFG=0 $PY scripts/157_drop_routing.py boston2023 all; TUNE_CFG=4 $PY scripts/157_drop_routing.py boston all; TUNE_CFG=4 $PY scripts/157_drop_routing.py philly all)          # E38
 bash scripts/151_tuned_tables.sh all                # results/tuned/main, results/tuned/fixed
 $PY scripts/155_review_checks.py; $PY scripts/159_e36_summary.py; $PY scripts/160_loss_theory.py; $PY scripts/161_cost_grid.py; $PY scripts/163_e38_summary.py; $PY scripts/164_checks.py; $PY scripts/156_print_tables.py
+$PY scripts/121_dc311_prereg.py; $PY scripts/122_dc311_tests.py; $PY scripts/165_dc311_current_rule.py; $PY scripts/166_dc311_current_tests.py; $PY scripts/167_dc311_describe.py   # 등록한 검증(워싱턴 DC, 5.9절)
+ALL=1 $PY scripts/121_dc311_prereg.py; ALL=1 $PY scripts/122_dc311_tests.py; ALL=1 $PY scripts/165_dc311_current_rule.py; ALL=1 $PY scripts/166_dc311_current_tests.py   # 민감도
 mkdir -p outputs/figs; for f in concept decomp year; do $PY scripts/101_short_figs.py $f outputs/figs; done   # Figure 1~3
