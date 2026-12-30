@@ -23,6 +23,6 @@ $PY scripts/121_dc311_prereg.py; $PY scripts/122_dc311_tests.py; $PY scripts/165
 $PY scripts/173_dc311_no_routing.py; $PY scripts/174_dc311_no_routing_tests.py; $PY scripts/175_dc311_routing_overlap.py   # 담당 피처를 뺀 점검(E43, 등록에 없음)
 for d in dc philly boston2023 boston; do $PY scripts/176_deadline_rule.py $d; done; $PY scripts/177_deadline_check.py dc; cp scripts/176_deadline_rule.py scripts/177_deadline_check.py fixed/scripts/
 (cd fixed; TUNE_CFG=0 $PY scripts/177_deadline_check.py boston2023; TUNE_CFG=4 $PY scripts/177_deadline_check.py boston; TUNE_CFG=4 $PY scripts/177_deadline_check.py philly); $PY scripts/178_deadline_tests.py   # 표준 기한에서 벗어난 건을 뺀 점검(E44, 등록에 없음)
-for d in olist2017 olist2018 meituan lade boston2023 boston dc philly; do PYTHONPATH=. $PY scripts/169_clf_baselines.py $d; done; $PY scripts/170_clf_baselines_summary.py; $PY scripts/171_e42_meta.py; $PY scripts/172_e42_cost_t.py   # 분류기 기준선(5.8절, Table 7, P17)
+for d in olist2017 olist2018 meituan lade boston2023 boston dc philly; do PYTHONPATH=. $PY scripts/169_clf_baselines.py $d; done; $PY scripts/170_clf_baselines_summary.py; $PY scripts/171_e42_meta.py; $PY scripts/172_e42_cost_t.py   # 분류기 기준선(5.8절, Table 8, P17)
 ALL=1 $PY scripts/121_dc311_prereg.py; ALL=1 $PY scripts/122_dc311_tests.py; ALL=1 $PY scripts/165_dc311_current_rule.py; ALL=1 $PY scripts/166_dc311_current_tests.py   # 민감도
-mkdir -p outputs/figs; for f in concept decomp year; do $PY scripts/101_short_figs.py $f outputs/figs; done   # Figure 1~3
+mkdir -p outputs/figs; for f in concept decomp year; do $PY scripts/101_short_figs.py $f outputs/figs; done   # Figure 1, 2, 보충자료 Figure P1
