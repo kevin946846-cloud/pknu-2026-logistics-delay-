@@ -41,3 +41,4 @@ b_ = pd.read_csv(T + "e40_by_tau.csv"); print("시점별 AUC 에서 다시 계�
 show("Table 7 과 Table P17, 분류기 기준선", pd.read_csv(T + "e42_summary.csv", index_col=0)[["auc_cK", "auc_cKw", "auc_cM", "auc_cImp", "cKw-cK", "cM-cKw", "cImp-cK", "cImp-cM", "W-cImp", "lM-lK", "lKw-lK"]].round(3)); show("Table P17 의 임의효과 평균", pd.read_csv(T + "e42_meta.csv").round(3))
 show("Table P18 비용", pd.read_csv(T + "e42_cost.csv").round(1)); show("Table P18 t 구간", pd.read_csv(T + "e42_t.csv").round(4))
 show("5.9절, 담당 피처를 뺀 DC(E43)", pd.read_csv(T + "e43_tests.csv").round(4))
+show("기한 점검(E44), 311 세 자료", pd.read_csv(T + "e44_cities.csv").round(4)); show("기한 점검(E44), DC", pd.read_csv(T + "e44_tests.csv").round(4))
