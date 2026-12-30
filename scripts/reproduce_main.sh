@@ -20,6 +20,7 @@ cp scripts/162_unexplained.py fixed/scripts/
 bash scripts/151_tuned_tables.sh all                # results/tuned/main, results/tuned/fixed
 $PY scripts/155_review_checks.py; $PY scripts/159_e36_summary.py; $PY scripts/160_loss_theory.py; $PY scripts/161_cost_grid.py; $PY scripts/163_e38_summary.py; $PY scripts/164_checks.py; $PY scripts/156_print_tables.py
 $PY scripts/121_dc311_prereg.py; $PY scripts/122_dc311_tests.py; $PY scripts/165_dc311_current_rule.py; $PY scripts/166_dc311_current_tests.py; $PY scripts/167_dc311_describe.py; $PY scripts/168_dc311_extra.py   # 등록한 검증(워싱턴 DC, 5.9절)
+$PY scripts/173_dc311_no_routing.py; $PY scripts/174_dc311_no_routing_tests.py; $PY scripts/175_dc311_routing_overlap.py   # 담당 피처를 뺀 점검(E43, 등록에 없음)
 for d in olist2017 olist2018 meituan lade boston2023 boston dc philly; do PYTHONPATH=. $PY scripts/169_clf_baselines.py $d; done; $PY scripts/170_clf_baselines_summary.py; $PY scripts/171_e42_meta.py; $PY scripts/172_e42_cost_t.py   # 분류기 기준선(5.8절, Table 7, P17)
 ALL=1 $PY scripts/121_dc311_prereg.py; ALL=1 $PY scripts/122_dc311_tests.py; ALL=1 $PY scripts/165_dc311_current_rule.py; ALL=1 $PY scripts/166_dc311_current_tests.py   # 민감도
 mkdir -p outputs/figs; for f in concept decomp year; do $PY scripts/101_short_figs.py $f outputs/figs; done   # Figure 1~3
