@@ -7,6 +7,7 @@ s = importlib.util.spec_from_file_location("s100", "scripts/100_e15_summary.py")
 ch = pd.read_csv(R0 + "e42_choice.csv"); ch["tk"] = ch.tau.astype(str).str[:19]; SM = ("W", "cK", "cM", "cImp"); rng = np.random.default_rng(S.SEED); res, by, tt = [], [], []
 def tint(x, g, b):  # 블록 평균의 t 구간(164번과 같은 방식)
     x = np.asarray(x, float); m = pd.Series(x).groupby(np.arange(len(x)) // b).agg(["mean", "size"]); m = m[m["size"] >= m["size"].max() / 2]["mean"]; h = T.ppf(.975, len(m) - 1) * m.std() / len(m)**.5; return m.mean() - h, m.mean() + h, len(m)
+if not glob.glob("outputs/e42/*.parquet"): raise SystemExit("outputs/e42 가 없습니다. 저장된 결과는 그대로 둡니다.")
 for name in BL:
     D = []
     for f in sorted(glob.glob(f"outputs/e42/{name}__*.parquet")):

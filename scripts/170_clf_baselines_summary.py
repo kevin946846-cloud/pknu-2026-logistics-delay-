@@ -26,6 +26,7 @@ for name in BL:
                 else: k = int(np.argmin([LL[a, i][m].mean() for i in range(6)])) if ok else 3; c[a] = k; p = g[f"{a}_{k}"].to_numpy(float)
                 o["auc_" + a], o["sum_" + a], o["rec_" + a], o["bey_" + a] = A(g.y, p), p.sum(), rec(g.y.to_numpy(), p), p[b].sum()
             o["nbey"] = int(b.sum()); rows.append(o); pk.append(c)
+if not rows: raise SystemExit("outputs/e42 가 없습니다(169번을 먼저 실행). 저장된 결과는 그대로 둡니다.")
 t = pd.DataFrame(rows); t.to_csv("results/tuned/e42_by_tau.csv", index=False); pd.DataFrame(pk).to_csv("results/tuned/e42_choice.csv", index=False); rng, out = np.random.default_rng(S.SEED), []
 C = [("cM", "cK"), ("cKw", "cK"), ("cM", "cKw"), ("cImp", "cK"), ("cImp", "cM"), ("W", "cImp"), ("W", "cKw"), ("lM", "lK"), ("lKw", "lK"), ("lM", "lKw"), ("cM", "lM")]
 for name, g in t.groupby("set", sort=False):
