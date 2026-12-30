@@ -38,3 +38,4 @@ for f in ("e38_year", "e38_blocks", "e38_routing_all", "e38_unexplained", "e37_l
 for l_, f_ in (("1차 등록", "results/followup/e23_tests.csv"), ("1차, 제외 없음", "results/followup/e23_all_tests.csv"), ("2차 등록", T + "e40_tests.csv"), ("2차, 제외 없음", T + "e40_all_tests.csv")):  # 워싱턴 DC
     show(f"Table 8 과 Table P16, {l_}", pd.read_csv(f_).round(4))
 b_ = pd.read_csv(T + "e40_by_tau.csv"); print("시점별 AUC 에서 다시 계산한 등록 차이:", {k: round(float((b_["auc_" + x] - b_["auc_" + y]).mean()), 4) for k, x, y in (("N1", "W", "K"), ("N2", "W", "M"), ("N3", "cM", "cK"))})
+show("Table 7 과 Table P17, 분류기 기준선", pd.read_csv(T + "e42_summary.csv", index_col=0)[["auc_cK", "auc_cKw", "auc_cM", "auc_cImp", "cKw-cK", "cM-cKw", "cImp-cK", "cImp-cM", "W-cImp", "lM-lK", "lKw-lK"]].round(3)); show("Table P17 의 임의효과 평균", pd.read_csv(T + "e42_meta.csv").round(3))
