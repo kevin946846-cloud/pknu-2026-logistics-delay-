@@ -35,6 +35,7 @@ from src.ft_transformer import FTTransformerClassifier  # noqa: E402
 from src.validation import period_mask, train_mask_at  # noqa: E402
 
 OUT = config.OUTPUT_DIR
+OUT.mkdir(parents=True, exist_ok=True)
 DRIFT = ("orders_prev_7d", "orders_prev_7d_to_customer_state")
 SETS = {"A": dict(realtime=False, drop=DRIFT), "B": dict(realtime=True, drop=DRIFT)}
 SEEDS = [42, 7, 2024]

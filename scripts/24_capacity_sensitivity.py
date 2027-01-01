@@ -24,6 +24,7 @@ from src import config  # noqa: E402
 from src.data import add_label, load_raw  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[1] / "outputs"
+OUT.mkdir(parents=True, exist_ok=True)
 FRACS = [0.0, 0.25, 0.5, 1.0]
 N_SIM = 200
 

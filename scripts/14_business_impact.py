@@ -27,6 +27,7 @@ from src.data import add_label  # noqa: E402
 from src.external import _read, load_tables  # noqa: E402
 
 OUT = config.OUTPUT_DIR
+OUT.mkdir(parents=True, exist_ok=True)
 BINS = [-10_000, 0, 1, 3, 7, 14, 10_000]
 LABELS = ["정시", "1일", "2~3일", "4~7일", "8~14일", "15일 이상"]
 

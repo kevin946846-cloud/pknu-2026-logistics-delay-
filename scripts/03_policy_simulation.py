@@ -23,6 +23,7 @@ from src.policy import capture_curve, eta_revision_sim, net_benefit  # noqa: E40
 from src.realtime import known_outcome_features  # noqa: E402
 
 OUT = config.OUTPUT_DIR
+OUT.mkdir(parents=True, exist_ok=True)
 FIG = config.ROOT / "docs" / "figures"
 K_GRID = [0.02, 0.05, 0.10, 0.15, 0.20, 0.30, 0.40, 0.50]
 

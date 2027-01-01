@@ -1,0 +1,114 @@
+rows 2,163,976, unique ids 2,163,976
+                                            min                       max    size
+file                                                                             
+public_cases_fc-1.csv 2024-01-01 00:13:37+00:00 2024-12-31 23:57:39+00:00  555892
+public_cases_fc-2.csv 2023-01-01 00:00:25+00:00 2023-12-31 23:57:59+00:00  528596
+public_cases_fc-3.csv 2022-01-01 00:01:34+00:00 2022-12-31 23:59:56+00:00  560647
+public_cases_fc.csv   2025-01-01 00:00:34+00:00 2025-12-31 23:51:10+00:00  518841
+
+missing share
+requested_datetime    0.0000
+expected_datetime     0.5932
+closed_datetime       0.0238
+service_notice        0.5683
+service_type          0.0000
+
+service_type counts
+service_type
+Information Request              1211820
+Abandoned Vehicle                 121632
+Illegal Dumping                    88110
+Rubbish Collection                 77565
+Graffiti Removal                   51238
+Street Light Outage                49446
+Property Maintenance Exterior      40874
+Recyclables Collection             38606
+Pothole Repair                     30033
+Sanitation Violation               28929
+
+status counts
+status
+Closed    2112529
+Open        51447
+
+promise length (days), n=880,315
+count    880315.000
+mean         49.278
+std          67.152
+min       -1529.544
+1%            0.356
+5%            1.341
+25%           6.323
+50%          14.208
+75%          70.442
+95%         189.398
+99%         191.462
+max         401.369
+share expected < requested: 0.0002; share = 0: 0.0000; share <= 1h: 0.0002
+expected time-of-day at 00:00 local-ish (UTC hour counts top 5):
+expected_datetime
+0    880315
+
+overwrite signals: expected == closed exactly 0.0000; expected == updated exactly 0.0000
+
+promise length median by service_name (top 15 by count)
+                                             n  median_days     p90  share_expected_missing
+service_name                                                                               
+Maintenance Complaint                   132021        31.39  141.27                   0.057
+Abandoned Vehicle                       121666       188.44  191.27                   0.000
+Rubbish/Recyclable Material Collection  118374         3.00    4.10                   0.010
+Illegal Dumping                          91403         7.09    8.37                   0.001
+Street Defect                            62240        69.34   73.15                   0.011
+Graffiti Removal                         52349         9.38   11.26                   0.010
+Street Light Outage                      44306        15.01   17.39                   0.181
+Sanitation Violation                     25697         7.09    8.26                   0.000
+Construction Complaints                  25554        14.49   16.94                   0.097
+Other (Streets)                          25316         7.10    8.39                   0.000
+Traffic Signal Emergency                 19990         0.52    3.02                   0.001
+Street Trees                             17718        22.34   24.36                   0.019
+Smoke Detector                           13793        95.09  143.11                   0.003
+Traffic (Other)                          13348        94.31   96.06                   0.088
+Dangerous Sidewalk                       13068         7.14    9.20                   0.003
+
+service_notice top values
+service_notice
+5 Business Days      164933
+20 Business Days     133860
+2 Business Days      133724
+120 Business Days    131832
+10 Business Days      76450
+3 Business Days       58257
+7 Business Days       48257
+90 Business Days      33611
+60 Business Days      32375
+1 Business Days       31077
+15 Business Days      22142
+45 Business Days      15279
+30 Business Days      14949
+46 Business Days      12246
+25 Business Days       8041
+
+[service requests only] rows 952,156; expected missing 0.0851; notice missing 0.0216
+notice parsed n=863,910; |business days(requested→expected) − notice| ≤ 1: 0.5472; exact: 0.2807
+service-request promise length (days) quantiles: 0.050      1.34; 0.250      6.33; 0.500     14.22; 0.750     70.41; 0.950    189.39; 0.995    192.09
+weekly decision dates possible (Mondays 2022-04-04..2025-12-29 with 90-day window): 195
+business-day gap by stated SLA (gap = counted business days − stated; holidays not removed)
+            n  median_gap  within1  within10pct
+bd                                             
+1.0     31768         0.0    1.000        1.000
+2.0    118242         0.0    0.998        0.998
+3.0     57055         0.0    0.997        0.997
+5.0    163599         1.0    0.991        0.991
+7.0     48217         1.0    0.986        0.986
+10.0    65408         1.0    0.651        0.651
+15.0    21783         2.0    0.235        0.235
+20.0    99118         2.0    0.000        0.507
+25.0     8040         3.0    0.000        0.000
+30.0    13506         4.0    0.000        0.287
+45.0    15278         6.0    0.000        0.000
+46.0    12245         6.0    0.000        0.000
+60.0    30903         8.0    0.000        0.000
+70.0     5152         9.0    0.000        0.000
+90.0    33331        12.0    0.000        0.000
+120.0  130921        16.0    0.000        0.000
+overall within max(1, 10% of SLA): 0.6099
