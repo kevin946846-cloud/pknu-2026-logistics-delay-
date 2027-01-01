@@ -3,7 +3,7 @@
 #   bash scripts/reproduce_main.sh all      원자료부터(2코어에서 약 12시간)
 #   bash scripts/reproduce_main.sh tables   원자료 없이 results/tuned 의 CSV 로 본문 표의 값을 다시 출력
 set -euo pipefail; cd "$(dirname "$0")/.."; PY=${PY:-python}; export PY OMP_NUM_THREADS=1
-if [ "${1:-tables}" = tables ]; then $PY scripts/156_print_tables.py; $PY scripts/164_checks.py; mkdir -p outputs/figs; for f in concept decomp year; do $PY scripts/101_short_figs.py $f outputs/figs; done; exit; fi   # 표, t 구간, 그림 1~3
+if [ "${1:-tables}" = tables ]; then $PY scripts/156_print_tables.py; $PY scripts/164_checks.py; $PY scripts/180_print_supp_tables.py; mkdir -p outputs/figs; for f in concept decomp year; do $PY scripts/101_short_figs.py $f outputs/figs; done; exit; fi   # 표, t 구간, 그림 1~3
 $PY scripts/98_full_decomp.py lade   # LaDe의 평가 시점 목록(146번이 이 산출물의 이름을 읽는다)
 for d in boston boston2023 meituan olist2018 olist2017 lade philly; do $PY scripts/146_tuned_main.py $d; done   # 여섯 후보 설정으로 네 표본과 분류기 학습
 $PY scripts/147_tuned_select.py                     # 시간순 설정 선택, 작업 폴더 tuned/ fixed/ (Table P13, P1, P4)
@@ -24,5 +24,6 @@ $PY scripts/173_dc311_no_routing.py; $PY scripts/174_dc311_no_routing_tests.py; 
 for d in dc philly boston2023 boston; do $PY scripts/176_deadline_rule.py $d; done; $PY scripts/177_deadline_check.py dc; cp scripts/176_deadline_rule.py scripts/177_deadline_check.py fixed/scripts/
 (cd fixed; TUNE_CFG=0 $PY scripts/177_deadline_check.py boston2023; TUNE_CFG=4 $PY scripts/177_deadline_check.py boston; TUNE_CFG=4 $PY scripts/177_deadline_check.py philly); $PY scripts/178_deadline_tests.py   # 표준 기한에서 벗어난 건을 뺀 점검(E44, 등록에 없음)
 for d in olist2017 olist2018 meituan lade boston2023 boston dc philly; do PYTHONPATH=. $PY scripts/169_clf_baselines.py $d; done; $PY scripts/170_clf_baselines_summary.py; $PY scripts/171_e42_meta.py; $PY scripts/172_e42_cost_t.py   # 분류기 기준선(5.8절, Table 8, P17)
+$PY scripts/179_reviewer_checks.py   # 이질성, 표본과 설정의 분리, Brier 분해(E46)
 ALL=1 $PY scripts/121_dc311_prereg.py; ALL=1 $PY scripts/122_dc311_tests.py; ALL=1 $PY scripts/165_dc311_current_rule.py; ALL=1 $PY scripts/166_dc311_current_tests.py   # 민감도
 mkdir -p outputs/figs; for f in concept decomp year; do $PY scripts/101_short_figs.py $f outputs/figs; done   # Figure 1, 2, 보충자료 Figure P1
