@@ -12,8 +12,13 @@ R = "results/tuned/"; SETS = ["boston", "boston2023", "philly", "meituan", "olis
 BLOCK = {"boston": 3, "boston2023": 3, "meituan": 3, "olist2018": 5, "olist2017": 3, "philly": 7, "lade": 2, "dc": 7}; B = 2000
 
 
-def het(y, se):
-    w = 1 / se**2; mu = (w * y).sum() / w.sum(); Q = (w * (y - mu)**2).sum(); k = len(y); t2 = max(0, (Q - k + 1) / (w.sum() - (w**2).sum() / w.sum())); w = 1 / (se**2 + t2); mu = (w * y).sum() / w.sum()
+def pm_tau2(y, se):  # Paule-Mandel: 정밀도가 크게 다른 자료에서 DerSimonian-Laird 보다 덜 작게 나온다(E49)
+    from scipy.optimize import brentq
+    q = lambda t: (lambda w: (w * (y - (w * y).sum() / w.sum())**2).sum() - len(y) + 1)(1 / (se**2 + t)); return brentq(q, 0, 10 * np.var(y) + 1e-6) if q(0) > 0 else 0.
+
+
+def het(y, se, dl=False):
+    w = 1 / se**2; mu = (w * y).sum() / w.sum(); Q = (w * (y - mu)**2).sum(); k = len(y); t2 = max(0, (Q - k + 1) / (w.sum() - (w**2).sum() / w.sum())) if dl else pm_tau2(y, se); w = 1 / (se**2 + t2); mu = (w * y).sum() / w.sum()
     s2 = (w * (y - mu)**2).sum() / (k - 1) / w.sum(); h = T.ppf(.975, k - 1) * s2**.5; p = T.ppf(.975, k - 2) * (t2 + s2)**.5
     return dict(k=k, mean=mu, lo=mu - h, hi=mu + h, tau=t2**.5, I2=max(0, 1 - (k - 1) / Q), Q=Q, pQ=chi2.sf(Q, k - 1), pi_lo=mu - p, pi_hi=mu + p)
 
@@ -21,7 +26,7 @@ def het(y, se):
 sm = pd.read_csv(R + "main/e15_summary.csv").set_index("set"); cl = pd.read_csv(R + "e36_sample_model.csv").set_index("set"); out = []
 SRC = {"boston": "b", "boston2023": "b", "olist2018": "o", "olist2017": "o"}
 for lab, q, k in (("W-K", sm, "WK"), ("W-M", sm, "WM"), ("cM-cK", cl, "cMcK")):
-    q = q.loc[SETS]; y, se = q[k], (q[k + "_hi"] - q[k + "_lo"]) / 3.92; out.append(dict(contrast=lab, unit="data set", **het(y.to_numpy(), se.to_numpy())))
+    q = q.loc[SETS]; y, se = q[k], (q[k + "_hi"] - q[k + "_lo"]) / 3.92; out.append(dict(contrast=lab, unit="data set", **het(y.to_numpy(), se.to_numpy()))); out.append(dict(contrast=lab, unit="data set, DL", **het(y.to_numpy(), se.to_numpy(), True)))
     g = [SRC.get(i, i) for i in y.index]; w = 1 / se**2; out.append(dict(contrast=lab, unit="source", **het(((w * y).groupby(g).sum() / w.groupby(g).sum()).to_numpy(), (w.groupby(g).sum()**-.5).to_numpy())))
 o = pd.DataFrame(out); o.to_csv(R + "e46_het.csv", index=False); print(o.round(4).to_string())
 

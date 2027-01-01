@@ -21,8 +21,13 @@ if glob.glob("outputs/e33/*.parquet"):
         q = pd.DataFrame(q); out.append(dict(set=n, late=q.late.sum() / q.nB.sum(), **{a: q[a].sum() / q.nB.sum() for a in ("W", "K", "cK", "cM")}, in_WK=q.inK.mean(), in_WcK=q.incK.mean()))
     o = pd.DataFrame(out); o.to_csv(R + "e39_beyond_clf.csv", index=False); print(o.round(4).to_string())
 # 임의효과 평균: 자료 7개, 출처 5개(두 Boston, 두 Olist 를 역분산으로 먼저 합침)
+def pm_tau2(y, se):  # Paule-Mandel: 정밀도가 크게 다른 자료에서 DerSimonian-Laird 보다 덜 작게 나온다(E49)
+    from scipy.optimize import brentq
+    q = lambda t: (lambda w: (w * (y - (w * y).sum() / w.sum())**2).sum() - len(y) + 1)(1 / (se**2 + t)); return brentq(q, 0, 10 * np.var(y) + 1e-6) if q(0) > 0 else 0.
+
+
 def hk(y, se):
-    w = 1 / se**2; mu = (w * y).sum() / w.sum(); Q = (w * (y - mu)**2).sum(); n = len(y); t2 = max(0, (Q - n + 1) / (w.sum() - (w**2).sum() / w.sum())); w = 1 / (se**2 + t2); mu = (w * y).sum() / w.sum(); h = T.ppf(.975, n - 1) * np.sqrt((w * (y - mu)**2).sum() / (n - 1) / w.sum()); return mu, mu - h, mu + h
+    w = 1 / se**2; mu = (w * y).sum() / w.sum(); Q = (w * (y - mu)**2).sum(); n = len(y); t2 = pm_tau2(y, se); w = 1 / (se**2 + t2); mu = (w * y).sum() / w.sum(); h = T.ppf(.975, n - 1) * np.sqrt((w * (y - mu)**2).sum() / (n - 1) / w.sum()); return mu, mu - h, mu + h
 sm = pd.read_csv(R + "main/e15_summary.csv").set_index("set"); cl = pd.read_csv(R + "e36_sample_model.csv").set_index("set"); out = []
 for lab, q, k in (("W-K", sm, "WK"), ("W-M", sm, "WM"), ("cM-cK", cl, "cMcK")):
     y, se = q[k], (q[k + "_hi"] - q[k + "_lo"]) / 3.92; out.append(dict(contrast=lab, unit="data set", k=7, **dict(zip(("mean", "lo", "hi"), hk(y.to_numpy(), se.to_numpy()))))); g = pd.Series({"boston": "b", "boston2023": "b", "olist2018": "o", "olist2017": "o"}).reindex(y.index); g = g.where(g.notna(), y.index); w = 1 / se**2; ys = (w * y).groupby(g).sum() / w.groupby(g).sum(); ss = w.groupby(g).sum()**-.5; out.append(dict(contrast=lab, unit="source", k=5, **dict(zip(("mean", "lo", "hi"), hk(ys.to_numpy(), ss.to_numpy())))))

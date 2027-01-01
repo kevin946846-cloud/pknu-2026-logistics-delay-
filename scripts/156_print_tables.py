@@ -42,4 +42,4 @@ show("Table 5 과 Table P17, 분류기 기준선", pd.read_csv(T + "e42_summary.
 show("Table P18 비용", pd.read_csv(T + "e42_cost.csv").round(1)); show("Table P18 t 구간", pd.read_csv(T + "e42_t.csv").round(4))
 show("5.9절, 담당 피처를 뺀 DC(E43)", pd.read_csv(T + "e43_tests.csv").round(4))
 show("기한 점검(E44), 311 세 자료", pd.read_csv(T + "e44_cities.csv").round(4)); show("기한 점검(E44), DC", pd.read_csv(T + "e44_tests.csv").round(4))
-show("Table 6, 단순한 대안(탐색)", pd.read_csv(T + "e47_summary.csv").round(3)); show("Table 6, 차이", pd.read_csv(T + "e47_diff.csv").round(3))
+show("Table 6, 단순한 대안(탐색)", pd.read_csv(T + "e49_summary.csv").round(3)); show("Table 6, 차이", pd.read_csv(T + "e49_diff.csv").round(3))
