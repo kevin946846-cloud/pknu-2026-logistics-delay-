@@ -10,7 +10,7 @@ $PY scripts/147_tuned_select.py                     # 시간순 설정 선택, �
 $PY scripts/148_patch_fixed.py                      # 보조 실험용 사본에 새 구간 처리 적용
 $PY scripts/140_weight_diag.py; $PY scripts/141_e31_summary.py   # Table P15 의 모형 없는 지연률
 bash scripts/150_run_e34.sh A; bash scripts/152_run_lade.sh; bash scripts/150_run_e34.sh B; bash scripts/150_run_e34.sh C
-cp scripts/154_long_path_sim.py fixed/scripts/; (cd fixed; TUNE_CFG=3 $PY scripts/154_long_path_sim.py)          # Table 2 의 긴 약속
+cp scripts/154_long_path_sim.py fixed/scripts/; (cd fixed; TUNE_CFG=3 $PY scripts/154_long_path_sim.py)          # Table P24 의 긴 약속
 cp scripts/107_proxy_removal.py scripts/157_drop_routing.py scripts/158_lade_2x2.py fixed/scripts/
 (cd fixed; ALL84=1 TUNE_CFG=4 $PY scripts/107_proxy_removal.py meituan; TUNE_CFG=4 $PY scripts/157_drop_routing.py boston; TUNE_CFG=0 $PY scripts/157_drop_routing.py boston2023; TUNE_CFG=4 $PY scripts/157_drop_routing.py philly
  for c in 12 24; do for w in all part; do TUNE_CFG=5 $PY scripts/158_lade_2x2.py $c $w; done; done)          # E36
@@ -19,11 +19,12 @@ cp scripts/162_unexplained.py fixed/scripts/
  TUNE_CFG=0 $PY scripts/157_drop_routing.py boston2023 all; TUNE_CFG=4 $PY scripts/157_drop_routing.py boston all; TUNE_CFG=4 $PY scripts/157_drop_routing.py philly all)          # E38
 bash scripts/151_tuned_tables.sh all                # results/tuned/main, results/tuned/fixed
 $PY scripts/155_review_checks.py; $PY scripts/159_e36_summary.py; $PY scripts/160_loss_theory.py; $PY scripts/161_cost_grid.py; $PY scripts/163_e38_summary.py; $PY scripts/164_checks.py; $PY scripts/156_print_tables.py
-$PY scripts/121_dc311_prereg.py; $PY scripts/122_dc311_tests.py; $PY scripts/165_dc311_current_rule.py; $PY scripts/166_dc311_current_tests.py; $PY scripts/167_dc311_describe.py; $PY scripts/168_dc311_extra.py   # 등록한 검증(워싱턴 DC, 5.9절)
+$PY scripts/121_dc311_prereg.py; $PY scripts/122_dc311_tests.py; $PY scripts/165_dc311_current_rule.py; $PY scripts/166_dc311_current_tests.py; $PY scripts/167_dc311_describe.py; $PY scripts/168_dc311_extra.py   # 등록한 검증(워싱턴 DC, 5.10절)
 $PY scripts/173_dc311_no_routing.py; $PY scripts/174_dc311_no_routing_tests.py; $PY scripts/175_dc311_routing_overlap.py   # 담당 피처를 뺀 점검(E43, 등록에 없음)
 for d in dc philly boston2023 boston; do $PY scripts/176_deadline_rule.py $d; done; $PY scripts/177_deadline_check.py dc; cp scripts/176_deadline_rule.py scripts/177_deadline_check.py fixed/scripts/
 (cd fixed; TUNE_CFG=0 $PY scripts/177_deadline_check.py boston2023; TUNE_CFG=4 $PY scripts/177_deadline_check.py boston; TUNE_CFG=4 $PY scripts/177_deadline_check.py philly); $PY scripts/178_deadline_tests.py   # 표준 기한에서 벗어난 건을 뺀 점검(E44, 등록에 없음)
-for d in olist2017 olist2018 meituan lade boston2023 boston dc philly; do PYTHONPATH=. $PY scripts/169_clf_baselines.py $d; done; $PY scripts/170_clf_baselines_summary.py; $PY scripts/171_e42_meta.py; $PY scripts/172_e42_cost_t.py   # 분류기 기준선(5.8절, Table 8, P17)
+for d in olist2017 olist2018 meituan lade boston2023 boston dc philly; do PYTHONPATH=. $PY scripts/169_clf_baselines.py $d; done; $PY scripts/170_clf_baselines_summary.py; $PY scripts/171_e42_meta.py; $PY scripts/172_e42_cost_t.py   # 분류기 기준선(5.8절, Table 5, P17)
 $PY scripts/179_reviewer_checks.py   # 이질성, 표본과 설정의 분리, Brier 분해(E46)
+for d in boston2023 boston dc philly; do $PY scripts/181_simple_alternatives.py $d; PYTHONPATH=. $PY scripts/182_imputation_sensitivity.py $d; done; PYTHONPATH=. $PY scripts/182_imputation_sensitivity.py lade; $PY scripts/183_simple_alternatives_summary.py   # 단순한 대안(5.9절, Table 6, P22), 대입 모형의 설정(Table P23)
 ALL=1 $PY scripts/121_dc311_prereg.py; ALL=1 $PY scripts/122_dc311_tests.py; ALL=1 $PY scripts/165_dc311_current_rule.py; ALL=1 $PY scripts/166_dc311_current_tests.py   # 민감도
 mkdir -p outputs/figs; for f in concept decomp year; do $PY scripts/101_short_figs.py $f outputs/figs; done   # Figure 1, 2, 보충자료 Figure P1
