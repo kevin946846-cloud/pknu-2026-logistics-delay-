@@ -1,4 +1,5 @@
 """본문 표의 값을 results/tuned 의 CSV 에서 다시 출력한다(원자료 불필요). 시점별 AUC 의 평균에서 Table P29 의 점추정도 다시 계산해 요약과 비교한다."""
+from pathlib import Path
 import pandas as pd
 M, F, T = "results/tuned/main/", "results/tuned/fixed/", "results/tuned/"
 pd.set_option("display.width", 220); pd.set_option("display.max_columns", 40)
